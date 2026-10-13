@@ -2,6 +2,7 @@
 # Libraries managed by the Spring Boot or JUnit BOM are declared without a version in build.gradle.
 
 [versions]
+checkstyle = "14.5.0"
 junitBom = "6.1.3"
 lombok = "1.18.48"
 springBoot = "4.2.0"

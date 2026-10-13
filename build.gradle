@@ -1,6 +1,16 @@
 plugins {
     id 'java'
+    id 'checkstyle'
     alias(libs.plugins.spring.boot)
+}
+
+checkstyle {
+    toolVersion = libs.versions.checkstyle.get()
+    config = resources.text.fromFile(file("$rootDir/checkstyle.xml"))
+}
+
+tasks.withType(Checkstyle).configureEach {
+    logging.setLevelInternal(LogLevel.LIFECYCLE)
 }
 
 group = 'com.specmorrow'
