@@ -9,6 +9,7 @@ jqwik = "1.10.2"
 junitBom = "6.1.3"
 logstashLogbackEncoder = "9.0"
 lombok = "1.18.48"
+openApiGenerator = "7.28.0"
 shedlock = "7.12.0"
 spotbugs = "4.10.5"
 springBoot = "4.2.0"
@@ -30,4 +31,5 @@ spring-modulith-starter-test = { module = "org.springframework.modulith:spring-m
 [plugins]
 docker-compose = { id = "com.avast.gradle.docker-compose", version.ref = "dockerComposePlugin" }
 itest = { id = "com.softeq.gradle.itest", version.ref = "itestPlugin" }
+openapi-generator = { id = "org.openapi.generator", version.ref = "openApiGenerator" }
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'checkstyle'
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.openapi.generator)
     alias(libs.plugins.itest)
     alias(libs.plugins.docker.compose)
 }
@@ -31,6 +32,8 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'tools.jackson.core:jackson-databind'
     implementation libs.logstash.logback.encoder
     compileOnly libs.spotbugs.annotations
     compileOnly libs.lombok
@@ -97,3 +100,35 @@ sourceSets {
         runtimeClasspath += test.output
     }
 }
+
+openApiGenerate {
+    generatorName = 'spring'
+    library = 'spring-cloud'
+    inputSpec = "$rootDir/openapi/specmorrow.yaml"
+    outputDir = "$buildDir/generated/openapi/spring"
+    configFile = "$rootDir/openapi/openapi-generator-config.yaml"
+    apiPackage = 'com.specmorrow.api'
+    modelPackage = 'com.specmorrow.dto'
+}
+
+tasks.named('openApiGenerate') {
+    inputs.files(fileTree('openapi') { include '**/*.yaml' })
+}
+
+tasks.register('openApiGenerateTypeScript', org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
+    inputs.files(fileTree('openapi') { include '**/*.yaml' })
+    generatorName = 'typescript-fetch'
+    inputSpec = "$rootDir/openapi/specmorrow.yaml"
+    outputDir = "$buildDir/generated/openapi/typescript"
+    additionalProperties = [npmName: '@specmorrow/api-client', hideGenerationTimestamp: 'true']
+    globalProperties = [apiDocs: 'false', modelDocs: 'false', apiTests: 'false', modelTests: 'false']
+    doLast {
+        def runtime = file("$buildDir/generated/openapi/typescript/src/runtime.ts")
+        runtime.text = runtime.getText('UTF-8').replace('constructor(public cause: Error', 'constructor(public override cause: Error')
+    }
+}
+
+sourceSets.main.java.srcDir "$buildDir/generated/openapi/spring/src/main/java"
+compileJava.dependsOn tasks.openApiGenerate
+checkstyleMain.source = fileTree('src/main/java')
+

@@ -1,0 +1,15 @@
+openapi: 3.0.3
+info:
+  title: Specmorrow API
+  version: 0.1.0
+  description: Review platform for requirements.
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    RevisionType:
+      $ref: ./components/schemas/RevisionType.yaml
