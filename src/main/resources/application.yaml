@@ -14,14 +14,19 @@ server:
   shutdown: graceful
 
 spring:
+  profiles:
+    default: dev
   config:
-    import: classpath:/application-actuator.yaml
+    import: classpath:/application-persistence.yaml,classpath:/application-actuator.yaml
   application:
     name: specmorrow
   jackson:
     default-property-inclusion: non_null
   lifecycle:
     timeout-per-shutdown-phase: 80s
+  liquibase:
+    change-log: classpath:/db/changelog/changelog.xml
+    enabled: false
   threads:
     virtual:
       enabled: true

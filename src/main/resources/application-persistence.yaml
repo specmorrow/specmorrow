@@ -1,0 +1,48 @@
+# Best practice for configuring the persistence layer.
+# PostgreSQL persistence and connection-pool settings for Specmorrow.
+spring:
+  datasource:
+    url: ${SPECMORROW_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/specmorrow}
+    username: ${SPECMORROW_DATASOURCE_USERNAME:specmorrow}
+    password: ${SPECMORROW_DATASOURCE_PASSWORD:specmorrow}
+    hikari:
+      auto-commit: false # https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#SkipAutoCommitCheckEvent
+      # Explicit pool sizing/timeouts. Virtual threads (spring.threads.virtual.enabled)
+      # make it cheap to have many threads contend for connections, so the ceiling must
+      # be set deliberately rather than left at Hikari's default of 10. Tune per
+      # environment against the DB's max_connections and per-instance concurrency.
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 30000      # 30s — fail fast rather than pile up virtual threads
+      max-lifetime: 1740000          # 29m — below the database or load-balancer idle cap
+      keepalive-time: 300000         # 5m
+      validation-timeout: 5000       # 5s
+      leak-detection-threshold: 60000 # 60s — surface connections held across a slow operation
+  jpa:
+    hibernate:
+      # At least make sure the schema is validated
+      ddl-auto: validate # see: https://vladmihalcea.com/hibernate-hbm2ddl-auto-schema/?utm_source=chatgpt.com
+    open-in-view: false # see: https://vladmihalcea.com/the-open-session-in-view-anti-pattern/
+    properties:
+      hibernate:
+        connection:
+          autocommit: false # see: https://vladmihalcea.com/why-you-should-always-use-hibernate-connection-provider_disables_autocommit-for-resource-local-jpa-transactions
+        # Keep Hibernate's explicit EVENT_PUBLICATION table name compatible with PostgreSQL's
+        # unquoted lowercase Liquibase table name without renaming an existing table.
+        globally_quoted_identifiers: false
+        jdbc:
+          batch_size: 30 # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#JdbcBatchSizeEvent
+        order_inserts: true # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#JdbcBatchOrderInsertsEvent
+        order_updates: true # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#JdbcBatchOrderUpdatesEvent
+        query:
+          fail_on_pagination_over_collection_fetch: true # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#QueryPaginationCollectionFetchingEvent
+          in_clause_parameter_padding: true # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#InClauseParameterPaddingEvent
+          plan_cache_max_size: 2048 # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#DefaultQueryPlanCacheMaxSizeEvent
+      org:
+        hibernate:
+          envers:
+            audit_strategy: org.hibernate.envers.strategy.DefaultAuditStrategy # see: https://vladmihalcea.com/the-best-way-to-implement-an-audit-log-using-hibernate-envers/
+            store_data_at_delete: true
+            audit_table_suffix: _audit # default is _AUD; project convention is a readable lowercase _audit suffix
+    # Turn this on for dev and integration-testing
+    show-sql: false # see: https://vladmihalcea.com/hypersistence-optimizer/docs/user-guide/#ConsoleStatementLoggingEvent

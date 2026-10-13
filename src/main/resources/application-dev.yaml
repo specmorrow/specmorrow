@@ -1,0 +1,9 @@
+server:
+  port: 5002
+
+spring:
+  datasource:
+    url: ${SPECMORROW_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5432}/specmorrow}
+  liquibase:
+    enabled: true
+    contexts: dev

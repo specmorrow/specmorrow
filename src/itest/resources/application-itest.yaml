@@ -1,0 +1,22 @@
+logging:
+  level:
+    com.specmorrow: INFO
+
+server:
+  port: 5002
+
+spring:
+  application:
+    name: specmorrow-itest
+  datasource:
+    url: ${SPECMORROW_ITEST_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5432}/specmorrow?currentSchema=specmorrow_itest}
+    hikari:
+      connection-init-sql: CREATE SCHEMA IF NOT EXISTS specmorrow_itest
+    username: ${SPECMORROW_ITEST_DATASOURCE_USERNAME:specmorrow}
+    password: ${SPECMORROW_ITEST_DATASOURCE_PASSWORD:specmorrow}
+  liquibase:
+    enabled: true
+    contexts: itest
+
+scheduling:
+  enabled: false

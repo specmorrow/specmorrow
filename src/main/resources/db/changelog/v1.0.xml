@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd"
+        logicalFilePath="v1.0.xml">
+
+    <!-- Spring Modulith owns the event-publication entity, while Liquibase owns schema creation. -->
+    <changeSet id="202610131200-01" author="mdasberg">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="event_publication"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="event_publication">
+            <column name="id" type="UUID">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="listener_id" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="event_type" type="VARCHAR(512)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="serialized_event" type="TEXT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="publication_date" type="TIMESTAMP(6)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="completion_date" type="TIMESTAMP(6)"/>
+            <column name="completion_attempts"
+                    type="INT"
+                    defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_resubmission_date" type="TIMESTAMP(6)"/>
+            <column name="status" type="VARCHAR(32)"/>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="event_publication"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="202610131200-03" author="mdasberg">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="EVENT_PUBLICATION_BY_COMPLETION_DATE_IDX"
+                             tableName="event_publication"/>
+            </not>
+        </preConditions>
+
+        <createIndex tableName="event_publication"
+                     indexName="EVENT_PUBLICATION_BY_COMPLETION_DATE_IDX">
+            <column name="completion_date"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="EVENT_PUBLICATION_BY_COMPLETION_DATE_IDX" tableName="event_publication"/>
+        </rollback>
+    </changeSet>
+
+    <!-- ShedLock owns the JDBC lock rows used to coordinate scheduled tasks across instances. -->
+    <changeSet id="202610131200-02" author="mdasberg">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="shedlock"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="shedlock">
+            <column name="name" type="VARCHAR(64)">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="lock_until" type="TIMESTAMP(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="locked_at" type="TIMESTAMP(3)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="locked_by" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="shedlock"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

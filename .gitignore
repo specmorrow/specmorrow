@@ -8,3 +8,4 @@ build/
 hot.md
 hot.prev.md
 MIGRATION.md
+.jqwik-database

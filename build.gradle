@@ -2,6 +2,8 @@ plugins {
     id 'java'
     id 'checkstyle'
     alias(libs.plugins.spring.boot)
+    alias(libs.plugins.itest)
+    alias(libs.plugins.docker.compose)
 }
 
 checkstyle {
@@ -30,15 +32,65 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
     implementation libs.logstash.logback.encoder
+    compileOnly libs.spotbugs.annotations
     compileOnly libs.lombok
     annotationProcessor libs.lombok
+
+    // Modulith
+    implementation libs.spring.modulith.starter.core
+
+    // Persistence
+    implementation 'org.springframework.boot:spring-boot-liquibase'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
+    implementation 'org.springframework.data:spring-data-envers'
+    implementation libs.spring.modulith.starter.jpa
+    // Auditing reads the current principal; the web security setup follows separately.
+    implementation 'org.springframework.security:spring-security-core'
+    runtimeOnly 'org.liquibase:liquibase-core'
+    runtimeOnly 'org.postgresql:postgresql'
+
+    // Scheduling
+    implementation libs.shedlock.provider.jdbc.template
+    implementation libs.shedlock.spring
 
     testImplementation platform(libs.junit.bom)
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
+    testImplementation libs.jqwik
+    testImplementation libs.spring.modulith.starter.test
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    itestImplementation 'org.springframework.boot:spring-boot-starter-test'
+    itestImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    itestCompileOnly libs.lombok
+    itestAnnotationProcessor libs.lombok
 }
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+}
+
+dockerCompose {
+    useComposeFiles = ['infra/dev/compose.yaml']
+    // A distinct project name, so composeDown never touches another local Specmorrow stack.
+    projectName = 'specmorrow-dev'
+    stopContainers = true
+    waitForHealthyStateTimeout = java.time.Duration.ofMinutes(5)
+}
+
+tasks.named('integrationTest') {
+    dependsOn tasks.composeUp
+    finalizedBy tasks.composeDown
+}
+
+itestSourceSet {
+    compileClasspath = sourceSets.test.compileClasspath
+    runtimeClasspath = sourceSets.test.runtimeClasspath
+}
+
+sourceSets {
+    itest {
+        compileClasspath += test.output
+        runtimeClasspath += test.output
+    }
 }

@@ -1,0 +1,7 @@
+spring:
+  liquibase:
+    change-log: classpath:/db/changelog/changelog.xml
+    contexts: init
+    enabled: true
+  main:
+    web-application-type: none
