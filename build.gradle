@@ -27,6 +27,9 @@ tasks.withType(JavaCompile).configureEach {
 dependencies {
     implementation platform(libs.spring.boot.bom)
     implementation 'org.springframework.boot:spring-boot-starter'
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation libs.logstash.logback.encoder
     compileOnly libs.lombok
     annotationProcessor libs.lombok
 

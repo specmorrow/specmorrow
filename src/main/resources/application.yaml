@@ -1,6 +1,32 @@
+logging:
+  level:
+    com.specmorrow: info
+    root: error
+    org.springframework: error
+
+server:
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 16384
+  forward-headers-strategy: framework
+  port: 5000
+  shutdown: graceful
+
 spring:
+  config:
+    import: classpath:/application-actuator.yaml
   application:
     name: specmorrow
+  jackson:
+    default-property-inclusion: non_null
+  lifecycle:
+    timeout-per-shutdown-phase: 80s
   threads:
     virtual:
       enabled: true
+  web:
+    error:
+      include-binding-errors: never
+      include-message: never
+      include-stacktrace: never
