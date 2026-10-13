@@ -7,3 +7,9 @@ spring:
   liquibase:
     enabled: true
     contexts: dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}

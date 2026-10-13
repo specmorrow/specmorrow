@@ -17,6 +17,12 @@ spring:
   liquibase:
     enabled: true
     contexts: itest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://127.0.0.1:${KEYCLOAK_PORT:8081}/realms/specmorrow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://127.0.0.1:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}
 
 scheduling:
   enabled: false

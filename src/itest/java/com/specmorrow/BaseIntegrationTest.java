@@ -1,9 +1,13 @@
 package com.specmorrow;
 
+import java.util.UUID;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.JwtRequestPostProcessor;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -12,6 +16,7 @@ import org.springframework.util.MultiValueMap;
 import tools.jackson.databind.json.JsonMapper;
 
 import static org.springframework.http.MediaType.APPLICATION_JSON;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 @ActiveProfiles("itest")
@@ -41,5 +46,16 @@ public abstract class BaseIntegrationTest {
             builder.content(content.toString());
         }
         return mockMvc.perform(builder);
+    }
+
+    protected JwtRequestPostProcessor token(final String subject, final boolean administrator) {
+        final JwtRequestPostProcessor request = jwt().jwt(token -> token.subject(subject));
+        return administrator
+                ? request.authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))
+                : request;
+    }
+
+    protected String subject() {
+        return "subject-" + UUID.randomUUID();
     }
 }

@@ -44,10 +44,12 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.data:spring-data-envers'
     implementation libs.spring.modulith.starter.jpa
-    // Auditing reads the current principal; the web security setup follows separately.
-    implementation 'org.springframework.security:spring-security-core'
     runtimeOnly 'org.liquibase:liquibase-core'
     runtimeOnly 'org.postgresql:postgresql'
+
+    // Security
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
 
     // Scheduling
     implementation libs.shedlock.provider.jdbc.template
@@ -62,6 +64,7 @@ dependencies {
 
     itestImplementation 'org.springframework.boot:spring-boot-starter-test'
     itestImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    itestImplementation 'org.springframework.security:spring-security-test'
     itestCompileOnly libs.lombok
     itestAnnotationProcessor libs.lombok
 }

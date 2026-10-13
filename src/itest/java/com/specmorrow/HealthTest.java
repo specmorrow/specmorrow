@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -38,10 +39,17 @@ class HealthTest extends BaseIntegrationTest {
     class Actuator {
 
         @Test
+        @DisplayName("Should require authentication for routes other than health and info")
+        void rejectsAnonymousCallers() throws Exception {
+            // Act / Assert
+            execute("/env", HttpMethod.GET, null, null).andExpect(status().isUnauthorized());
+        }
+
+        @Test
         @DisplayName("Should not expose actuator endpoints other than health and info")
         void closesOtherEndpoints() throws Exception {
             // Act / Assert
-            execute("/env", HttpMethod.GET, null, null).andExpect(status().isNotFound());
+            mockMvc.perform(get("/env").with(token(subject(), true))).andExpect(status().isNotFound());
         }
     }
 
