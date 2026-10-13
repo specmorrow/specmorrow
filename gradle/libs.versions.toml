@@ -1,0 +1,15 @@
+# Every dependency, plugin and tool version lives here (ADR sp-022: full versions only).
+# Libraries managed by the Spring Boot or JUnit BOM are declared without a version in build.gradle.
+
+[versions]
+junitBom = "6.1.3"
+lombok = "1.18.48"
+springBoot = "4.2.0"
+
+[libraries]
+junit-bom = { module = "org.junit:junit-bom", version.ref = "junitBom" }
+lombok = { module = "org.projectlombok:lombok", version.ref = "lombok" }
+spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies", version.ref = "springBoot" }
+
+[plugins]
+spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

@@ -1,0 +1,10 @@
+.gradle/
+build/
+.idea/
+*.iml
+.DS_Store
+.env
+.archify/
+hot.md
+hot.prev.md
+MIGRATION.md
