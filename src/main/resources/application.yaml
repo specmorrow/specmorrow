@@ -3,6 +3,7 @@ logging:
     com.specmorrow: info
     root: error
     org.springframework: error
+    feign: error
 
 server:
   compression:
@@ -17,7 +18,7 @@ spring:
   profiles:
     default: dev
   config:
-    import: classpath:/application-persistence.yaml,classpath:/application-actuator.yaml
+    import: classpath:/application-persistence.yaml,classpath:/application-feign.yaml,classpath:/application-actuator.yaml
   application:
     name: specmorrow
   jackson:
@@ -35,3 +36,13 @@ spring:
       include-binding-errors: never
       include-message: never
       include-stacktrace: never
+
+specmorrow:
+  # ADR sp-029: private bare Git source caches. cache-root and max-total-size have no default.
+  git:
+    cache-root: ${SPECMORROW_GIT_CACHE_ROOT:}
+    max-total-size: ${SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE:}
+    timeout: 60s
+    max-cache-size: 256MB
+    max-concurrent-fetches: 2
+    idle-retention: 7d

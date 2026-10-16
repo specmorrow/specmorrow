@@ -1,0 +1,29 @@
+feign:
+  compression:
+    request:
+      enabled: false
+    response:
+      enabled: true
+
+spring:
+  cloud:
+    openfeign:
+      circuitbreaker:
+        # Wraps every @FeignClient once a CircuitBreakerFactory bean exists
+        # (spring-cloud-starter-circuitbreaker-resilience4j).
+        enabled: true
+
+resilience4j:
+  timelimiter:
+    configs:
+      github:
+        timeout-duration: 30s
+    instances:
+      GitHubFeignClientcreateInstallationTokenStringStringStringStringlongMap:
+        base-config: github
+      GitHubFeignClientgetRepositoryInstallationStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientgetRepositoryStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientlistCommitsStringStringStringStringStringStringStringint:
+        base-config: github

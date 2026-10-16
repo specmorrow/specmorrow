@@ -15,6 +15,13 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}
 
 specmorrow:
+  git:
+    cache-root: ${SPECMORROW_GIT_CACHE_ROOT:${user.home}/.specmorrow/git-cache}
+    max-total-size: ${SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE:2GB}
+  github:
+    apps:
+      - app-id: ${GITHUB_APP_ID:}
+        private-key: ${GITHUB_APP_PRIVATE_KEY:}
   project:
     idempotency:
       pepper: specmorrow-local-project-idempotency-pepper

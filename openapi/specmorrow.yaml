@@ -16,6 +16,18 @@ paths:
     $ref: ./paths/projects/project.yaml
   /api/projects/{ref}/members:
     $ref: ./paths/projects/members.yaml
+  /api/projects/{ref}/github:
+    $ref: ./paths/projects/github.yaml
+  /api/projects/{ref}/github/apps:
+    $ref: ./paths/projects/github-apps.yaml
+  /api/projects/{ref}/openspec/snapshots:
+    $ref: ./paths/projects/openspec-snapshots.yaml
+  /api/projects/{ref}/openspec/snapshots/sync:
+    $ref: ./paths/projects/openspec-snapshot-sync.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}:
+    $ref: ./paths/projects/openspec-snapshot.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/archives/{archive}/prior-specs:
+    $ref: ./paths/projects/openspec-prior-specs.yaml
 components:
   securitySchemes:
     bearerAuth:
@@ -46,6 +58,18 @@ components:
       $ref: ./components/schemas/ProjectMemberDto.yaml
     AddProjectMemberRequest:
       $ref: ./components/schemas/AddProjectMemberRequest.yaml
+    GitHubConnectionRequest:
+      $ref: ./components/schemas/GitHubConnectionRequest.yaml
+    GitHubConnectionDto:
+      $ref: ./components/schemas/GitHubConnectionDto.yaml
+    OpenSpecSnapshotSummaryDto:
+      $ref: ./components/schemas/OpenSpecSnapshotSummaryDto.yaml
+    OpenSpecSnapshotDto:
+      $ref: ./components/schemas/OpenSpecSnapshotDto.yaml
+    OpenSpecSnapshotFileDto:
+      $ref: ./components/schemas/OpenSpecSnapshotFileDto.yaml
+    OpenSpecPriorSpecDto:
+      $ref: ./components/schemas/OpenSpecPriorSpecDto.yaml
     RemoveProjectMemberRequest:
       $ref: ./components/schemas/RemoveProjectMemberRequest.yaml
     RevisionType:

@@ -1,0 +1,23 @@
+get:
+  tags: [GitHub]
+  operationId: listGitHubApps
+  summary: List configured GitHub Apps
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: Configured GitHub App IDs available to this project.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              type: string
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project not found or not accessible to the caller.

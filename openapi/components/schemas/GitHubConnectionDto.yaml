@@ -1,0 +1,28 @@
+type: object
+properties:
+  connected:
+    type: boolean
+  appId:
+    type: string
+  installationId:
+    type: integer
+    format: int64
+  repositoryId:
+    type: integer
+    format: int64
+  owner:
+    type: string
+  repository:
+    type: string
+  defaultBranch:
+    type: string
+  syncStatus:
+    type: string
+  syncError:
+    type: string
+  lastSuccessfulCommitSha:
+    type: string
+  lastSyncedAt:
+    type: string
+    format: date-time
+required: [connected]

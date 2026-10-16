@@ -1,0 +1,9 @@
+allOf:
+  - $ref: ./OpenSpecSnapshotSummaryDto.yaml
+  - type: object
+    properties:
+      files:
+        type: array
+        items:
+          $ref: ./OpenSpecSnapshotFileDto.yaml
+    required: [files]

@@ -152,3 +152,59 @@ The system SHALL allow a caller with the `ADMIN` role to change any project's no
 #### Scenario: Project name is blank
 - **WHEN** an administrator submits a blank project name
 - **THEN** the request is rejected and the project remains unchanged
+
+### Requirement: `SP-P-0008` A project can connect one GitHub repository
+
+The system SHALL let a project owner or assigned administrator select a deployment-configured GitHub App and connect one repository accessible to that App. The service SHALL resolve the installation for the selected App and repository; the user SHALL NOT supply App or installation IDs. The connection SHALL persist the App ID, resolved installation ID, GitHub repository ID, owner/name, and status, and SHALL start retrieval of its OpenSpec content. Project repository mutations SHALL accept the optional `Idempotency-Key` header.
+
+#### Scenario: Connect an accessible repository
+- **WHEN** a project owner or assigned administrator selects a configured App and connects a repository available to one of its installations
+- **THEN** the project shows that repository as connected and begins retrieving its OpenSpec content
+
+#### Scenario: Choose a configured GitHub App
+- **WHEN** an authorized project member opens the GitHub connection settings
+- **THEN** the system lists configured GitHub Apps without exposing private keys, and the member does not enter an App ID or installation ID
+
+#### Scenario: Repository is inaccessible
+- **WHEN** a project owner or assigned administrator selects a repository the installation cannot read
+- **THEN** the connection is rejected and the project's existing connection is unchanged
+
+#### Scenario: A project member attempts to change the connection
+- **WHEN** a project member without project-management permission tries to connect or replace a repository
+- **THEN** the request is rejected and the project's connection is unchanged
+
+### Requirement: `SP-P-0009` Project members can see connection state without credentials
+
+The system SHALL show authorized project members which GitHub repository is connected and whether the connection can be used, without exposing installation credentials.
+
+#### Scenario: View a connected repository
+- **WHEN** an authorized project member opens project connection settings
+- **THEN** the repository identity and connection status are shown without a token, private key, or installation credential
+
+#### Scenario: View a project without a connection
+- **WHEN** an authorized project member opens settings for a project with no connected repository
+- **THEN** the project is shown as not connected
+
+### Requirement: `SP-P-0010` A project owner or assigned administrator can disconnect a repository
+
+The system SHALL let a project owner or assigned administrator disconnect the repository. Disconnecting SHALL stop future retrieval from that connection while keeping previously saved OpenSpec snapshots available to authorized users.
+
+#### Scenario: Disconnect a repository
+- **WHEN** a project owner or assigned administrator disconnects the repository
+- **THEN** the project has no active GitHub connection and previously saved snapshots remain readable
+
+#### Scenario: Unauthorized disconnect
+- **WHEN** a project member without project-management permission tries to disconnect the repository
+- **THEN** the request is rejected and the connection remains active
+
+### Requirement: `SP-P-0011` Projects can use different GitHub App installations
+
+The system SHALL allow different projects to bind repositories through different configured GitHub Apps and installations. Private keys and access tokens SHALL remain outside the application database and SHALL NOT appear in API responses or logs.
+
+#### Scenario: Two projects use different installations
+- **WHEN** authorized project managers connect repositories through different configured App installations
+- **THEN** each project syncs only through its stored App and installation binding
+
+#### Scenario: Selected App credentials are unavailable
+- **WHEN** a project manager selects an App whose deployment-managed private key is missing or invalid
+- **THEN** the connection or synchronization fails with a safe actionable error and no credential value is disclosed

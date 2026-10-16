@@ -1,6 +1,7 @@
 logging:
   level:
     com.specmorrow: INFO
+    feign: INFO
 
 server:
   port: 5002
@@ -28,6 +29,17 @@ scheduling:
   enabled: false
 
 specmorrow:
+  git:
+    cache-root: ${user.dir}/build/itest-git/cache
+    base-url: file://${user.dir}/build/itest-git/remotes
+    max-total-size: 1GB
+  github:
+    api-base-url: ${wiremock.server.baseUrl}
+    apps:
+      - app-id: test-app
+        private-key: test-only-unused-key
+      - app-id: second-app
+        private-key: test-only-unused-key
   project:
     idempotency:
       pepper: specmorrow-test-project-idempotency-pepper

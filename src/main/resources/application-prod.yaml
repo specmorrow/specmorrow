@@ -7,6 +7,10 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
 
 specmorrow:
+  github:
+    apps:
+      - app-id: ${GITHUB_APP_ID:}
+        private-key: ${GITHUB_APP_PRIVATE_KEY:}
   project:
     idempotency:
       pepper: ${PROJECT_IDEMPOTENCY_PEPPER:}

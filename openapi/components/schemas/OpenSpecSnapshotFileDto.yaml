@@ -1,0 +1,11 @@
+type: object
+properties:
+  path:
+    type: string
+  content:
+    type: string
+  contentHash:
+    type: string
+  archived:
+    type: boolean
+required: [path, content, contentHash, archived]

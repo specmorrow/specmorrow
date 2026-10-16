@@ -63,6 +63,10 @@ public abstract class BaseIntegrationTest {
         return new ProjectApiTestClient(mockMvc, jsonMapper, this::token);
     }
 
+    protected OpenSpecApiTestClient openSpecs() {
+        return new OpenSpecApiTestClient(mockMvc, jsonMapper, this::token);
+    }
+
     protected AccountApiTestClient accounts() {
         return new AccountApiTestClient(mockMvc, jsonMapper, this::token);
     }

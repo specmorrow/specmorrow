@@ -5,6 +5,7 @@ import java.util.function.BiFunction;
 import com.jayway.jsonpath.JsonPath;
 import com.specmorrow.dto.AddProjectMemberRequest;
 import com.specmorrow.dto.CreateProjectRequest;
+import com.specmorrow.dto.GitHubConnectionRequest;
 import com.specmorrow.dto.UpdateProjectRequest;
 import com.specmorrow.project.ProjectITestFixture;
 import org.springframework.http.MediaType;
@@ -76,6 +77,51 @@ public final class ProjectApiTestClient {
                 post("/api/projects")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonMapper.writeValueAsString(request)));
+    }
+
+    public ResultActions getGitHubConnection(final String ref, final String subject)
+            throws Exception {
+        return getGitHubConnection(ref, subject, false);
+    }
+
+    public ResultActions getGitHubConnection(
+            final String ref, final String subject, final boolean administrator) throws Exception {
+        return mockMvc.perform(
+                get("/api/projects/{ref}/github", ref).with(token.apply(subject, administrator)));
+    }
+
+    public ResultActions listGitHubApps(final String ref, final String subject) throws Exception {
+        return mockMvc.perform(
+                get("/api/projects/{ref}/github/apps", ref).with(token.apply(subject, false)));
+    }
+
+    public ResultActions connectGitHubRepository(
+            final String ref,
+            final String subject,
+            final boolean administrator,
+            final GitHubConnectionRequest request,
+            final String key)
+            throws Exception {
+        final MockHttpServletRequestBuilder builder =
+                put("/api/projects/{ref}/github", ref)
+                        .with(token.apply(subject, administrator))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(jsonMapper.writeValueAsString(request));
+        if (key != null) {
+            builder.header("Idempotency-Key", key);
+        }
+        return mockMvc.perform(builder);
+    }
+
+    public ResultActions disconnectGitHubRepository(
+            final String ref, final String subject, final boolean administrator, final String key)
+            throws Exception {
+        final MockHttpServletRequestBuilder builder =
+                delete("/api/projects/{ref}/github", ref).with(token.apply(subject, administrator));
+        if (key != null) {
+            builder.header("Idempotency-Key", key);
+        }
+        return mockMvc.perform(builder);
     }
 
     public ResultActions getProject(

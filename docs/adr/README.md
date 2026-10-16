@@ -24,4 +24,7 @@ Applicable shared engineering conventions have been adopted as Specmorrow ADRs: 
 
 ## Repository-specific decisions
 
+* [sp-025: GitHub App connections and immutable project source snapshots](sp-025-github-app-project-source-snapshots.md) records the GitHub credential boundary, project binding, and snapshot persistence approach.
 * [sp-027: The ADMIN role grants access to and management of every project](sp-027-admin-role-grants-project-access.md) lets administrators read and manage every project, makes membership admin-only, and keeps decisions member-only.
+* [sp-028: Snapshots keep each archived change's prior baseline from Git history](sp-028-snapshot-prior-baselines-from-git-history.md) amends sp-025 so syncs also store the baseline spec each archived change replaced.
+* [sp-029: Acquire snapshot source and history through a private bare Git cache](sp-029-git-backed-source-acquisition.md) amends sp-025 rules 3 and 4 and sp-028's acquisition rules so source and history come from a private bare Git cache.

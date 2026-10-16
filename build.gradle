@@ -29,6 +29,13 @@ tasks.withType(JavaCompile).configureEach {
 
 dependencies {
     implementation platform(libs.spring.boot.bom)
+    implementation platform(libs.spring.cloud.bom)
+    implementation platform(libs.feign.bom)
+    implementation 'io.github.openfeign:feign-hc5'
+    implementation 'io.github.openfeign:feign-jackson3'
+    implementation 'io.github.openfeign:feign-slf4j'
+    implementation 'org.springframework.cloud:spring-cloud-starter-circuitbreaker-resilience4j'
+    implementation 'org.springframework.cloud:spring-cloud-starter-openfeign'
     implementation 'org.springframework.boot:spring-boot-starter'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -36,8 +43,6 @@ dependencies {
     implementation 'tools.jackson.core:jackson-databind'
     implementation libs.logstash.logback.encoder
     implementation libs.mapstruct
-    // The generated DTOs carry Jackson 2 @JsonDeserialize on Set properties.
-    compileOnly 'com.fasterxml.jackson.core:jackson-databind'
     compileOnly libs.spotbugs.annotations
     compileOnly libs.lombok
     annotationProcessor libs.mapstruct.processor
