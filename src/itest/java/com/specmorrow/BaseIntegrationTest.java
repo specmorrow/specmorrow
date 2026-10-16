@@ -48,6 +48,10 @@ public abstract class BaseIntegrationTest {
         return mockMvc.perform(builder);
     }
 
+    protected ProjectApiTestClient projects() {
+        return new ProjectApiTestClient(mockMvc, jsonMapper, this::token);
+    }
+
     protected JwtRequestPostProcessor token(final String subject, final boolean administrator) {
         final JwtRequestPostProcessor request = jwt().jwt(token -> token.subject(subject));
         return administrator

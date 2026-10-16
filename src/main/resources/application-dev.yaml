@@ -13,3 +13,8 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}
+
+specmorrow:
+  project:
+    idempotency:
+      pepper: specmorrow-local-project-idempotency-pepper

@@ -35,8 +35,10 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'tools.jackson.core:jackson-databind'
     implementation libs.logstash.logback.encoder
+    implementation libs.mapstruct
     compileOnly libs.spotbugs.annotations
     compileOnly libs.lombok
+    annotationProcessor libs.mapstruct.processor
     annotationProcessor libs.lombok
 
     // Modulith
@@ -70,6 +72,11 @@ dependencies {
     itestImplementation 'org.springframework.security:spring-security-test'
     itestCompileOnly libs.lombok
     itestAnnotationProcessor libs.lombok
+}
+
+test {
+    useJUnitPlatform()
+    exclude '**/ArchUnitTest.class'
 }
 
 tasks.withType(Test).configureEach {
@@ -132,3 +139,19 @@ sourceSets.main.java.srcDir "$buildDir/generated/openapi/spring/src/main/java"
 compileJava.dependsOn tasks.openApiGenerate
 checkstyleMain.source = fileTree('src/main/java')
 
+tasks.register('verifyApiIntegrationTestCoverage', Exec) {
+    inputs.files(fileTree('openapi/paths') { include '**/*.yaml' })
+    inputs.files(fileTree('src/itest/java') { include '**/*Test.java' })
+    commandLine 'bash', "$rootDir/scripts/check-api-itest-coverage.sh", "$rootDir"
+}
+
+check.dependsOn tasks.verifyApiIntegrationTestCoverage
+
+tasks.register('archUnitTest', Test) {
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    include '**/ArchUnitTest.class'
+}
+
+check.dependsOn tasks.archUnitTest

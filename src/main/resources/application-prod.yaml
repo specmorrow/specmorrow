@@ -5,3 +5,8 @@ spring:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI}
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+specmorrow:
+  project:
+    idempotency:
+      pepper: ${PROJECT_IDEMPOTENCY_PEPPER:}

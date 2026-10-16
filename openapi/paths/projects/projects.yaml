@@ -1,0 +1,52 @@
+get:
+  tags: [Project]
+  operationId: listProjects
+  summary: List accessible projects
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  responses:
+    '200':
+      description: Projects the caller owns or has joined.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../../components/schemas/ProjectDto.yaml
+    '401':
+      description: Authentication is required.
+post:
+  tags: [Project]
+  operationId: createProject
+  summary: Create a project
+  description: Creates a project owned by the authenticated administrator.
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+    roles: [ADMIN]
+  parameters:
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/CreateProjectRequest.yaml
+  responses:
+    '201':
+      description: Project created.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ProjectDto.yaml
+    '400':
+      description: Project name is missing or invalid.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Administrator role is required.
+    '409':
+      description: The idempotency key is in progress or was reused with different content.

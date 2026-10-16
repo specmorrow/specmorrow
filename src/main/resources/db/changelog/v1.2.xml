@@ -1,0 +1,385 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        logicalFilePath="v1.2.xml"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+
+    <changeSet author="mdasberg" id="202610140801-01">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="project"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="project">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true"/>
+            </column>
+            <column name="internal_ref" type="VARCHAR(64)">
+                <constraints nullable="false"
+                             unique="true"
+                             uniqueConstraintName="UQ_PROJECTS_INTERNAL_REF"/>
+            </column>
+            <column name="name" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="owner_subject" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column defaultValue="9999-12-31T00:00:00Z"
+                    name="deleted_at"
+                    type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+            <column name="sequence" type="SMALLINT"/>
+        </createTable>
+
+        <update tableName="project">
+            <column name="deleted_reason" value="RIGHT_OF_ERASURE"/>
+            <where>deleted_reason = 'ERASURE'</where>
+        </update>
+        <update tableName="project">
+            <column name="deleted_reason" value="TEST_DATA"/>
+            <where>deleted_reason = 'TEST'</where>
+        </update>
+        <update tableName="project">
+            <column name="deleted_reason" value="OTHER"/>
+            <where>deleted_reason = 'UPDATE'</where>
+        </update>
+
+        <rollback>
+            <dropTable tableName="project"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-02">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="IDX_PROJECT_OWNER_SUBJECT" tableName="project"/>
+            </not>
+        </preConditions>
+
+        <createIndex indexName="IDX_PROJECT_OWNER_SUBJECT" tableName="project">
+            <column name="owner_subject"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="IDX_PROJECT_OWNER_SUBJECT" tableName="project"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-03">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="IDX_PROJECT_DELETED_AT" tableName="project"/>
+            </not>
+        </preConditions>
+
+        <createIndex indexName="IDX_PROJECT_DELETED_AT" tableName="project">
+            <column name="deleted_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="IDX_PROJECT_DELETED_AT" tableName="project"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-04">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="project_audit"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="project_audit">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rev" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revtype" type="SMALLINT"/>
+            <column name="internal_ref" type="VARCHAR(64)"/>
+            <column name="name" type="VARCHAR(255)"/>
+            <column name="owner_subject" type="VARCHAR(255)"/>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="deleted_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </createTable>
+
+        <update tableName="project_audit">
+            <column name="deleted_reason" value="RIGHT_OF_ERASURE"/>
+            <where>deleted_reason = 'ERASURE'</where>
+        </update>
+        <update tableName="project_audit">
+            <column name="deleted_reason" value="TEST_DATA"/>
+            <where>deleted_reason = 'TEST'</where>
+        </update>
+        <update tableName="project_audit">
+            <column name="deleted_reason" value="OTHER"/>
+            <where>deleted_reason = 'UPDATE'</where>
+        </update>
+
+        <rollback>
+            <dropTable tableName="project_audit"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-05">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <primaryKeyExists tableName="project_audit" primaryKeyName="PK_PROJECT_AUDIT"/>
+            </not>
+        </preConditions>
+
+        <addPrimaryKey columnNames="id, rev"
+                       constraintName="PK_PROJECT_AUDIT"
+                       tableName="project_audit"/>
+
+        <rollback>
+            <dropPrimaryKey constraintName="PK_PROJECT_AUDIT" tableName="project_audit"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-06">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyTableName="project_audit"
+                                            foreignKeyName="FK_PROJECT_AUDIT_REVISION"/>
+            </not>
+        </preConditions>
+
+        <addForeignKeyConstraint baseColumnNames="rev"
+                                 baseTableName="project_audit"
+                                 constraintName="FK_PROJECT_AUDIT_REVISION"
+                                 referencedColumnNames="id"
+                                 referencedTableName="revision"/>
+
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="project_audit" constraintName="FK_PROJECT_AUDIT_REVISION"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-07">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="project_member"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="project_member">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true"/>
+            </column>
+            <column name="project_id" type="BIGINT">
+                <constraints foreignKeyName="FK_PROJECT_MEMBER_PROJECT"
+                             nullable="false"
+                             references="project(id)"/>
+            </column>
+            <column name="subject" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column defaultValue="9999-12-31T00:00:00Z"
+                    name="deleted_at"
+                    type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+            <column name="sequence" type="SMALLINT"/>
+        </createTable>
+
+        <update tableName="project_member">
+            <column name="deleted_reason" value="RIGHT_OF_ERASURE"/>
+            <where>deleted_reason = 'ERASURE'</where>
+        </update>
+        <update tableName="project_member">
+            <column name="deleted_reason" value="TEST_DATA"/>
+            <where>deleted_reason = 'TEST'</where>
+        </update>
+        <update tableName="project_member">
+            <column name="deleted_reason" value="OTHER"/>
+            <where>deleted_reason = 'UPDATE'</where>
+        </update>
+
+        <rollback>
+            <dropTable tableName="project_member"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-08">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="IDX_PROJECT_MEMBER_SUBJECT" tableName="project_member"/>
+            </not>
+        </preConditions>
+
+        <createIndex indexName="IDX_PROJECT_MEMBER_SUBJECT" tableName="project_member">
+            <column name="subject"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="IDX_PROJECT_MEMBER_SUBJECT" tableName="project_member"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-09">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="IDX_PROJECT_MEMBER_DELETED_AT" tableName="project_member"/>
+            </not>
+        </preConditions>
+
+        <createIndex indexName="IDX_PROJECT_MEMBER_DELETED_AT" tableName="project_member">
+            <column name="deleted_at"/>
+        </createIndex>
+
+        <rollback>
+            <dropIndex indexName="IDX_PROJECT_MEMBER_DELETED_AT" tableName="project_member"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-10">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <indexExists indexName="UQ_PROJECT_MEMBER_ACTIVE_SUBJECT" tableName="project_member"/>
+            </not>
+        </preConditions>
+
+        <sql>CREATE UNIQUE INDEX UQ_PROJECT_MEMBER_ACTIVE_SUBJECT ON project_member (project_id, subject) WHERE deleted_at = TIMESTAMPTZ '9999-12-31 00:00:00+00'</sql>
+
+        <rollback>
+            <sql>DROP INDEX UQ_PROJECT_MEMBER_ACTIVE_SUBJECT</sql>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-11">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="project_member_audit"/>
+            </not>
+        </preConditions>
+
+        <createTable tableName="project_member_audit">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="rev" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="revtype" type="SMALLINT"/>
+            <column name="project_id" type="BIGINT"/>
+            <column name="subject" type="VARCHAR(255)"/>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="deleted_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+        </createTable>
+
+        <update tableName="project_member_audit">
+            <column name="deleted_reason" value="RIGHT_OF_ERASURE"/>
+            <where>deleted_reason = 'ERASURE'</where>
+        </update>
+        <update tableName="project_member_audit">
+            <column name="deleted_reason" value="TEST_DATA"/>
+            <where>deleted_reason = 'TEST'</where>
+        </update>
+        <update tableName="project_member_audit">
+            <column name="deleted_reason" value="OTHER"/>
+            <where>deleted_reason = 'UPDATE'</where>
+        </update>
+
+        <rollback>
+            <dropTable tableName="project_member_audit"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-12">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <primaryKeyExists tableName="project_member_audit" primaryKeyName="PK_PROJECT_MEMBER_AUDIT"/>
+            </not>
+        </preConditions>
+
+        <addPrimaryKey columnNames="id, rev"
+                       constraintName="PK_PROJECT_MEMBER_AUDIT"
+                       tableName="project_member_audit"/>
+
+        <rollback>
+            <dropPrimaryKey constraintName="PK_PROJECT_MEMBER_AUDIT" tableName="project_member_audit"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-13">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <foreignKeyConstraintExists foreignKeyTableName="project_member_audit"
+                                            foreignKeyName="FK_PROJECT_MEMBER_AUDIT_REVISION"/>
+            </not>
+        </preConditions>
+
+        <addForeignKeyConstraint baseColumnNames="rev"
+                                 baseTableName="project_member_audit"
+                                 constraintName="FK_PROJECT_MEMBER_AUDIT_REVISION"
+                                 referencedColumnNames="id"
+                                 referencedTableName="revision"/>
+
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="project_member_audit" constraintName="FK_PROJECT_MEMBER_AUDIT_REVISION"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet author="mdasberg" id="202610140801-14">
+        <preConditions onFail="MARK_RAN" onError="HALT">
+            <not>
+                <tableExists tableName="project_operation_outcome"/>
+            </not>
+        </preConditions>
+
+        <!-- Outcomes are short-lived idempotency metadata and expire with their shared claim. -->
+        <createTable tableName="project_operation_outcome">
+            <column name="id" type="BIGINT">
+                <constraints foreignKeyName="FK_PROJECT_OPERATION_OUTCOME_IDEMPOTENCY"
+                             nullable="false"
+                             primaryKey="true"
+                             deleteCascade="true"
+                             references="idempotency_key(id)"/>
+            </column>
+            <column name="project_id" type="BIGINT">
+                <constraints foreignKeyName="FK_PROJECT_OPERATION_OUTCOME_PROJECT"
+                             nullable="false"
+                             references="project(id)"/>
+            </column>
+            <column name="project_member_id" type="BIGINT">
+                <constraints foreignKeyName="FK_PROJECT_OPERATION_OUTCOME_MEMBER"
+                             references="project_member(id)"/>
+            </column>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="project_operation_outcome"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

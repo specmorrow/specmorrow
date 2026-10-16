@@ -26,3 +26,8 @@ spring:
 
 scheduling:
   enabled: false
+
+specmorrow:
+  project:
+    idempotency:
+      pepper: specmorrow-test-project-idempotency-pepper

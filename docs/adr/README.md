@@ -16,3 +16,12 @@ deviation must be reported explicitly; it is not a passing compliance result.
 
 For a repository-wide verification run `openspec validate --all --no-interactive`, `./gradlew check`, `./gradlew integrationTest`, and, when frontend files are in scope, `npm test` and
 `npm run build` from `frontend/`. These checks complement the manual review of each applicable ADR; passing them alone does not prove every decision is satisfied.
+
+
+## Additional conventions adopted locally
+
+Applicable shared engineering conventions have been adopted as Specmorrow ADRs: [sp-018](sp-018-spring-application-conventions.md), [sp-019](sp-019-api-access-and-identifiers.md), [sp-020](sp-020-soft-deletion-and-entity-history.md), [sp-021](sp-021-staged-schema-removal.md), [sp-022](sp-022-full-version-pinning.md), [sp-038](sp-038-requirements-state-business-behaviour.md), [sp-039](sp-039-transactional-outbox.md), and [sp-040](sp-040-final-locals-and-parameters.md). Where guidance conflicts with Specmorrow's accepted architecture, the local ADR records the Specmorrow-specific decision (for example, PostgreSQL in sp-016 and N-tier packages in sp-018).
+
+## Repository-specific decisions
+
+* [sp-027: The ADMIN role grants access to and management of every project](sp-027-admin-role-grants-project-access.md) lets administrators read and manage every project, makes membership admin-only, and keeps decisions member-only.

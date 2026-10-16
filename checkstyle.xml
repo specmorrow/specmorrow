@@ -87,6 +87,13 @@
                      value="Interface type name ''{0}'' must match pattern ''{1}''."/>
         </module>
         <module name="NoFinalizer"/>
+        <!-- sp-040: locals and parameters are final unless reassigned; lambda parameters are exempt. -->
+        <module name="FinalParameters">
+            <property name="tokens" value="METHOD_DEF, CTOR_DEF, LITERAL_CATCH, FOR_EACH_CLAUSE"/>
+        </module>
+        <module name="FinalLocalVariable">
+            <property name="validateEnhancedForLoopVariable" value="true"/>
+        </module>
         <module name="Indentation">
             <property name="basicOffset" value="4"/>
             <property name="caseIndent" value="4"/>

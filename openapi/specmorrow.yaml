@@ -3,13 +3,36 @@ info:
   title: Specmorrow API
   version: 0.1.0
   description: Review platform for requirements.
-paths: {}
+paths:
+  /api/projects:
+    $ref: ./paths/projects/projects.yaml
+  /api/projects/{ref}:
+    $ref: ./paths/projects/project.yaml
+  /api/projects/{ref}/members:
+    $ref: ./paths/projects/members.yaml
 components:
   securitySchemes:
     bearerAuth:
       type: http
       scheme: bearer
       bearerFormat: JWT
+  parameters:
+    ProjectRefParam:
+      $ref: ./components/parameters/ProjectRefParam.yaml
+    IdempotencyKeyParam:
+      $ref: ./components/parameters/IdempotencyKeyParam.yaml
   schemas:
+    CreateProjectRequest:
+      $ref: ./components/schemas/CreateProjectRequest.yaml
+    UpdateProjectRequest:
+      $ref: ./components/schemas/UpdateProjectRequest.yaml
+    ProjectDto:
+      $ref: ./components/schemas/ProjectDto.yaml
+    ProjectMemberDto:
+      $ref: ./components/schemas/ProjectMemberDto.yaml
+    AddProjectMemberRequest:
+      $ref: ./components/schemas/AddProjectMemberRequest.yaml
+    RemoveProjectMemberRequest:
+      $ref: ./components/schemas/RemoveProjectMemberRequest.yaml
     RevisionType:
       $ref: ./components/schemas/RevisionType.yaml

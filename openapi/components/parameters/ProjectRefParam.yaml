@@ -1,0 +1,7 @@
+name: ref
+in: path
+required: true
+description: Stable external project reference.
+schema:
+  type: string
+  minLength: 1
