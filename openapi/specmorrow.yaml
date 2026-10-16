@@ -28,6 +28,10 @@ paths:
     $ref: ./paths/projects/openspec-snapshot.yaml
   /api/projects/{ref}/openspec/snapshots/{commitSha}/archives/{archive}/prior-specs:
     $ref: ./paths/projects/openspec-prior-specs.yaml
+  /api/projects/{ref}/openspec/pull-requests:
+    $ref: ./paths/projects/change-pull-requests.yaml
+  /api/projects/{ref}/openspec/pull-requests/sync:
+    $ref: ./paths/projects/change-pull-request-sync.yaml
 components:
   securitySchemes:
     bearerAuth:
@@ -35,6 +39,8 @@ components:
       scheme: bearer
       bearerFormat: JWT
   parameters:
+    ChangePullRequestsFilterParam:
+      $ref: ./components/parameters/ChangePullRequestsFilterParam.yaml
     ProjectRefParam:
       $ref: ./components/parameters/ProjectRefParam.yaml
     IdempotencyKeyParam:
@@ -74,3 +80,25 @@ components:
       $ref: ./components/schemas/RemoveProjectMemberRequest.yaml
     RevisionType:
       $ref: ./components/schemas/RevisionType.yaml
+    ChangePullRequestDto:
+      allOf:
+        - $ref: ./components/schemas/ChangePullRequestDto.yaml
+        - type: object
+          required: [files]
+          properties:
+            files:
+              type: array
+              items:
+                $ref: ./components/schemas/OpenSpecSnapshotFileDto.yaml
+    ChangePullRequestCollectionDto:
+      allOf:
+        - $ref: ./components/schemas/ChangePullRequestCollectionDto.yaml
+        - type: object
+          required: [pullRequests]
+          properties:
+            pullRequests:
+              type: array
+              items:
+                $ref: '#/components/schemas/ChangePullRequestDto'
+    ChangePullRequestsFilter:
+      $ref: ./components/schemas/ChangePullRequestsFilter.yaml

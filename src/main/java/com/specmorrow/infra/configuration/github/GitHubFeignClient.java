@@ -50,4 +50,31 @@ public interface GitHubFeignClient {
             @PathVariable String repository,
             @RequestParam("sha") String branch,
             @RequestParam("per_page") int pageSize);
+
+    @GetMapping("/repos/{owner}/{repository}/pulls")
+    List<Map<String, Object>> listPullRequests(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository,
+            @RequestParam String state, @RequestParam("per_page") int pageSize, @RequestParam int page);
+
+    @GetMapping("/repos/{owner}/{repository}/pulls/{number}")
+    Map<String, Object> getPullRequest(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository,
+            @PathVariable long number);
+
+    @GetMapping("/repos/{owner}/{repository}/pulls/{number}/files")
+    List<Map<String, Object>> listPullRequestFiles(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository,
+            @PathVariable long number, @RequestParam("per_page") int pageSize, @RequestParam int page);
 }

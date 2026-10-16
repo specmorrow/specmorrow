@@ -62,4 +62,25 @@ public final class OpenSpecApiTestClient {
         }
         return mvc.perform(request);
     }
+    public ResultActions listOpenSpecChangePullRequests(final String ref, final String subject, final boolean history) throws Exception {
+        return listOpenSpecChangePullRequests(ref, subject, history, false);
+    }
+
+    public ResultActions listOpenSpecChangePullRequests(final String ref, final String subject, final boolean history,
+            final boolean administrator) throws Exception {
+        return mvc.perform(get("/api/projects/{ref}/openspec/pull-requests", ref)
+                .param("includeHistory", Boolean.toString(history)).with(token.apply(subject, administrator)));
+    }
+
+    public ResultActions syncOpenSpecChangePullRequests(final String ref, final String subject, final String key) throws Exception {
+        final MockHttpServletRequestBuilder request = post("/api/projects/{ref}/openspec/pull-requests/sync", ref).with(token.apply(subject, false));
+        if (key != null) {
+            request.header("Idempotency-Key", key);
+        }
+        return mvc.perform(request);
+    }
+    public ResultActions getOpenSpecPullRequestRevision(final String ref, final String subject, final long number, final String sha) throws Exception {
+        return mvc.perform(get("/api/projects/{ref}/openspec/pull-requests", ref).with(token.apply(subject, false))
+                .param("pullRequest", Long.toString(number)).param("sourceRepository", "1234").param("headSha", sha));
+    }
 }

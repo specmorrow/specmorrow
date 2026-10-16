@@ -1,0 +1,15 @@
+type: object
+required: [number, title, url, draft, state, headSha, headRef, baseRef, headRepositoryId, repositoryId, updatedAt]
+properties:
+  number: {type: integer, format: int64}
+  title: {type: string}
+  url: {type: string}
+  draft: {type: boolean}
+  state: {type: string, enum: [OPEN, CLOSED, MERGED]}
+  headSha: {type: string}
+  headRef: {type: string}
+  baseRef: {type: string}
+  headRepositoryId: {type: integer, format: int64}
+  repositoryId: {type: integer, format: int64}
+  updatedAt: {type: string, format: date-time}
+  mergeCommitSha: {type: string, description: Verified merge commit for the saved reviewed head.}

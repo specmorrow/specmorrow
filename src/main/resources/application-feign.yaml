@@ -27,3 +27,9 @@ resilience4j:
         base-config: github
       GitHubFeignClientlistCommitsStringStringStringStringStringStringStringint:
         base-config: github
+      GitHubFeignClientlistPullRequestsStringStringStringStringStringStringStringintint:
+        base-config: github
+      GitHubFeignClientgetPullRequestStringStringStringStringStringStringlong:
+        base-config: github
+      GitHubFeignClientlistPullRequestFilesStringStringStringStringStringStringlongintint:
+        base-config: github

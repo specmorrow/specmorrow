@@ -1,0 +1,19 @@
+get:
+  tags: [OpenSpecPullRequest]
+  operationId: listOpenSpecChangePullRequests
+  summary: Read saved OpenSpec change pull requests
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/ChangePullRequestsFilterParam.yaml
+  responses:
+    '200':
+      description: Saved collection and source synchronization state.
+      content:
+        application/json:
+          schema: {$ref: ../../specmorrow.yaml#/components/schemas/ChangePullRequestCollectionDto}
+    '401': {description: Authentication required.}
+    '404': {description: Missing or inaccessible project or connection.}
+    '409': {description: Synchronization in progress or idempotency key content mismatch.}
+    '502': {description: GitHub import failed; saved collection is retained.}
