@@ -10,3 +10,10 @@ specmorrow:
   project:
     idempotency:
       pepper: ${PROJECT_IDEMPOTENCY_PEPPER:}
+  keycloak:
+    client-id: ${KEYCLOAK_CLIENT_ID:specmorrow-web}
+    admin:
+      base-url: ${KEYCLOAK_ADMIN_BASE_URL}
+      realm: ${KEYCLOAK_ADMIN_REALM:specmorrow}
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:specmorrow-admin}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}

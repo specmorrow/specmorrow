@@ -36,6 +36,8 @@ dependencies {
     implementation 'tools.jackson.core:jackson-databind'
     implementation libs.logstash.logback.encoder
     implementation libs.mapstruct
+    // The generated DTOs carry Jackson 2 @JsonDeserialize on Set properties.
+    compileOnly 'com.fasterxml.jackson.core:jackson-databind'
     compileOnly libs.spotbugs.annotations
     compileOnly libs.lombok
     annotationProcessor libs.mapstruct.processor
@@ -70,6 +72,7 @@ dependencies {
     itestImplementation 'org.springframework.boot:spring-boot-starter-test'
     itestImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     itestImplementation 'org.springframework.security:spring-security-test'
+    itestImplementation libs.wiremock.spring.boot
     itestCompileOnly libs.lombok
     itestAnnotationProcessor libs.lombok
 }

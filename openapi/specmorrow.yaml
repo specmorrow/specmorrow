@@ -4,6 +4,12 @@ info:
   version: 0.1.0
   description: Review platform for requirements.
 paths:
+  /api/accounts:
+    $ref: ./paths/accounts/accounts.yaml
+  /api/accounts/update:
+    $ref: ./paths/accounts/account.yaml
+  /api/accounts/me:
+    $ref: ./paths/accounts/me.yaml
   /api/projects:
     $ref: ./paths/projects/projects.yaml
   /api/projects/{ref}:
@@ -22,6 +28,14 @@ components:
     IdempotencyKeyParam:
       $ref: ./components/parameters/IdempotencyKeyParam.yaml
   schemas:
+    AccountDto:
+      $ref: ./components/schemas/AccountDto.yaml
+    CreateAccountRequest:
+      $ref: ./components/schemas/CreateAccountRequest.yaml
+    UpdateAccountRequest:
+      $ref: ./components/schemas/UpdateAccountRequest.yaml
+    UpdateOwnProfileRequest:
+      $ref: ./components/schemas/UpdateOwnProfileRequest.yaml
     CreateProjectRequest:
       $ref: ./components/schemas/CreateProjectRequest.yaml
     UpdateProjectRequest:

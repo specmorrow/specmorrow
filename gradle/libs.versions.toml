@@ -15,6 +15,7 @@ shedlock = "7.12.0"
 spotbugs = "4.10.5"
 springBoot = "4.2.0"
 springModulith = "2.2.0"
+wiremockSpringBoot = "4.4.3"
 
 [libraries]
 jqwik = { module = "net.jqwik:jqwik", version.ref = "jqwik" }
@@ -30,6 +31,7 @@ spring-boot-bom = { module = "org.springframework.boot:spring-boot-dependencies"
 spring-modulith-starter-core = { module = "org.springframework.modulith:spring-modulith-starter-core", version.ref = "springModulith" }
 spring-modulith-starter-jpa = { module = "org.springframework.modulith:spring-modulith-starter-jpa", version.ref = "springModulith" }
 spring-modulith-starter-test = { module = "org.springframework.modulith:spring-modulith-starter-test", version.ref = "springModulith" }
+wiremock-spring-boot = { module = "org.wiremock.integrations:wiremock-spring-boot", version.ref = "wiremockSpringBoot" }
 
 [plugins]
 docker-compose = { id = "com.avast.gradle.docker-compose", version.ref = "dockerComposePlugin" }

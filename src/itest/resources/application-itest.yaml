@@ -31,3 +31,12 @@ specmorrow:
   project:
     idempotency:
       pepper: specmorrow-test-project-idempotency-pepper
+  keycloak:
+    admin:
+      base-url: ${wiremock.server.baseUrl}
+      realm: specmorrow
+      client-id: specmorrow-admin
+      client-secret: itest-admin-secret
+
+wiremock:
+  reset-mappings-after-each-test: true

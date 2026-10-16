@@ -10,6 +10,18 @@
         {"type": "password", "value": "admin-dev-only", "temporary": false}
       ],
       "realmRoles": ["USER", "REVIEWER", "ADMIN"]
+    },
+    {
+      "username": "service-account-specmorrow-admin",
+      "enabled": true,
+      "serviceAccountClientId": "specmorrow-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users",
+          "view-realm"
+        ]
+      }
     }
   ],
   "roles": {
@@ -49,6 +61,19 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "specmorrow-admin",
+      "name": "Specmorrow account administration",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "admin-client-dev-only",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false
     }
   ]
 }
