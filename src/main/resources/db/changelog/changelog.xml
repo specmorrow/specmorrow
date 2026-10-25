@@ -9,6 +9,14 @@
     <include file="v1.1.xml" relativeToChangelogFile="true"/>
     <include file="v1.2.xml" relativeToChangelogFile="true"/>
     <include file="v1.3.xml" relativeToChangelogFile="true"/>
+    <include file="v1.4.xml" relativeToChangelogFile="true"/>
     <include file="v1.5.xml" relativeToChangelogFile="true"/>
     <include file="v1.6.xml" relativeToChangelogFile="true"/>
+    <include file="v1.7.xml" relativeToChangelogFile="true"/>
+    <include file="v1.8.xml" relativeToChangelogFile="true"/>
+    <include file="v1.9.xml" relativeToChangelogFile="true"/>
+    <include file="v1.10.xml" relativeToChangelogFile="true"/>
+    <include file="v1.11.xml" relativeToChangelogFile="true"/>
+    <include file="v1.12.xml" relativeToChangelogFile="true"/>
+    <include file="v1.13.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

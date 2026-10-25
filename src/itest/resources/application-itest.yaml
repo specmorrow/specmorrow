@@ -1,3 +1,9 @@
+# Disable caching in integration tests because it is mocked anyway
+cache:
+  duration: 1
+  enabled: false
+  timeUnit: HOURS
+
 logging:
   level:
     com.specmorrow: INFO

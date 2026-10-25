@@ -1,0 +1,5 @@
+type: object
+required: [change]
+properties:
+  change: {type: string, minLength: 1, maxLength: 255, description: Change folder name, such as add-review-mentions.}
+  requester: {type: string, minLength: 1, maxLength: 255, description: Subject of an enabled, active project member; omit to clear.}

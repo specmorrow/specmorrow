@@ -1,0 +1,28 @@
+type: object
+required: [source, records]
+properties:
+  source:
+    type: string
+    minLength: 1
+    maxLength: 64
+    pattern: '^[a-z0-9][a-z0-9-]*$'
+    description: Name of the external review tool, for example openspec-review-artifact.
+  records:
+    type: array
+    minItems: 1
+    maxItems: 5000
+    items: {$ref: ./DecisionImportRecord.yaml}
+  reviewers:
+    type: array
+    maxItems: 200
+    description: Name-to-account mappings to use, and on commit to save, for this source.
+    items: {$ref: ./DecisionImportReviewer.yaml}
+  includeUnverified:
+    type: array
+    maxItems: 5000
+    description: Requirement IDs to import although their content hash cannot be verified.
+    items: {type: string, maxLength: 64}
+  carryForward:
+    type: boolean
+    default: false
+    description: Make each requirement's newest record on earlier wording its current outcome on today's text, marked as carried forward (SP-RV-0032, ADR sp-033).

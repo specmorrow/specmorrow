@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog logicalFilePath="v1.9.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <!-- Hash of the text an imported decision was made on, when it was carried forward to current text (SP-RV-0033, ADR sp-033); NULL otherwise. -->
+    <changeSet author="mdasberg" id="202610192000-01"><addColumn tableName="requirement_decision"><column name="carried_from_hash" type="VARCHAR(64)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610192000-02"><addColumn tableName="requirement_decision_audit"><column name="carried_from_hash" type="VARCHAR(64)"/></addColumn></changeSet>
+</databaseChangeLog>

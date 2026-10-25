@@ -19,6 +19,20 @@
     <changeSet author="mdasberg" id="202610161900-17"><addUniqueConstraint tableName="pr_revision" columnNames="binding_id,number,head_sha" constraintName="UQ_PR_REVISION"/></changeSet>
     <changeSet author="mdasberg" id="202610161900-18"><addUniqueConstraint tableName="pr_sync_state" columnNames="binding_id" constraintName="UQ_PR_SYNC_STATE"/></changeSet>
     <changeSet author="mdasberg" id="202610161900-19"><addUniqueConstraint tableName="pr_sync_outcome" columnNames="claim_id" constraintName="UQ_PR_SYNC_OUTCOME"/></changeSet>
+    <changeSet author="mdasberg" id="202610161900-20"><addColumn tableName="requirement_decision"><column name="pull_request" type="BIGINT"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610161900-21"><addColumn tableName="requirement_decision_audit"><column name="pull_request" type="BIGINT"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610161900-22"><addColumn tableName="decision_operation_outcome"><column name="pull_request" type="BIGINT"/></addColumn></changeSet>
     <changeSet author="mdasberg" id="202610161930-01"><addColumn tableName="pr_sync_state"><column name="retry_after" type="TIMESTAMP(6) WITH TIME ZONE"/></addColumn></changeSet>
     <changeSet author="mdasberg" id="202610161930-02"><addColumn tableName="pr_sync_state_audit"><column name="retry_after" type="TIMESTAMP(6) WITH TIME ZONE"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610161945-01"><addColumn tableName="decision_operation_outcome"><column name="source_repository" type="BIGINT"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610162000-01"><addColumn tableName="requirement_decision"><column name="decided_by_name" type="VARCHAR(255)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610162000-02"><addColumn tableName="requirement_decision_audit"><column name="decided_by_name" type="VARCHAR(255)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610162000-03"><addColumn tableName="requirement_decision"><column name="decided_by" type="VARCHAR(255)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610162000-04"><addColumn tableName="requirement_decision_audit"><column name="decided_by" type="VARCHAR(255)"/></addColumn></changeSet>
+    <!-- created_by was never populated, so the deciding subject is recovered from the Envers insert revision. -->
+    <changeSet author="mdasberg" id="202610162000-05"><sql>UPDATE requirement_decision d SET decided_by = (SELECT r."by" FROM requirement_decision_audit a JOIN revision r ON r.id = a.rev WHERE a.id = d.id AND a.revtype = 0)</sql></changeSet>
+    <changeSet author="mdasberg" id="202610162000-06"><sql>UPDATE requirement_decision_audit a SET decided_by = d.decided_by FROM requirement_decision d WHERE d.id = a.id</sql></changeSet>
+    <changeSet author="mdasberg" id="202610162000-07"><addNotNullConstraint tableName="requirement_decision" columnName="decided_by" columnDataType="VARCHAR(255)"/></changeSet>
+    <changeSet author="mdasberg" id="202610162000-08"><addColumn tableName="requirement_decision"><column name="reason" type="VARCHAR(2000)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610162000-09"><addColumn tableName="requirement_decision_audit"><column name="reason" type="VARCHAR(2000)"/></addColumn></changeSet>
 </databaseChangeLog>

@@ -27,8 +27,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @DisplayName("SyncOpenSpecChangePullRequests")
 class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
-    private static final String REDACTION_DELTA = "## ADDED Requirements\n### Requirement: Profile\nThe system SHALL save.\n#### Scenario: Private scenario\n- **THEN** secret steps\n";
-
     @MockitoBean
     GitHubInstallationTokenService tokens;
     @Autowired
@@ -225,7 +223,7 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
             // Arrange
             final String owner = subject();
             final String ref = connected(owner);
-            PullRequestITestFixture.delta(REDACTION_DELTA);
+            PullRequestITestFixture.delta(PullRequestDecisionTest.DELTA);
             PullRequestITestFixture.open(42, false);
             openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isOk());
             // Act

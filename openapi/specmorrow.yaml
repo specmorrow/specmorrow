@@ -28,6 +28,32 @@ paths:
     $ref: ./paths/projects/openspec-snapshot.yaml
   /api/projects/{ref}/openspec/snapshots/{commitSha}/archives/{archive}/prior-specs:
     $ref: ./paths/projects/openspec-prior-specs.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/reviews:
+    $ref: ./paths/projects/change-reviews.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/baseline-reviews:
+    $ref: ./paths/projects/baseline-reviews.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/requirement-versions:
+    $ref: ./paths/projects/requirement-versions.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/decisions:
+    $ref: ./paths/projects/requirement-decisions.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/decision-imports/preview:
+    $ref: ./paths/projects/decision-imports-preview.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/decision-imports:
+    $ref: ./paths/projects/decision-imports.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/change-requests:
+    $ref: ./paths/projects/change-requests.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/discussions:
+    $ref: ./paths/projects/discussions.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/change-requests/{thread}/replies:
+    $ref: ./paths/projects/change-request-replies.yaml
+  /api/projects/{ref}/openspec/snapshots/{commitSha}/change-requests/{thread}/status:
+    $ref: ./paths/projects/change-request-status.yaml
+  /api/projects/{ref}/mention-recipients/search:
+    $ref: ./paths/projects/mention-recipients-search.yaml
+  /api/projects/{ref}/change-requesters:
+    $ref: ./paths/projects/change-requesters.yaml
+  /api/review-mentions:
+    $ref: ./paths/reviews/review-mentions.yaml
   /api/projects/{ref}/openspec/pull-requests:
     $ref: ./paths/projects/change-pull-requests.yaml
   /api/projects/{ref}/openspec/pull-requests/sync:
@@ -62,8 +88,6 @@ components:
       $ref: ./components/schemas/ProjectDto.yaml
     ProjectMemberDto:
       $ref: ./components/schemas/ProjectMemberDto.yaml
-    AddProjectMemberRequest:
-      $ref: ./components/schemas/AddProjectMemberRequest.yaml
     GitHubConnectionRequest:
       $ref: ./components/schemas/GitHubConnectionRequest.yaml
     GitHubConnectionDto:
@@ -74,12 +98,64 @@ components:
       $ref: ./components/schemas/OpenSpecSnapshotDto.yaml
     OpenSpecSnapshotFileDto:
       $ref: ./components/schemas/OpenSpecSnapshotFileDto.yaml
-    OpenSpecPriorSpecDto:
-      $ref: ./components/schemas/OpenSpecPriorSpecDto.yaml
+    AddProjectMemberRequest:
+      $ref: ./components/schemas/AddProjectMemberRequest.yaml
     RemoveProjectMemberRequest:
       $ref: ./components/schemas/RemoveProjectMemberRequest.yaml
     RevisionType:
       $ref: ./components/schemas/RevisionType.yaml
+    RequirementReviewDto:
+      $ref: ./components/schemas/RequirementReviewDto.yaml
+    ChangeReviewSummaryDto:
+      $ref: ./components/schemas/ChangeReviewSummaryDto.yaml
+    RecordRequirementDecisionRequest:
+      $ref: ./components/schemas/RecordRequirementDecisionRequest.yaml
+    DecisionActorDto:
+      $ref: ./components/schemas/DecisionActorDto.yaml
+    DecisionEventDto:
+      $ref: ./components/schemas/DecisionEventDto.yaml
+    DecisionImportRequest:
+      $ref: ./components/schemas/DecisionImportRequest.yaml
+    DecisionImportRecord:
+      $ref: ./components/schemas/DecisionImportRecord.yaml
+    DecisionImportFollowUp:
+      $ref: ./components/schemas/DecisionImportFollowUp.yaml
+    DecisionImportReviewer:
+      $ref: ./components/schemas/DecisionImportReviewer.yaml
+    DecisionImportResultDto:
+      $ref: ./components/schemas/DecisionImportResultDto.yaml
+    DecisionImportRecordResultDto:
+      $ref: ./components/schemas/DecisionImportRecordResultDto.yaml
+    DecisionImportReviewerDto:
+      $ref: ./components/schemas/DecisionImportReviewerDto.yaml
+    ChangeRequestThreadDto:
+      $ref: ./components/schemas/ChangeRequestThreadDto.yaml
+    ChangeRequestMessageDto:
+      $ref: ./components/schemas/ChangeRequestMessageDto.yaml
+    ReplyToChangeRequestThreadRequest:
+      $ref: ./components/schemas/ReplyToChangeRequestThreadRequest.yaml
+    UpdateChangeRequestThreadStatusRequest:
+      $ref: ./components/schemas/UpdateChangeRequestThreadStatusRequest.yaml
+    StartDiscussionThreadRequest:
+      $ref: ./components/schemas/StartDiscussionThreadRequest.yaml
+    MentionRequest:
+      $ref: ./components/schemas/MentionRequest.yaml
+    MessageMentionDto:
+      $ref: ./components/schemas/MessageMentionDto.yaml
+    MentionRecipientDto:
+      $ref: ./components/schemas/MentionRecipientDto.yaml
+    MentionRecipientCollectionDto:
+      $ref: ./components/schemas/MentionRecipientCollectionDto.yaml
+    SearchMentionRecipientsRequest:
+      $ref: ./components/schemas/SearchMentionRecipientsRequest.yaml
+    ReviewMentionDto:
+      $ref: ./components/schemas/ReviewMentionDto.yaml
+    ReviewMentionPage:
+      $ref: ./components/schemas/ReviewMentionPage.yaml
+    ChangeRequesterDto:
+      $ref: ./components/schemas/ChangeRequesterDto.yaml
+    SetChangeRequesterRequest:
+      $ref: ./components/schemas/SetChangeRequesterRequest.yaml
     ChangePullRequestDto:
       allOf:
         - $ref: ./components/schemas/ChangePullRequestDto.yaml

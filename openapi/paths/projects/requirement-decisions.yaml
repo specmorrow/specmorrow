@@ -1,0 +1,72 @@
+get:
+  tags: [Review]
+  operationId: listChangeDecisionHistory
+  summary: Read the decision audit trail of an active or PR change, newest first
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - name: changePath
+      in: query
+      required: true
+      description: Change directory, for example changes/add-feature, or a baseline capability such as specs/billing.
+      schema: {type: string, minLength: 1, maxLength: 1000}
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  responses:
+    '200':
+      description: Decision events, newest first.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../../components/schemas/DecisionEventDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '404': {description: Project, snapshot, or change missing, archived or inaccessible.}
+post:
+  tags: [Review]
+  operationId: recordRequirementDecision
+  summary: Record a team decision for an active snapshot requirement
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../../components/schemas/RecordRequirementDecisionRequest.yaml}
+  responses:
+    '200':
+      description: Updated change summary.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/ChangeReviewSummaryDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '409': {description: Idempotency key reused with different content or concurrently in use.}
+    '404': {description: Project, snapshot, or requirement missing or inaccessible.}

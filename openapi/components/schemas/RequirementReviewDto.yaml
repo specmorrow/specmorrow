@@ -1,0 +1,15 @@
+type: object
+required: [path, requirement, contentHash, decision, contentVersion]
+properties:
+  path: {type: string}
+  requirement: {type: string}
+  contentVersion: {type: integer, format: int32, minimum: 1, description: Number of the requirement's content in the requested snapshot (SP-RV-0035).}
+  contentHash: {type: string}
+  decision: {type: string, enum: [PENDING, APPROVED, REJECTED, CHANGES_REQUESTED]}
+  decidedBy: {$ref: ./DecisionActorDto.yaml}
+  decidedAt: {type: string, format: date-time}
+  reason: {type: string}
+  importSource: {type: string, description: External tool the current decision was imported from (SP-RV-0022).}
+  externalDecidedAt: {type: string, format: date-time, description: Original decision time in the external tool.}
+  carriedForward: {type: boolean, description: Whether the current decision was carried forward from earlier text (SP-RV-0033).}
+  sourcePullRequest: {type: integer, format: int64, description: PR where the displayed approval was recorded.}

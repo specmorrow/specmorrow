@@ -48,6 +48,10 @@ dependencies {
     annotationProcessor libs.mapstruct.processor
     annotationProcessor libs.lombok
 
+    // Caching
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+    implementation 'org.springframework.boot:spring-boot-starter-cache'
+
     // Modulith
     implementation libs.spring.modulith.starter.core
 

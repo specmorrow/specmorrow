@@ -1,0 +1,24 @@
+post:
+  tags: [Comment]
+  operationId: searchProjectMentionRecipients
+  summary: Find project members to mention by username or first-name prefix
+  description: POST so the typed prefix stays out of URLs and logs (ADR sp-019).
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../../components/schemas/SearchMentionRecipientsRequest.yaml}
+  responses:
+    '200':
+      description: At most 20 matching enabled members, including the owner.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/MentionRecipientCollectionDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '404': {description: Project missing, or the caller is not its owner or an active member.}
+    '503': {description: Account information is temporarily unavailable; retry.}

@@ -1,0 +1,21 @@
+type: object
+description: A saved message that mentions the caller, with the context needed to open its discussion (SP-RV-0015, SP-RV-0016).
+required: [reason, author, createdAt, excerpt, projectRef, projectName, sourceRepository, commitSha, changePath, path, requirement, thread, threadKind, threadStatus, outdated]
+properties:
+  message: {type: string, description: Stable reference of the listed message; absent for a change request opened before message references existed.}
+  reason: {type: string, enum: [MENTION, REQUESTER, OWN_REQUEST, MY_CHANGE], description: MENTION when the message mentions the caller; REQUESTER when a change was requested on the caller's behalf (SP-C-0016); OWN_REQUEST when the message opens the caller's own change request (SP-RV-0054); MY_CHANGE when it opens a change request on a change the caller is requester of (SP-RV-0056).}
+  author: {$ref: ./DecisionActorDto.yaml}
+  createdAt: {type: string, format: date-time}
+  excerpt: {type: string, description: Start of the message text, as plain text.}
+  projectRef: {type: string}
+  projectName: {type: string}
+  pullRequest: {type: integer, format: int64, description: PR number for a PR source; absent for the saved baseline.}
+  sourceRepository: {type: integer, format: int64}
+  commitSha: {type: string, description: Readable revision to open the discussion in.}
+  changePath: {type: string, description: Change folder, or specs/<capability> for a baseline spec.}
+  path: {type: string}
+  requirement: {type: string}
+  thread: {type: string}
+  threadKind: {type: string, enum: [CHANGE_REQUEST, DISCUSSION]}
+  threadStatus: {type: string, enum: [OPEN, ADDRESSED, RESOLVED]}
+  outdated: {type: boolean, description: Whether the requirement changed or is missing in the readable revision.}

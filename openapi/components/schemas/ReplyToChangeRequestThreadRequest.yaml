@@ -1,0 +1,9 @@
+type: object
+required: [body]
+properties:
+  body: {type: string, minLength: 1, maxLength: 2000}
+  mentions:
+    type: array
+    maxItems: 50
+    description: People selected for @username mentions in body (SP-C-0014).
+    items: {$ref: ./MentionRequest.yaml}

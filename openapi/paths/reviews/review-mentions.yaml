@@ -1,0 +1,24 @@
+get:
+  tags: [Review]
+  operationId: listMyReviewMentions
+  summary: List saved messages that mention the caller
+  description: Newest first; only messages in projects and sources the caller can currently read.
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  x-spring-paginated: true
+  parameters:
+    - name: page
+      in: query
+      description: Zero-based page number.
+      schema: {type: integer, format: int32, minimum: 0, default: 0}
+    - name: size
+      in: query
+      description: Page size, at most 100.
+      schema: {type: integer, format: int32, minimum: 1, maximum: 100, default: 20}
+  responses:
+    '200':
+      description: One entry per mentioning message; paging metadata is in the X-Page, X-Size, X-Total-Count and X-Has-Next-Page headers.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/ReviewMentionPage.yaml}
+    '401': {description: Authentication required.}

@@ -1,0 +1,5 @@
+type: object
+required: [name, accountId]
+properties:
+  name: {type: string, minLength: 1, maxLength: 255, description: Reviewer name as the external tool records it.}
+  accountId: {type: string, minLength: 1, maxLength: 255, description: Keycloak account the name maps to.}

@@ -130,6 +130,30 @@ Project creation and membership addition and removal SHALL accept an optional `I
 - **WHEN** a caller performs a project mutation without an `Idempotency-Key`
 - **THEN** the service executes the mutation normally without recording a replay claim
 
+### Requirement: `SP-P-0005` A user can manage projects from Settings
+
+The authenticated workspace SHALL provide a Projects view under Settings that lists only projects returned as accessible to the signed-in caller. The view SHALL present loading, empty, and recoverable error states. It SHALL allow a caller with the `ADMIN` role to create a project with a non-blank name; callers without that role SHALL not be offered project creation. The service SHALL remain authoritative for authorization.
+
+#### Scenario: View accessible projects
+- **WHEN** an authenticated user opens Settings → Projects and project loading succeeds
+- **THEN** the UI displays the projects returned by the caller-scoped project listing endpoint
+
+#### Scenario: No accessible projects
+- **WHEN** an authenticated user opens Settings → Projects and the list is empty
+- **THEN** the UI displays an empty state
+
+#### Scenario: Load projects fails
+- **WHEN** the project listing request fails
+- **THEN** the UI explains that projects could not be loaded and offers a retry action
+
+#### Scenario: Administrator creates a project
+- **WHEN** a user with the `ADMIN` role submits a non-blank project name
+- **THEN** the UI submits the name to the project API and displays the returned project on success
+
+#### Scenario: Non-administrator views projects
+- **WHEN** a user without the `ADMIN` role opens Settings → Projects
+- **THEN** the UI lists their accessible projects without offering project creation
+
 ### Requirement: `SP-P-0006` A project manager can rename a project
 The system SHALL allow a caller with the `ADMIN` role to change any project's non-blank name. The project reference and owner SHALL remain unchanged. A caller without the `ADMIN` role SHALL NOT rename a project, and a caller without project access SHALL NOT discover the project through this operation.
 
@@ -152,6 +176,81 @@ The system SHALL allow a caller with the `ADMIN` role to change any project's no
 #### Scenario: Project name is blank
 - **WHEN** an administrator submits a blank project name
 - **THEN** the request is rejected and the project remains unchanged
+
+### Requirement: `SP-P-0007` Users manage projects through focused forms
+The authenticated workspace SHALL provide focused create and edit forms under Settings. The create form SHALL only be offered to a caller with the `ADMIN` role. The edit form SHALL allow a caller with the `ADMIN` role to change the project name. Project responses SHALL identify whether the authenticated caller can manage the project and whether they are an active member, and the workspace SHALL only offer edit actions for manageable projects. Forms SHALL present validation and recoverable request errors accessibly. The workspace SHALL NOT display the generated internal project reference in the project list or edit form.
+
+#### Scenario: Administrator opens create form
+- **WHEN** a user with the `ADMIN` role selects New project
+- **THEN** the workspace displays a focused project name form
+
+#### Scenario: Administrator creates a project
+- **WHEN** an administrator submits a non-blank name
+- **THEN** the workspace creates the project through the API and returns to the project list with the created project visible
+
+#### Scenario: User opens project edit form
+- **WHEN** an administrator selects Edit for a project
+- **THEN** the workspace displays the current name in an edit form without displaying the generated internal project reference
+
+#### Scenario: Project manager saves a new name
+- **WHEN** an administrator submits a non-blank changed name
+- **THEN** the workspace persists the name through the API and shows the updated project in the list
+
+#### Scenario: Form request fails
+- **WHEN** a create or rename request fails
+- **THEN** the workspace retains the entered value and presents an accessible error with a retry path
+
+#### Scenario: Non-administrator opens project list
+- **WHEN** a user without the `ADMIN` role opens Settings → Projects
+- **THEN** the user can see accessible projects but is not offered project creation
+
+#### Scenario: Member without management permission views a project
+- **WHEN** a project member or owner without the `ADMIN` role views Settings → Projects
+- **THEN** the project is listed without an edit action or displayed internal reference
+
+### Requirement: `SP-P-0018` Members can read a saved specification as rendered content
+
+The project workspace SHALL render saved specification Markdown as structured content while preserving a source view. In a current baseline spec, each requirement SHALL be one row that opens its requirement page (`SP-RV-0037`). In other specs, requirements SHALL be independently collapsible. Scenarios SHALL remain under their requirement. Rendered content SHALL remain inert. The detail view SHALL show counts and provenance from the selected snapshot, and related active and archived changes only when their saved files identify the selected capability. It SHALL NOT imply that the snapshot contains decision history that is unavailable.
+
+#### Scenario: Read a baseline specification
+
+- **WHEN** a project member opens a baseline spec from the specs list
+- **THEN** its Markdown is rendered with purpose and one row per requirement, and the member can switch to the exact saved source
+
+#### Scenario: Toggle a requirement
+
+- **WHEN** a member collapses a requirement of an archived or change spec
+- **THEN** only that requirement's statement and scenarios are hidden until it is expanded again
+
+#### Scenario: Open a baseline requirement
+
+- **WHEN** a member selects a requirement row of a current baseline spec
+- **THEN** that requirement's page opens with its text and scenarios instead of expanding the row
+
+#### Scenario: Open related changes and versions
+
+- **WHEN** the selected capability has active or archived delta specs in the saved snapshot
+- **THEN** the detail view lists those changes and lets the member open their saved files
+
+#### Scenario: Bookmark a saved specification
+
+- **WHEN** a member copies or reloads the project URL while a spec is open
+- **THEN** the same saved spec is restored from the authorized project snapshot, and browser history returns to the prior view
+
+#### Scenario: Read a delta spec
+
+- **WHEN** a member selects an active or archived change's spec file
+- **THEN** the file uses the same rendered/source view while retaining its snapshot provenance
+
+#### Scenario: No audit events are available
+
+- **WHEN** the snapshot contains no audit-event source for the selected specification
+- **THEN** the detail view says decision history is unavailable from this snapshot and shows no invented decision events
+
+#### Scenario: Rendered content contains HTML or unsafe links
+
+- **WHEN** saved Markdown includes raw HTML or a dangerous URL
+- **THEN** it is displayed inertly and cannot execute script or navigate to an unsafe URL
 
 ### Requirement: `SP-P-0008` A project can connect one GitHub repository
 
@@ -208,3 +307,176 @@ The system SHALL allow different projects to bind repositories through different
 #### Scenario: Selected App credentials are unavailable
 - **WHEN** a project manager selects an App whose deployment-managed private key is missing or invalid
 - **THEN** the connection or synchronization fails with a safe actionable error and no credential value is disclosed
+
+### Requirement: `SP-P-0012` Members can open a project overview
+
+The authenticated workspace SHALL list accessible projects on its root Overview and provide an Open project action for each project there and under Settings → Projects, independently of management permission. The project overview SHALL show the project name and provide a return to the workspace Overview. Project access SHALL use existing member-scoped APIs. Missing and inaccessible projects SHALL produce the same non-disclosing unavailable state without displaying cached project content. Generated internal references SHALL NOT be displayed as page content.
+
+#### Scenario: Member opens a project
+- **WHEN** an owner or assigned member selects Open project from either project list
+- **THEN** the matching project's overview opens and displays its name
+
+#### Scenario: User has no projects
+- **WHEN** the workspace Overview receives an empty accessible-project list
+- **THEN** it displays an empty state and offers project creation only to administrators
+
+#### Scenario: Project list request fails
+- **WHEN** loading accessible projects on the workspace Overview fails
+- **THEN** a recoverable error and retry action appear instead of an empty list
+
+#### Scenario: Project cannot be read
+- **WHEN** the project is missing or the caller lacks access, including access lost after the page was opened
+- **THEN** the same unavailable state appears and previously displayed project content is cleared
+
+### Requirement: `SP-P-0013` Overview figures describe one saved snapshot
+
+The overview SHALL use the latest successful project snapshot to display baseline capability count, baseline requirement count with scenario count, active change count, and archived change count. All figures and lists SHALL use the same snapshot, identified by source commit and retrieval time. A baseline capability SHALL be a distinct `specs/**/spec.md` path. Requirements and scenarios SHALL count ATX headings named `Requirement:` and `Scenario:` respectively, ignoring fenced code blocks. Change counts SHALL count distinct change directories with recognized files, not files, with active `changes/<name>/` separated from archived `changes/archive/<name>/` or `archive/<name>/`. Delta specs SHALL NOT contribute to baseline counts. Without a saved snapshot, figures SHALL be unavailable rather than invented zeroes.
+
+#### Scenario: Snapshot contains several content types
+- **WHEN** a snapshot includes two baseline specs, one active change with multiple files, and one archived change with multiple files
+- **THEN** the overview reports two capabilities, one active change, one archived change, and requirement and scenario totals from the baseline specs only
+
+#### Scenario: Example headings appear in code
+- **WHEN** a baseline spec contains requirement or scenario headings inside a fenced code example
+- **THEN** those example headings do not increase the totals
+
+#### Scenario: A content category is absent
+- **WHEN** a saved snapshot has no files for a content category
+- **THEN** that category displays a count of zero and an appropriate empty list
+
+### Requirement: `SP-P-0014` Members can browse baseline specs and saved changes
+
+The overview SHALL present a baseline table with capability path, requirement count, and scenario count, plus separate active and archived change lists. Baseline filtering SHALL match capability path or saved file content case-insensitively and SHALL NOT alter project totals. Lists SHALL use stable path/name ordering and expose every item, including on narrow screens. Selecting a capability SHALL open its saved spec; selecting a change SHALL expose its saved files. The read-only file view SHALL show normalized path, source commit, and exact saved content as escaped text, without executing repository HTML or scripts. Returning SHALL preserve the selected project and baseline filter. Archived entries SHALL NOT imply a completion date or approval status absent from the snapshot.
+
+#### Scenario: Filter baseline specs
+- **WHEN** a member enters a query matching a capability path or its saved content
+- **THEN** only matching baseline rows appear and project totals remain unchanged
+
+#### Scenario: No capabilities match
+- **WHEN** a filter matches no baseline spec
+- **THEN** a no-matches state allows the member to clear the filter
+
+#### Scenario: Inspect an active or archived change
+- **WHEN** a member selects an entry in either change list
+- **THEN** its files are available by normalized path and opening a file displays exact saved content from the overview's snapshot
+
+#### Scenario: Read a baseline spec safely
+- **WHEN** a member opens a baseline spec containing HTML or script text and then returns
+- **THEN** its source is shown as inert text and the previous project and filter are restored
+
+### Requirement: `SP-P-0015` Overview actions preserve snapshot and permission boundaries
+
+The overview SHALL show connection state independently from saved snapshot availability. It SHALL offer Refresh to any authorized project member with a connected repository and Project settings only when the project API reports management permission. Refresh SHALL be explicit, prevent duplicate concurrent submissions, and update all snapshot-derived content together on success. Opening the overview SHALL NOT trigger remote synchronization. A failed refresh SHALL display a safe recoverable error and retain the last successful snapshot. A disconnected project's saved snapshot SHALL remain browsable with its provenance, without a refresh action. Initial data requests SHALL expose accessible loading and retry states; a failed snapshot read SHALL NOT be represented as no saved snapshot. Changing projects SHALL clear previous content and ignore late responses for the previous project.
+
+#### Scenario: Member refreshes a connected project
+- **WHEN** a member without management permission opens a connected project's overview and selects Refresh
+- **THEN** Refresh is offered without Project settings, duplicate submissions are prevented, and a successful result replaces all figures and lists together
+
+#### Scenario: Manager opens settings
+- **WHEN** a caller whose project response grants management permission selects Project settings
+- **THEN** the existing edit form opens for that project
+
+#### Scenario: Refresh fails
+- **WHEN** synchronization fails while a saved snapshot is displayed
+- **THEN** a retryable error appears and the previous commit, figures, and files remain visible
+
+#### Scenario: No snapshot exists
+- **WHEN** loading succeeds but the project has no saved snapshot
+- **THEN** the page explains that no snapshot is available, offers Refresh if connected, and otherwise offers connection settings only to managers
+
+#### Scenario: Repository is disconnected
+- **WHEN** the project has a saved snapshot but no active connection
+- **THEN** saved content and its commit and retrieval time remain visible alongside the disconnected state without a Refresh action
+
+#### Scenario: Snapshot read fails
+- **WHEN** reading snapshot data fails
+- **THEN** an accessible error and retry action appear without asserting that the snapshot is absent
+
+#### Scenario: Project changes during loading
+- **WHEN** the user opens another project before the previous project's requests finish
+- **THEN** the previous project's content is cleared and late responses cannot populate the new project's overview
+
+### Requirement: `SP-P-0016` Baseline specs are grouped by domain
+
+The baseline SHALL default to expanded domain groups derived from the first capability path segment, with ungrouped capabilities collected under General. Each group SHALL show its code, readable name, capability count, and aggregate requirement and scenario counts. A domain SHALL use the readable name its specs declare in their front matter; a domain whose specs declare none SHALL use a readable path-derived name. Capability rows SHALL show a readable name and the original path, preserving file access. The user SHALL be able to collapse individual groups, collapse or expand all groups, and switch between Grouped and All specs views. Search SHALL match names, domain labels, paths, and content, reveal matching rows even inside collapsed groups, and hide groups with no matches. Group totals and project totals SHALL continue to describe the complete saved baseline. Global totals SHALL appear only above the list; the sidebar SHALL NOT duplicate them in a Baseline at a glance panel. These controls SHALL use keyboard-operable buttons with announced selection and expansion state.
+
+#### Scenario: Browse grouped baseline
+- **WHEN** a snapshot contains specs under adm and bil that declare the domain names System Admin and Billing, plus a top-level capability
+- **THEN** expanded System Admin, Billing, and General groups show readable spec names, paths, and exact aggregate totals
+
+#### Scenario: Collapse and expand domains
+- **WHEN** a user collapses a domain or uses Collapse all or Expand all
+- **THEN** the corresponding spec rows are hidden or restored and the group buttons announce expansion state
+
+#### Scenario: Search within collapsed groups
+- **WHEN** a user searches for a matching name, domain label, path, or content while its domain is collapsed
+- **THEN** matching rows are visible, unrelated groups are omitted, and full-baseline totals remain unchanged
+
+#### Scenario: Switch to the flat view
+- **WHEN** a user selects All specs and subsequently Grouped
+- **THEN** the baseline switches between a flat list and domain groups without losing the query or changing saved content
+
+### Requirement: `SP-P-0017` Overview previews are limited to ten changes
+The overview SHALL show at most ten open changes and ten archived changes. Archived changes SHALL appear newest first using an ISO date prefix in the archive directory name; undated entries SHALL follow dated entries in stable name order. The UI SHALL NOT claim an archive event timestamp absent from the snapshot. All changes and View archive links SHALL open complete project-scoped lists instead of expanding the overview. Existing global counts SHALL describe the complete snapshot regardless of preview limits.
+
+#### Scenario: Preview many changes
+- **WHEN** a saved snapshot contains more than ten open changes and more than ten archived changes
+- **THEN** the overview shows ten of each, with the latest dated archives first, and links expose their complete lists without changing snapshot totals
+
+### Requirement: `SP-P-0019` Recording decisions requires project membership
+
+The system SHALL accept a requirement decision only from the project's owner or an active member. A caller with the `ADMIN` role who is not a member SHALL be able to read a project's decisions and decision history but SHALL NOT record a decision. As the only exception, a caller with the `ADMIN` role SHALL be able to commit a decision import under `SP-RV-0020`. Every imported decision SHALL be attributed to a mapped account that is the owner or an active member when the import is committed, never to the importing administrator. The project response SHALL report whether the caller is an active member, and the workspace SHALL only offer decision controls to members.
+
+#### Scenario: Member records a decision
+
+- **WHEN** an active project member records a decision on a requirement
+- **THEN** the decision is stored and attributed to that member
+
+#### Scenario: Unassigned administrator records a decision
+
+- **WHEN** a user with the `ADMIN` role who is not a member records a decision
+- **THEN** the request is denied and no decision is stored
+
+#### Scenario: Unassigned administrator views decisions
+
+- **WHEN** a user with the `ADMIN` role who is not a member opens a change
+- **THEN** the workspace shows its decisions and activity without decision controls
+
+#### Scenario: Administrator imports decisions for members
+
+- **WHEN** a user with the `ADMIN` role commits an import whose reviewers map to active members
+- **THEN** the decisions are stored and attributed to those members, not to the administrator
+
+### Requirement: `SP-P-0020` Administrators manage members from project settings
+
+The Settings project edit form SHALL show a Members panel to callers with the `ADMIN` role. The create form SHALL explain that members are added after the project exists. The panel SHALL list active members with avatar and name, marking the owner, and SHALL present loading, empty and recoverable error states. It SHALL let the administrator add a workspace account that is not yet a member by choosing it from a searchable list of accounts, and remove any member except the owner. The project overview SHALL NOT show membership controls. Callers without the `ADMIN` role SHALL NOT be shown the panel. The service SHALL remain authoritative for authorization.
+
+#### Scenario: Administrator views members
+
+- **WHEN** an administrator opens Edit project under Settings → Projects
+- **THEN** the Members panel lists each active member once with avatar and name, and marks the owner
+
+#### Scenario: Administrator adds a member
+
+- **WHEN** an administrator chooses an account that is not a member and confirms Add
+- **THEN** the workspace adds it through the membership API and the account appears in the member list
+
+#### Scenario: Administrator removes a member
+
+- **WHEN** an administrator removes a non-owner member
+- **THEN** the workspace removes it through the membership API and the member disappears from the list
+
+#### Scenario: Owner cannot be removed
+
+- **WHEN** an administrator views the owner in the Members panel
+- **THEN** no remove action is offered for the owner
+
+#### Scenario: Membership request fails
+
+- **WHEN** loading, adding or removing members fails
+- **THEN** the panel keeps the current list and shows an accessible error with a retry path
+
+#### Scenario: Non-administrator opens a project
+
+- **WHEN** a member without the `ADMIN` role opens Settings → Projects or the project overview
+- **THEN** no Members panel or membership controls are shown

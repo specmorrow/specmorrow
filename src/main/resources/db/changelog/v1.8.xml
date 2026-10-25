@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog logicalFilePath="v1.8.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <!-- Actor names are resolved from Keycloak when read (ADR sp-032); records keep only the subject. Drops the stored names. -->
+    <changeSet author="mdasberg" id="202610191800-01"><dropColumn tableName="requirement_decision" columnName="decided_by_name"/></changeSet>
+    <changeSet author="mdasberg" id="202610191800-02"><dropColumn tableName="requirement_decision_audit" columnName="decided_by_name"/></changeSet>
+    <changeSet author="mdasberg" id="202610191800-03"><dropColumn tableName="change_request_thread" columnName="requested_by_name"/></changeSet>
+    <changeSet author="mdasberg" id="202610191800-04"><dropColumn tableName="change_request_thread_audit" columnName="requested_by_name"/></changeSet>
+    <changeSet author="mdasberg" id="202610191800-05"><dropColumn tableName="change_request_message" columnName="author_name"/></changeSet>
+    <changeSet author="mdasberg" id="202610191800-06"><dropColumn tableName="change_request_message_audit" columnName="author_name"/></changeSet>
+</databaseChangeLog>

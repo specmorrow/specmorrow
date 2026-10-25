@@ -1,0 +1,5 @@
+cache:
+  duration: 1
+  enabled: true
+  maximumSize: 10000
+  timeUnit: HOURS

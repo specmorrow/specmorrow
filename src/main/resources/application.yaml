@@ -18,7 +18,7 @@ spring:
   profiles:
     default: dev
   config:
-    import: classpath:/application-persistence.yaml,classpath:/application-feign.yaml,classpath:/application-actuator.yaml
+    import: classpath:/application-persistence.yaml,classpath:/application-cache.yaml,classpath:/application-feign.yaml,classpath:/application-actuator.yaml
   application:
     name: specmorrow
   jackson:
