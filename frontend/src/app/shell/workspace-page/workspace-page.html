@@ -1,0 +1,262 @@
+<div class="workspace-frame" [class.spec-detail-mode]="specDetail()" [class.nav-collapsed]="navRail()">
+  <header class="workspace-topbar">
+    <button type="button" class="topbar-brand" aria-controls="workspace-nav" [attr.aria-expanded]="wide() ? !navCollapsed() : navOpen()" [attr.aria-label]="(wide() ? !navCollapsed() : navOpen()) ? 'SpecMorrow, collapse menu' : 'SpecMorrow, expand menu'" (click)="toggleNav()"><img src="/logo.png" alt="" width="312" height="49" /></button>
+    <button type="button" class="topbar-browse" aria-controls="workspace-nav" [attr.aria-expanded]="navOpen()" (click)="navOpen.set(!navOpen())">Browse</button>
+    <nav class="topbar-links" aria-label="Workspace"><button type="button" [attr.aria-current]="activeId() === 'reviews' && !overviewRef() ? 'page' : null" (click)="select({ id: 'reviews', label: 'My reviews' })">My reviews</button></nav>
+    <div class="topbar-user">
+      <button type="button" class="user-button" aria-haspopup="menu" aria-controls="user-menu" [attr.aria-expanded]="userMenu()" (click)="userMenu.set(!userMenu())">@if (userName()) { <ds-avatars size="sm" [decorative]="true" [names]="[userName()]" /> }<span class="workspace-identity">{{ userName() || 'Signed in' }}</span><span aria-hidden="true">⌄</span></button>
+      @if (userMenu()) {
+        <div class="user-menu" id="user-menu" role="menu" tabindex="-1" aria-label="Account" (keydown.escape)="closeUserMenu(true)">
+          <p class="user-menu-name">{{ userName() || 'Signed in' }}</p>
+          <button type="button" role="menuitem" (click)="closeUserMenu(); openProfile()">My profile</button>
+          <button type="button" role="menuitem" class="sign-out" (click)="closeUserMenu(); auth.signOut()">Sign out</button>
+        </div>
+      }
+    </div>
+  </header>
+  @if (auth.error()) { <ds-alert class="workspace-error">{{ auth.error() }}</ds-alert> }
+  <ng-template #navFooter>
+    <nav class="nav-footer" aria-label="Workspace sections">
+      <button type="button" class="nav-footer-projects" [attr.aria-current]="activeId() === 'overview' && !overviewRef() ? 'page' : null" [attr.title]="navRail() ? 'Projects' : null" (click)="returnToOverview()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11 12 4l8 7M6 10v10h12V10" /></svg><span class="nav-label">Projects</span></button>
+      <button type="button" [attr.aria-current]="activeId() === 'analytics' && !overviewRef() ? 'page' : null" [attr.title]="navRail() ? 'Analytics' : null" (click)="select({ id: 'analytics', label: 'Analytics' })"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h17m-14-4 4-4 3 2 5-6" /></svg><span class="nav-label">Analytics</span></button>
+      <button type="button" [attr.aria-current]="activeId() === 'settings' && !overviewRef() ? 'page' : null" [attr.title]="navRail() ? 'Settings' : null" (click)="select({ id: 'settings', label: 'Settings' })"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" /></svg><span class="nav-label">Settings</span></button>
+    </nav>
+  </ng-template>
+  <div class="workspace-body">
+    @if (projectShell(); as ref) {
+      <main class="workspace-content project-content" aria-labelledby="workspace-title">
+      <app-project-overview [headerNavigation]="true" [navCollapsed]="navRail()" [projectRef]="ref" [away]="!overviewRef()" [section]="projectSection()" [navOpen]="navOpen()" (navClosed)="navOpen.set(false)" (sectionChange)="openProject(ref, $event)" (specDetailChange)="specDetail.set($event)" (back)="returnToOverview()" (settings)="showProjectSettings($event)">
+        <div navFooter><ng-container [ngTemplateOutlet]="navFooter" /></div>
+        @if (!overviewRef()) { <div workspaceSection class="workspace-section"><ng-container [ngTemplateOutlet]="sectionView" /></div> }
+      </app-project-overview>
+      </main>
+    } @else {
+      <aside class="workspace-nav" id="workspace-nav" aria-label="Workspace navigation" [class.open]="navOpen()">
+        <div class="workspace-nav-scroll"></div>
+        <ng-container [ngTemplateOutlet]="navFooter" />
+      </aside>
+      <main class="workspace-content" aria-labelledby="workspace-title"><ng-container [ngTemplateOutlet]="sectionView" /></main>
+    }
+  </div>
+  <ng-template #sectionView>
+      @if (activeId() === 'overview') {
+        <div class="settings-heading"><div><h1 id="workspace-title">Overview</h1><p class="workspace-subtitle">Choose a project to explore its specifications and changes.</p></div>@if (isAdmin()) { <button dsButton (click)="createFromOverview()">New project</button> }</div>
+        @switch (projectsState()) {
+          @case ('loading') { <ds-loading label="Loading projects…" /><ds-data-collection label="Your projects" [columns]="projectColumns" [rows]="[]" [loading]="true" /> }
+          @case ('error') { <ds-alert>{{ projectError() }}<button dsButton dsAlertAction variant="secondary" (click)="loadProjects()">Retry</button></ds-alert> }
+          @case ('ready') {
+            @if (!projects().length) { <ds-panel class="project-empty"><h2>No projects yet</h2><p>Projects you can access will appear here.</p></ds-panel> }
+            @else { <ds-data-collection label="Your projects" [columns]="projectColumns" [rows]="projectRows()" [filterable]="true" filterPlaceholder="Filter projects" (cellSelected)="selectProjectAction($event)" /> }
+          }
+        }
+      } @else if (activeId() === 'reviews') {
+        <app-my-reviews-page (navigate)="openLink($event)" />
+      } @else if (activeId() === 'analytics') {
+        <app-analytics-page />
+      } @else if (activeId() === 'settings') {
+        <ds-tabs class="settings-tabs" label="Settings sections" [tabs]="settingsTabs()" [selected]="settingsTab()" (selectedChange)="selectSettingsTab($any($event))" />
+        <div role="tabpanel" [id]="'panel-' + settingsTab()" [attr.aria-labelledby]="'tab-' + settingsTab()">
+        @if (settingsTab() === 'profile') {
+          <div class="settings-heading"><div><h1 id="workspace-title">My profile</h1><p class="workspace-subtitle">Update your personal details and sign-in password.</p></div></div>
+          @switch (profileState()) {
+            @case ('idle') { <button dsButton variant="secondary" (click)="loadMyAccount()">Load profile</button> }
+            @case ('loading') { <ds-loading label="Loading your profile…" /><div class="split-form-layout"><ds-panel class="form-card" [loading]="true" [skeletonLines]="6" /></div> }
+            @case ('error') { <ds-alert>{{ profileError() }}<button dsButton dsAlertAction variant="secondary" (click)="loadMyAccount()">Retry</button></ds-alert> }
+            @case ('ready') {
+              <section class="focused-form" aria-label="Edit your profile">
+                @if (profileError()) { <ds-alert>{{ profileError() }}</ds-alert> }
+                <div class="split-form-layout"><ds-panel class="form-card">
+                  <form class="account-form" (submit)="saveMyAccount($event)">
+                    <section class="form-section"><div class="form-section-intro"><h3>Profile</h3><p>Personal details used across your workspace.</p></div><div class="form-fields">
+                      <div class="form-field"><label for="profile-username">Username</label><input dsInput id="profile-username" [value]="profileAccount()?.username ?? ''" readonly /><small>Usernames cannot be changed.</small></div>
+                    <div class="form-field"><label for="profile-first">First name</label><input dsInput id="profile-first" name="firstName" autocomplete="given-name" required [value]="accountFirstName()" (input)="accountFirstName.set($any($event.target).value); profileSaved.set(false)" /></div>
+                    <div class="form-field"><label for="profile-last">Last name</label><input dsInput id="profile-last" name="lastName" autocomplete="family-name" required [value]="accountLastName()" (input)="accountLastName.set($any($event.target).value); profileSaved.set(false)" /></div>
+                    <div class="form-field"><label for="profile-email">Email</label><input dsInput id="profile-email" name="email" type="email" autocomplete="email" required maxlength="255" [value]="accountEmail()" (input)="accountEmail.set($any($event.target).value); profileSaved.set(false)" /></div>
+                    </div></section>
+                    @if (profileSaved()) { <p class="form-success" role="status">Your profile was updated.</p> }
+                    <footer class="form-actions"><button dsButton type="submit" [disabled]="profileSaving()">{{ profileSaving() ? 'Saving…' : 'Save profile' }}</button></footer>
+                  </form>
+                  <form class="account-form" (submit)="saveMyPassword($event)">
+                    <section class="form-section form-section-last"><div class="form-section-intro"><h3>Sign-in</h3><p>Set a new password to update how you access Specmorrow.</p></div><div class="form-fields">
+                      @if (profilePasswordError()) { <ds-alert>{{ profilePasswordError() }}</ds-alert> }
+                      <div class="form-field"><label for="profile-password">New password</label><input dsInput id="profile-password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="200" [value]="accountPassword()" (input)="accountPassword.set($any($event.target).value); profilePasswordError.set(''); profilePasswordSaved.set(false)" /><small>Use at least 8 characters.</small></div>
+                    </div></section>
+                    @if (profilePasswordSaved()) { <p class="form-success" role="status">Your password was updated.</p> }
+                    <footer class="form-actions"><button dsButton type="submit" [disabled]="profilePasswordSaving()">{{ profilePasswordSaving() ? 'Changing…' : 'Change password' }}</button></footer>
+                  </form>
+                </ds-panel><aside class="form-guidance"><h3>About your account</h3><p>Your profile details are visible to people working with you in this workspace.</p><p>Password changes are saved separately from your profile details.</p></aside></div>
+              </section>
+            }
+          }
+        }
+        @if (settingsTab() === 'accounts') {
+        @if (!accountFormMode()) { <div class="settings-heading"><div><h1 id="workspace-title">Accounts</h1><p class="workspace-subtitle">Manage workspace access and roles.</p></div><button dsButton (click)="openAccountForm()">New account</button></div> }
+        @if (accountFormMode(); as mode) {
+          <section class="focused-form" aria-labelledby="account-form-title">
+            <div class="focused-form-heading"><div><button class="form-back" type="button" (click)="accountFormMode.set(null)">← Back to accounts</button><h2 id="account-form-title">{{ mode === 'create' ? 'Create an account' : 'Edit account' }}</h2><p>{{ mode === 'create' ? 'Set up a workspace identity and choose its access.' : 'Update profile details, access, or sign-in credentials.' }}</p></div><span class="form-context">{{ mode === 'create' ? 'New workspace member' : 'Username cannot be changed' }}</span></div>
+            @if (accountError()) { <ds-alert>{{ accountError() }}</ds-alert> }
+            <div class="split-form-layout"><ds-panel class="form-card"><form class="account-form" (submit)="saveAccount($event)">
+              <section class="form-section"><div class="form-section-intro"><h3>Profile</h3><p>Basic details used to identify this person in the workspace.</p></div><div class="form-fields">
+                <div class="form-field"><label for="account-username">Username</label><input dsInput id="account-username" name="username" required maxlength="255" autocomplete="username" [readOnly]="mode === 'edit'" [value]="accountName()" (input)="accountName.set($any($event.target).value)" /><small>{{ mode === 'edit' ? 'Usernames are fixed after creation.' : 'Choose a unique sign-in name.' }}</small></div>
+                <div class="form-field"><label for="account-email">Email</label><input dsInput id="account-email" name="email" type="email" required maxlength="255" autocomplete="email" [value]="accountEmail()" (input)="accountEmail.set($any($event.target).value)" /></div>
+                <div class="form-field"><label for="account-first">First name</label><input dsInput id="account-first" name="firstName" autocomplete="given-name" required [value]="accountFirstName()" (input)="accountFirstName.set($any($event.target).value)" /></div>
+                <div class="form-field"><label for="account-last">Last name</label><input dsInput id="account-last" name="lastName" autocomplete="family-name" required [value]="accountLastName()" (input)="accountLastName.set($any($event.target).value)" /></div>
+              </div></section>
+              <section class="form-section"><div class="form-section-intro"><h3>Access</h3><p>Choose the review and administration roles this account needs.</p></div><div class="role-picker"><label class="role-picker-label" for="account-role-search">Roles</label><input dsInput id="account-role-search" type="search" placeholder="Search roles..." autocomplete="off" [value]="roleSearch()" (input)="roleSearch.set($any($event.target).value)" /><fieldset class="account-roles"><legend class="ds-visually-hidden">Available roles</legend><div class="role-options">@for (role of visibleRoleOptions(); track role.value) { <label class="role-option"><input type="checkbox" [checked]="accountRoles().includes(role.value)" (change)="toggleRole(role.value, $any($event.target).checked)" /><span>{{ role.label }}</span></label> } @if (visibleRoleOptions().length === 0) { <p class="role-empty">No roles match this search.</p> }</div></fieldset></div>
+                @if (mode === 'edit') { <label class="account-enabled"><input type="checkbox" [checked]="accountEnabled()" [disabled]="isCurrentAccount(editingAccount())" (change)="accountEnabled.set($any($event.target).checked)" /><span><strong>Account enabled</strong><small>{{ isCurrentAccount(editingAccount()) ? 'Your signed-in account cannot be disabled.' : 'Disabled accounts cannot sign in.' }}</small></span></label> }
+              </section>
+              <section class="form-section form-section-last"><div class="form-section-intro"><h3>Sign-in</h3><p>{{ mode === 'create' ? 'Choose an initial password of at least 8 characters.' : 'Leave blank to keep the current password.' }}</p></div><div class="form-fields"><div class="form-field"><label for="account-password">{{ mode === 'create' ? 'Initial password' : 'New password' }}</label><input dsInput id="account-password" name="password" type="password" [required]="mode === 'create'" minlength="8" autocomplete="new-password" [value]="accountPassword()" (input)="accountPassword.set($any($event.target).value)" /></div></div></section>
+              <footer class="form-actions"><button dsButton variant="secondary" type="button" (click)="accountFormMode.set(null)">Cancel</button><button dsButton type="submit" [disabled]="accountSaving()">{{ accountSaving() ? 'Saving…' : mode === 'create' ? 'Create account' : 'Save account' }}</button></footer>
+            </form>
+          </ds-panel><aside class="form-guidance"><h3>About access</h3><p>Choose every role this person needs. Roles can be combined.</p><p>Standard user access is included automatically. Assigning ADMIN also grants REVIEWER access.</p></aside></div>
+          </section>
+        } @else {
+          @switch (accountState()) {
+            @case ('idle') { <button dsButton variant="secondary" (click)="loadAccounts()">Load accounts</button> }
+            @case ('loading') { <ds-loading label="Loading accounts…" /><ds-data-collection label="Workspace accounts" [columns]="accountColumns" [rows]="[]" [loading]="true" /> }
+            @case ('error') { <button dsButton variant="secondary" (click)="loadAccounts()">Retry</button> }
+            @case ('ready') { <ds-data-collection label="Workspace accounts" [columns]="accountColumns" [rows]="accountRows()" [filterable]="true" filterPlaceholder="Filter accounts" emptyMessage="No accounts found." (cellSelected)="selectAccountAction($event)" /> }
+          }
+        }
+        }
+        @if (settingsTab() === 'projects') {
+        @if (!projectFormMode()) { <div class="settings-heading">
+          <div><h1 id="workspace-title">Projects</h1><p class="workspace-subtitle">Manage the projects you can access in this workspace.</p></div>
+          @if (isAdmin()) { <button dsButton (click)="openCreateForm()">New project</button> }
+        </div> }
+        @if (projectFormMode(); as formMode) {
+          <section class="focused-form" aria-labelledby="project-form-title">
+            <div class="focused-form-heading"><div><button class="form-back" type="button" (click)="closeProjectForm()">← Back to projects</button><h2 id="project-form-title">{{ formMode === 'edit' ? 'Edit project' : 'Create a project' }}</h2><p>{{ formMode === 'edit' ? 'Update the name your team sees across the workspace.' : 'Give your team a clear place to organize specifications and changes.' }}</p></div></div>
+            <div class="split-form-layout">
+              <ds-panel class="form-card">
+                <form class="project-form" (submit)="createProject($event)">
+                  <section class="form-section project-details-section">
+                    <div class="form-section-intro">
+                      <h3>Project details</h3>
+                      <p>Set the name your team will see across this workspace.</p>
+                    </div>
+                    <div class="form-field project-name-field">
+                      <label for="project-name">Project name <span class="required-note">Required</span></label>
+                      <input dsInput id="project-name" name="projectName" required maxlength="255" autocomplete="off"
+                        [attr.aria-describedby]="projectNameError() || projectError() ? 'project-name-hint project-name-error' : 'project-name-hint'"
+                        [attr.aria-invalid]="projectNameError() || projectError() ? 'true' : null"
+                        [value]="projectName()"
+                        (input)="projectName.set($any($event.target).value); projectNameError.set(''); projectError.set('')" />
+                      <small id="project-name-hint">Choose a name your team will recognize. Up to 255 characters.</small>
+                      @if (projectNameError() || projectError()) {
+                        <ds-alert id="project-name-error">{{ projectNameError() || projectError() }}</ds-alert>
+                      }
+                    </div>
+                  </section>
+                  @if (formMode === 'edit' && editingProject()) {
+                    <section class="form-section github-connection" aria-labelledby="github-title">
+                      <div class="form-section-intro">
+                        <h3 id="github-title">GitHub repository</h3>
+                        <p>Connect a repository through a configured GitHub App. The repository is read-only.</p>
+                      </div>
+                      <div class="github-content">
+                        @if (githubError()) {
+                          <ds-alert>{{ githubError() }}</ds-alert>
+                        }
+                        @if (githubNotice()) {
+                          <p class="project-feedback" role="status">{{ githubNotice() }}</p>
+                        }
+                        @if (githubConnection()?.connected && !githubEditing()) {
+                          <div class="github-connection-summary">
+                            <p class="github-repository-name">{{ githubConnection()?.owner }}/{{ githubConnection()?.repository }}</p>
+                            <p class="github-sync-status">
+                              Sync status <strong>{{ githubConnection()?.syncStatus }}</strong>
+                              @if (githubConnection()?.lastSuccessfulCommitSha) {
+                                <span>· Commit {{ githubConnection()?.lastSuccessfulCommitSha?.slice(0, 12) }}</span>
+                              }
+                            </p>
+                          </div>
+                          @if (githubConnection()?.syncError) {
+                            <ds-alert>{{ githubConnection()?.syncError }}</ds-alert>
+                          }
+                          <div class="github-actions">
+                            <button dsButton variant="secondary" type="button" [disabled]="githubSaving()" (click)="refreshOpenSpec()">Refresh OpenSpec</button>
+                            <button dsButton variant="secondary" type="button" [disabled]="githubSaving()" (click)="githubEditing.set(true)">Replace repository</button>
+                            <button dsButton variant="secondary" type="button" [disabled]="githubSaving()" (click)="disconnectGitHub()">Disconnect</button>
+                          </div>
+                        }
+                        @if (!githubConnection()?.connected || githubEditing()) {
+                          <div class="github-form">
+                            <div class="form-field">
+                              <label for="github-app-id">GitHub App</label>
+                              <select dsInput id="github-app-id" [value]="githubAppId()" (change)="githubAppId.set($any($event.target).value)">
+                                <option value="" disabled>Select an App</option>
+                                @for (appId of githubApps(); track appId) {
+                                  <option [value]="appId">App {{ appId }}</option>
+                                }
+                              </select>
+                            </div>
+                            @if (githubApps().length === 0) {
+                              <p class="project-feedback">No GitHub Apps are configured for this environment.</p>
+                            }
+                            <div class="form-field">
+                              <label for="github-owner">Repository owner</label>
+                              <input dsInput id="github-owner" [value]="githubOwner()" (input)="githubOwner.set($any($event.target).value)" />
+                            </div>
+                            <div class="form-field">
+                              <label for="github-repository">Repository name</label>
+                              <input dsInput id="github-repository" [value]="githubRepository()" (input)="githubRepository.set($any($event.target).value)" />
+                            </div>
+                            <div class="github-form-actions">
+                              <button dsButton type="button" [disabled]="githubSaving() || githubApps().length === 0" (click)="connectGitHub()">
+                                {{ githubSaving() ? 'Connecting…' : githubEditing() ? 'Save repository' : 'Connect repository' }}
+                              </button>
+                              @if (githubConnection()?.connected) {
+                                <button dsButton variant="secondary" type="button" [disabled]="githubSaving()" (click)="githubEditing.set(false)">Cancel</button>
+                              }
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    </section>
+                  }
+                  <footer class="form-actions">
+                    <button dsButton variant="secondary" type="button" (click)="closeProjectForm()">Cancel</button>
+                    <button dsButton type="submit" [disabled]="creatingProject()">
+                      {{ creatingProject() ? 'Saving…' : formMode === 'edit' ? 'Save changes' : 'Create project' }}
+                    </button>
+                  </footer>
+                </form>
+              </ds-panel>
+              <aside class="form-guidance">
+                <h3>About this project</h3>
+                <p>{{ formMode === 'edit' ? 'Renaming updates the name teammates see. Existing project content stays with this project.' : 'Choose a name teammates can recognize when organizing specifications and changes.' }}</p>
+                @if (formMode === 'create') { <p>You become the owner. Add teammates from Edit project once it is created.</p> }
+              </aside>
+            </div>
+            @if (formMode === 'edit' && editingProject(); as project) { <app-project-members class="project-form-members" [projectRef]="project.internalRef" /> }
+          </section>
+        }
+        @if (!projectFormMode()) {
+          @if (projectError()) { <ds-alert>{{ projectError() }}</ds-alert> }
+          @switch (projectsState()) {
+            @case ('idle') { <p class="project-feedback" role="status">Projects have not been loaded.</p> }
+            @case ('loading') { <ds-loading label="Loading projects…" /><ds-data-collection label="Project directory" [columns]="projectColumns" [rows]="[]" [loading]="true" /> }
+            @case ('error') { <button dsButton variant="secondary" (click)="loadProjects()">Retry</button> }
+            @case ('ready') {
+              @if (projects().length === 0) {
+                <ds-panel class="project-empty"><h2>No projects yet</h2><p>Projects you can access will appear here.</p>@if (isAdmin()) { <button dsButton (click)="openCreateForm()">Create your first project</button> }</ds-panel>
+              } @else {
+                <ds-data-collection label="Project directory" [columns]="projectColumns" [rows]="projectRows()" [filterable]="true" filterPlaceholder="Filter projects" emptyMessage="No projects are available." (cellSelected)="selectProjectAction($event)" />
+              }
+            }
+          }
+        }
+        }
+        </div>
+      } @else {
+      <h1 id="workspace-title">{{ activeLabel() }}</h1>
+      <p class="workspace-subtitle">A shared place to review specifications and changes with your team.</p>
+      <ds-panel class="workspace-scaffold">
+        <div class="workspace-scaffold-content">
+          <div><h2>Your workspace is ready</h2><p>This is the starting point for your specifications, proposals, and review activity. Workspace content will appear here as those features are connected.</p></div>
+        </div>
+      </ds-panel>
+      }
+  </ng-template>
+</div>

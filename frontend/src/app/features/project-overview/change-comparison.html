@@ -1,0 +1,193 @@
+@if (showBack() && display() !== 'requirement') { <button dsButton variant="secondary" (click)="back.emit()">← Back to overview</button> }
+<section class="comparison" [attr.aria-labelledby]="display() === 'requirement' ? null : 'workspace-title'">
+  @if (display() !== 'requirement') {
+  <header class="comparison-hero">
+    <div><p class="ds-eyebrow">Requirement comparison</p><h1 id="workspace-title">Review {{ name() }}</h1><p class="subhead">{{ archived() ? 'Read the archived requirement text and scenarios against their earlier archived versions.' : 'Check the proposed text and scenarios against the current specification, then record a decision.' }}</p></div>
+  </header>
+
+  <ds-panel><dl class="comparison-provenance">
+    <div><dt>Imported from</dt><dd>{{ archived() ? 'Archived change' : pullRequest() ? 'OpenSpec change · PR #' + pullRequest() : 'Saved baseline snapshot' }}</dd></div>
+    <div><dt>Source commit</dt><dd><code>{{ sourceCommitSha().slice(0, 12) }}</code></dd></div>
+    <div><dt>Imported</dt><dd>{{ syncedAt() | date:'medium' }}</dd></div>
+    <div><dt>Compared with</dt><dd>{{ archived() ? (hasSavedBaseline() ? 'Baseline before this change' : 'Earlier archived changes') : 'Current saved baseline' }}</dd></div>
+  </dl></ds-panel>
+
+  @if (why().length) {
+    <section class="comparison-why" aria-labelledby="comparison-why-heading"><h2 id="comparison-why-heading">Why this change?</h2><div>@for (block of why(); track $index) { <div class="markdown-block" [innerHTML]="block.html"></div> }</div></section>
+  }
+
+  }
+  <ng-template #threadTotals>
+    @if (!archived() && threads(); as all) { @if (all.length) {
+      <span class="thread-totals" role="group" aria-label="Change requests in this change">
+        <button type="button" class="open" [attr.aria-pressed]="showRequests() && requestFilter() === 'OPEN'" (click)="openRequests('OPEN')">{{ threadCounts().OPEN }} open</button>
+        <button type="button" [attr.aria-pressed]="showRequests() && requestFilter() === 'ADDRESSED'" (click)="openRequests('ADDRESSED')">{{ threadCounts().ADDRESSED }} addressed</button>
+        <button type="button" [attr.aria-pressed]="showRequests() && requestFilter() === 'RESOLVED'" (click)="openRequests('RESOLVED')">{{ threadCounts().RESOLVED }} resolved</button>
+      </span>
+    } }
+  </ng-template>
+  @if (display() === 'overview') { <ng-container [ngTemplateOutlet]="threadTotals" /> }
+  @if (spec(); as file) {
+    @if (display() !== 'requirement' && display() !== 'overview') {
+    <ds-panel><div class="comparison-spec-bar">
+      <div><span class="label">Changed specs</span><strong>{{ capability() }}</strong>@if (specDecision(); as status) { <ds-badge [variant]="decisionTones[status]">{{ decisionLabels[status] }}</ds-badge> }
+        <ng-container [ngTemplateOutlet]="threadTotals" /></div>
+      <div class="spec-step"><span>Spec {{ specIndex() + 1 }} of {{ specs().length }}</span>
+        <button dsButton variant="secondary" size="sm" aria-label="Previous spec" [disabled]="specs().length < 2" (click)="stepSpec(-1)">←</button>
+        <button dsButton variant="secondary" size="sm" aria-label="Next spec" [disabled]="specs().length < 2" (click)="stepSpec(1)">→</button>
+      </div>
+    </div></ds-panel>
+
+    <nav class="comparison-tabs" aria-label="Files in change">
+      @for (item of specs(); track item.path) { <button type="button" [attr.aria-current]="item === file ? 'page' : null" (click)="selectSpec(item)">{{ item.path.split('/specs/')[1].slice(0, -8) }}</button> }
+    </nav>
+
+      <ds-stats aria-label="Change summary">
+        <ds-stat layout="inline" tone="added" [value]="'+' + counts().added" label="Added requirements" />
+        <ds-stat layout="inline" tone="modified" [value]="'~' + counts().modified" label="Modified requirements" />
+        <ds-stat layout="inline" tone="removed" [value]="'−' + counts().removed" label="Removed requirements" />
+        <ds-stat layout="inline" [value]="counts().total" label="Requirements in delta" />
+      </ds-stats>
+
+    }
+      @if (display() !== 'list' && display() !== 'overview') {
+      <div class="comparison-toolbar">
+        <ds-segmented label="Compare view" [options]="modeOptions()" [value]="viewMode()" (valueChange)="mode.set($event)" />
+        <label><input type="checkbox" [checked]="hideUnchanged()" (change)="hideUnchanged.set($any($event.target).checked)"> Hide unchanged lines</label>
+      </div>
+
+      }
+      @if (display() !== 'overview') {
+      <div class="comparison-layout" [attr.data-display]="display()">
+        @if (display() !== 'requirement') {
+        <ds-panel><aside class="comparison-requirements" aria-label="Requirements in this spec">
+          <header><h2>Requirements</h2><span>{{ requirements().length }}</span></header>
+          @for (item of requirements(); track item.heading) {
+            <button type="button" [class.active]="item === selected()" [attr.aria-current]="item === selected() ? 'true' : null" (click)="selectRequirement(item)">
+              <span class="operation {{ item.operation.toLowerCase() }}" [attr.aria-label]="item.operation">{{ letters[item.operation] }}</span><span>{{ item.heading }}</span>
+              @if (anchorFor(item); as anchor) { <small>{{ decisionLabels[anchor.decision] }}</small> }
+              @if (unresolved(item); as count) { <span class="thread-count" [attr.aria-label]="count + ' unresolved change requests'"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"></path></svg>{{ count }}</span> }
+            </button>
+          } @empty { <p class="empty">No delta requirements in this spec.</p> }
+          @if (specs().length > 1) {
+            <h3>Also changed</h3>
+            @for (item of specs(); track item.path) { @if (item !== file) { <button type="button" class="also" (click)="selectSpec(item)">{{ item.path.split('/specs/')[1].slice(0, -8) }} <span aria-hidden="true">→</span></button> } }
+          }
+        </aside></ds-panel>
+        }
+
+        @if (display() !== 'list') {
+        <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- captures a text selection, not an action -->
+        <ds-panel><main class="comparison-main" aria-label="Requirement comparison" (mouseup)="captureQuote()" (keyup)="captureQuote()">
+          @if (comparison(); as c) {
+            <div class="comparison-heading"><strong>Requirement text · {{ c.item.operation.toLowerCase() }}</strong><span>{{ c.removed }} removed · {{ c.added }} added</span></div>
+            <h2 class="comparison-title">{{ c.item.heading }}@if (c.item.from) { <small>renamed from {{ c.item.from }}</small> }</h2>
+            @if (c.missingBaseline) { <ds-alert class="comparison-note" tone="warning">{{ missingNotes[c.missingReason!] }}</ds-alert> }
+            @if (c.unchanged) { <ds-alert class="comparison-note" tone="warning"><strong>Marked modified in the delta, but no content differences were detected.</strong> The requirement text and all scenarios match the current baseline.</ds-alert> }
+            @if (c.item.operation === 'REMOVED') { <ds-alert class="comparison-note" tone="warning">This requirement is removed by the proposal.</ds-alert> }
+
+            <ng-template #markedText let-text>@for (part of marked(text); track $index) {@if (part.thread; as thread) {<mark class="thread-quote-mark" [innerHTML]="inline(part.text)"></mark><button type="button" class="thread-marker" [attr.aria-label]="'Change request ' + threadNumber(thread)" (click)="focusThread(thread)">{{ threadNumber(thread) }}</button>} @else {<span [innerHTML]="inline(part.text)"></span>}}</ng-template>
+            @if (viewMode() === 'since' && sinceThread(); as since) {
+              <ds-alert class="comparison-note" tone="warning">Changes since {{ since.requestedBy.displayName }} requested a change on {{ since.requestedAt | date:'medium' }}.</ds-alert>
+              <ds-text-diff class="comparison-diff" view="unified" label="Changes since the request" [inline]="inline" [before]="since.requestedText ?? ''" [after]="sinceText()" />
+            } @else {
+              <ds-text-diff class="comparison-diff" rows="paragraph" quoteSource [view]="$any(viewMode())" [hideUnchanged]="hideUnchanged()" [textTemplate]="markedText" [render]="renderMarkdown" [inline]="inline"
+                [label]="viewMode() === 'split' ? 'Side by side requirement comparison' : viewMode() === 'unified' ? 'Unified requirement comparison' : 'Rendered requirement comparison'"
+                [beforeLabel]="!archived() ? 'Before · current spec' : c.fromSavedBaseline ? 'Before · baseline before this change' : 'Before · reconstructed from earlier archives'"
+                [afterLabel]="archived() ? 'After · archived change' : 'After · proposed change'"
+                [before]="c.before?.body ?? ''" [after]="c.after?.body ?? ''" />
+            }
+
+            @if (!archived()) {
+            <details class="raw-diff"><summary>Raw baseline-to-delta source diff · {{ rawCounts().added }} added · {{ rawCounts().removed }} removed</summary>
+              <p>Context only: OpenSpec change files contain delta sections, so baseline content omitted from the change file is not necessarily removed.</p>
+              <ds-text-diff class="raw-source" view="unified" label="Raw baseline-to-delta source diff" [before]="baselineFile()?.content ?? ''" [after]="spec().content" />
+            </details>
+            }
+
+            <section class="scenario-changes" aria-labelledby="scenario-changes-heading">
+              <header><h2 id="scenario-changes-heading">Scenario changes</h2><span>{{ scenarioCount('UNCHANGED') }} unchanged · {{ scenarioCount('CHANGED') }} changed · {{ scenarioCount('ADDED') }} added · {{ scenarioCount('REMOVED') }} removed</span></header>
+              <div class="scenario-grid">
+                @for (scenario of visibleScenarios(); track scenario.title; let index = $index) {
+                  <article class="{{ scenario.status.toLowerCase() }}" [attr.data-quote-source]="scenario.status === 'REMOVED' ? null : ''"><span class="scenario-number">{{ index + 1 }}</span><div><strong>{{ scenario.title }}@for (thread of scenarioThreads(scenario); track thread.ref) {<button type="button" class="thread-marker" [attr.aria-label]="'Change request ' + threadNumber(thread)" (click)="focusThread(thread)">{{ threadNumber(thread) }}</button>}</strong><div class="scenario-text" [innerHTML]="renderScenario(scenario.text)"></div>
+                      @if (!archived() && canDecide() && anchor() && scenario.status !== 'REMOVED') { <button type="button" class="scenario-request" (click)="requestOnScenario(scenario)" [attr.aria-label]="'Request change on scenario ' + scenario.title">Request change</button> }</div>
+                    <ds-badge [variant]="scenario.status === 'ADDED' ? 'added' : scenario.status === 'REMOVED' ? 'removed' : 'modified'">{{ scenario.status }}</ds-badge></article>
+                } @empty { <p class="empty">{{ c.missingBaseline ? 'Scenario changes cannot be determined without the prior text.' : 'No scenario-level changes detected.' }}</p> }
+              </div>
+            </section>
+          } @else { <p class="empty">Select a requirement to compare.</p> }
+        </main></ds-panel>
+        }
+        @if (display() === 'full') {
+
+        <ds-panel><aside class="comparison-decision" aria-label="Discussion and decision">
+          @if (!archived() && (anchor() || selectedThreads().length)) {
+            <ds-tabs class="panel-tabs" label="Requirement panel" [stretch]="true" [tabs]="panelTabs()" [selected]="activeTab()" (selectedChange)="panelTab.set($any($event))" />
+          }
+          @if (!archived() && activeTab() === 'discussion' && (anchor() || selectedThreads().length)) {
+            <div class="comparison-threads" role="tabpanel" id="panel-discussion" aria-labelledby="tab-discussion">
+              @if (threadError()) { <ds-alert>{{ threadError() }}</ds-alert> }
+              @if (canDecide() && anchor(); as requirement) {
+                <form class="discussion-start" (submit)="submitDiscussion($event, requirement)">
+                  <label for="discussion-start">Start a discussion</label>
+                  <app-mention-field fieldId="discussion-start" [rows]="2" [maxLength]="2000" placeholder="Ask a question or share a thought about this requirement…" [(value)]="discussionDraft" [(mentions)]="discussionMentions" [disabled]="threadSaving()" />
+                  <button dsButton size="sm" type="submit" [disabled]="threadSaving() || !discussionDraft().trim()">Start discussion</button>
+                </form>
+              }
+              @for (thread of openThreads(); track thread.ref) {
+                <app-change-request-thread [thread]="thread" [number]="threadNumber(thread)" [expanded]="thread === expandedThread()" [viewerSubject]="viewerSubject()" [canDiscuss]="canDecide()" [saving]="threadSaving()"
+                  (expand)="focusThread(thread)" (reply)="reply.emit($event)" (statusChange)="threadStatus.emit($event)" />
+              } @empty { <p class="empty">No open threads on this requirement.</p> }
+              @if (resolvedThreads().length) {
+                <details class="resolved-threads" [open]="resolvedThreads().includes($any(expandedThread()))"><summary>{{ resolvedThreads().length }} resolved</summary>
+                  @for (thread of resolvedThreads(); track thread.ref) {
+                    <app-change-request-thread [thread]="thread" [number]="threadNumber(thread)" [expanded]="thread === expandedThread()" [viewerSubject]="viewerSubject()" [canDiscuss]="canDecide()" [saving]="threadSaving()"
+                      (expand)="focusThread(thread)" (reply)="reply.emit($event)" (statusChange)="threadStatus.emit($event)" />
+                  }
+                </details>
+              }
+            </div>
+          } @else {
+          <div class="decision-tab" [attr.role]="!archived() && anchor() ? 'tabpanel' : null" [attr.id]="!archived() && anchor() ? 'panel-decision' : null" [attr.aria-labelledby]="!archived() && anchor() ? 'tab-decision' : null">
+
+          @if (!archived() && anchor(); as requirement) {
+            @if (error()) { <ds-alert>{{ error() }}</ds-alert> }
+            <app-requirement-decision-panel [requirement]="requirement" [viewerName]="viewerName()" [canDecide]="canDecide()" [saving]="saving()" [events]="history()" [state]="historyState()"
+              (decision)="decision.emit($event)" (retry)="loadHistory.emit()"
+              [quotable]="true" [quote]="quote()" (clearQuote)="quote.set('')" [threads]="selectedThreads()" (openThread)="focusThread($event)" />
+          } @else {
+          <p class="ds-eyebrow">Decision</p><h2>{{ archived() ? 'Decisions' : 'Record a decision' }}</h2>
+          @if (error()) { <ds-alert>{{ error() }}</ds-alert> }
+          @if (archived()) { <p role="status">Archived change · read only. Decisions can no longer be recorded.</p> }
+          @else if (reviewsState() === 'error') { <ds-alert>Review information is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="retryReviews.emit()">Retry reviews</button></ds-alert> }
+          @else if (reviewsState() === 'loading') { <ds-loading label="Loading review information…" /><ds-skeleton [lines]="2" /> }
+          @else { <p>No decision can be recorded for this requirement.</p> }
+          }
+          </div>
+          }
+        </aside></ds-panel>
+        }
+      </div>
+      }
+  }
+  @if (showRequests()) {
+    <div class="drawer-backdrop" aria-hidden="true" (click)="showRequests.set(false)"></div>
+    <section class="change-requests" role="dialog" aria-modal="true" aria-labelledby="change-requests-heading" (keydown.escape)="showRequests.set(false)">
+      <header><div><p class="ds-eyebrow">{{ name() }} · {{ specs().length }} specs</p><h2 id="change-requests-heading">Change requests and discussions</h2></div>
+        <button #drawerClose type="button" class="drawer-close" aria-label="Close change requests and discussions" (click)="showRequests.set(false)">×</button></header>
+      <div class="drawer-filters">
+        <ds-segmented label="Filter by status" [options]="requestFilterOptions" [(value)]="requestFilter" />
+        <label><input type="checkbox" [checked]="waitingOnMe()" (change)="waitingOnMe.set($any($event.target).checked)"> Waiting on me</label>
+      </div>
+      <ol class="drawer-list">
+        @for (thread of listedThreads(); track thread.ref) {
+          <li><button type="button" class="thread-link" (click)="openThread(thread)">
+            <span class="drawer-row-head"><strong>{{ thread.requirement }}</strong>@if (thread.kind === 'DISCUSSION') { <span class="thread-status">Discussion</span> }<span class="thread-status" [attr.data-status]="thread.status">{{ threadLabels[thread.status] }}</span>@if (thread.outdated && thread.status !== 'RESOLVED') { <span class="thread-status">Outdated</span> }</span>
+            <span>{{ thread.messages[0]?.body }}</span>
+            <small>{{ capabilityOf(thread.path) }} · {{ thread.requestedBy.displayName }} · <time [attr.datetime]="lastActivity(thread).toISOString()">{{ lastActivity(thread) | date:'medium' }}</time></small>
+          </button></li>
+        } @empty { <li class="empty">No change requests match these filters.</li> }
+      </ol>
+    </section>
+  }
+</section>

@@ -1,0 +1,81 @@
+.focused-form { width: min(100%, 1480px); margin: var(--ds-space-8) 0 0; }
+.focused-form-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--ds-space-6); margin-bottom: var(--ds-space-6); }
+.focused-form-heading h2 { margin: var(--ds-space-4) 0 var(--ds-space-2); font-size: clamp(1.75rem, 2.5vw, 2.125rem); line-height: 1.15; letter-spacing: -0.035em; }
+.focused-form-heading p { max-width: 56ch; margin: 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-md); line-height: 1.5; }
+.form-back { padding: 0; border: 0; background: none; color: var(--ds-color-brand); font: inherit; font-weight: 650; cursor: pointer; }
+.form-back:hover { text-decoration: underline; text-underline-offset: 3px; }
+.form-back:focus-visible { outline: var(--ds-focus-ring); outline-offset: 4px; }
+.form-context { max-width: 32ch; padding: var(--ds-space-3) var(--ds-space-4); background: var(--ds-color-brand-soft); color: var(--ds-color-brand); font-size: var(--ds-font-size-sm); font-weight: 650; overflow-wrap: anywhere; }
+ds-panel.form-card { display: block; border: 0; border-radius: var(--ds-radius-lg); background: var(--ds-color-surface); }
+.split-form-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); align-items: start; gap: var(--ds-space-6); }
+.project-form-members { display: block; max-width: calc(100% - 280px - var(--ds-space-6)); margin-top: var(--ds-space-6); }
+.form-guidance { display: grid; gap: var(--ds-space-3); padding: var(--ds-space-6); background: var(--ds-color-brand-soft); color: var(--ds-color-text); }
+.form-guidance h3 { margin: 0; font-size: 1rem; letter-spacing: -0.02em; }
+.form-guidance p { margin: 0; color: var(--ds-color-text); font-size: var(--ds-font-size-md); line-height: 1.55; }
+.account-form { padding: 0 var(--ds-space-8); }
+.form-section { display: grid; grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.5fr); gap: var(--ds-space-8); padding: var(--ds-space-8) 0; border-bottom: 1px solid var(--ds-color-border); }
+.form-section-intro h3 { margin: 0 0 var(--ds-space-2); font-size: 1rem; letter-spacing: -0.02em; }
+.form-section-intro p { margin: 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-md); line-height: 1.5; }
+.form-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-6) var(--ds-space-4); }
+.form-field { display: grid; align-content: start; gap: var(--ds-space-2); min-width: 0; }
+.form-field label { display: flex; justify-content: space-between; gap: var(--ds-space-2); font-size: var(--ds-font-size-md); font-weight: 650; }
+.form-field small, .role-option small, .account-enabled small { color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); line-height: 1.45; }
+.role-picker { display: grid; gap: var(--ds-space-2); min-width: 0; }
+.role-picker-label { font-size: var(--ds-font-size-md); font-weight: 650; }
+.account-roles { min-width: 0; margin: 0; padding: var(--ds-space-2) var(--ds-space-4); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); background: var(--ds-color-surface); }
+.account-roles legend { padding: 0; }
+.role-options { display: grid; grid-template-columns: minmax(0, 1fr); }
+.role-option { display: flex; align-items: center; gap: var(--ds-space-3); min-height: 56px; padding: var(--ds-space-3) 0; border: 0; background: transparent; color: var(--ds-color-text); font-size: var(--ds-font-size-md); cursor: pointer; }
+.role-option:has(input:checked) { background: transparent; }
+.role-option input { display: grid; width: 20px; height: 20px; margin: 0; appearance: none; place-items: center; border: 1.5px solid #829493; border-radius: 4px; background: var(--ds-color-surface); flex: none; cursor: pointer; }
+.role-option input:checked { border-color: var(--ds-color-brand); background: var(--ds-color-brand); }
+.role-option input:checked::after { content: '✓'; color: white; font-size: 13px; line-height: 1; }
+.role-option input:focus-visible { outline: var(--ds-focus-ring); outline-offset: 2px; }
+.account-enabled input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--ds-color-brand); flex: none; }
+.role-option span { font-weight: 500; }
+.account-enabled span { display: grid; gap: var(--ds-space-1); }
+.role-option strong, .account-enabled strong { font-size: var(--ds-font-size-sm); }
+.role-empty { margin: 0; padding: var(--ds-space-4) 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-md); }
+.account-enabled { display: flex; align-items: flex-start; gap: var(--ds-space-3); margin-top: var(--ds-space-4); padding: var(--ds-space-4); background: var(--ds-color-subtle-surface); cursor: pointer; }
+.form-section-last { border: 0; }
+.form-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-3); padding: var(--ds-space-6) 0; }
+.project-form { display: grid; gap: var(--ds-space-8); padding: var(--ds-space-8); }
+.project-form .form-field { max-width: 580px; }
+.project-form .project-name-field { max-width: none; }
+.required-note { color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); font-weight: 500; }
+.github-connection { grid-template-columns: minmax(150px, 0.72fr) minmax(0, 1.5fr); }
+.github-content { display: grid; align-content: start; gap: var(--ds-space-4); min-width: 0; }
+.github-connection-summary { display: grid; gap: var(--ds-space-2); min-width: 0; padding: var(--ds-space-4); background: var(--ds-color-subtle-surface); }
+.github-repository-name, .github-sync-status { margin: 0; overflow-wrap: anywhere; }
+.github-repository-name { font-weight: 650; }
+.github-sync-status { color: var(--ds-color-muted); line-height: 1.5; }
+.github-sync-status strong { color: var(--ds-color-text); }
+.github-actions, .github-form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--ds-space-3); }
+.github-form { display: grid; gap: var(--ds-space-4); }
+.github-form .form-field { max-width: 580px; }
+.github-form-actions { margin-top: var(--ds-space-2); }
+.project-form .form-actions { margin: 0 calc(-1 * var(--ds-space-8)); padding: var(--ds-space-6) var(--ds-space-8) 0; border-top: 1px solid var(--ds-color-border); }
+.form-success { margin: 0; padding: var(--ds-space-3) var(--ds-space-4); background: var(--ds-color-brand-soft); color: var(--ds-color-brand); line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .focused-form { margin-top: var(--ds-space-6); }
+  .focused-form-heading { align-items: flex-start; flex-direction: column; }
+  .split-form-layout { grid-template-columns: 1fr; }
+  .project-form-members { max-width: none; }
+  .form-guidance { padding: var(--ds-space-6); }
+  .form-section { grid-template-columns: 1fr; gap: var(--ds-space-4); }
+  .github-actions { align-items: stretch; }
+  .account-form, .project-form { padding-inline: var(--ds-space-4); }
+  .project-form .form-actions { margin-inline: calc(-1 * var(--ds-space-4)); padding-inline: var(--ds-space-4); }
+}
+@media (max-width: 520px) {
+  .form-fields, .role-options { grid-template-columns: 1fr; }
+  .account-form, .project-form { padding-inline: var(--ds-space-4); }
+  .project-form .form-actions { margin-inline: calc(-1 * var(--ds-space-4)); padding-inline: var(--ds-space-4); }
+  .form-actions { justify-content: stretch; }
+  .form-actions button { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-option { transition: none; }
+}

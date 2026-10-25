@@ -1,0 +1,6 @@
+/* Thread cards and panel headings shared by the requirement page and the spec overview (SP-RV-0051, SP-RV-0055). */
+.thread-card { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; min-height: 44px; border: 1px solid #5f7177; border-radius: var(--ds-radius-sm); padding: var(--ds-space-2) var(--ds-space-3); background: var(--ds-color-surface); color: var(--ds-color-text); text-align: left; font: inherit; cursor: pointer; }
+.thread-card-copy { display: grid; flex: 1; min-width: 0; gap: 2px; font-size: var(--ds-font-size-sm); }
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--ds-space-3); }
+.panel-head h2 { font-size: var(--ds-font-size-md); }
+.version-compare { justify-self: start; min-height: 32px; border: 0; padding: 0; background: transparent; color: var(--ds-color-brand); font: inherit; font-size: var(--ds-font-size-sm); cursor: pointer; }

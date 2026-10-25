@@ -1,0 +1,455 @@
+<div class="po-frame">
+<aside class="po-nav" id="workspace-nav" aria-label="Browse project" [class.open]="navOpen()" [class.collapsed]="navCollapsed()">
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- delegated from the buttons inside -->
+  <div class="po-nav-scroll" (click)="navChoose($event)">
+    @if (project()) {
+      @if (navCollapsed()) {
+        <nav class="po-nav-rail" aria-label="Browse">
+          @for (tab of navModeOptions(); track tab.id) {
+            <button type="button" class="po-rail-item" [attr.aria-current]="tab.id === 'nav-' + navMode() ? 'page' : null" [attr.aria-label]="tab.label + ', ' + tab.count" [title]="tab.label + ' · ' + tab.count" (click)="setNavMode(tab.id)"><ds-icon [name]="tab.icon!" /><span class="po-rail-count" aria-hidden="true">{{ tab.count }}</span></button>
+          }
+        </nav>
+      } @else {
+      <ds-tabs class="po-nav-switch" label="Browse" [stretch]="true" [tabs]="navModeOptions()" [selected]="'nav-' + navMode()" (selectedChange)="setNavMode($event)" />
+      <div role="tabpanel" [id]="'panel-nav-' + navMode()" [attr.aria-labelledby]="'tab-nav-' + navMode()">
+      @if (navMode() === 'specs' && !snapshot()) { <p class="nav-empty">No saved baseline yet.</p> }
+      @else if (navMode() === 'specs') {
+        <button type="button" class="nav-item nav-all" [attr.aria-current]="selectedFile() ? null : 'page'" (click)="closeFiles()"><span>All specs</span><span class="nav-count">{{ summary().requirements }}</span></button>
+        @for (domain of domains(); track domain.code) {
+          <div class="nav-group">
+            <button type="button" class="nav-group-toggle" [attr.aria-expanded]="navDomainOpen(domain.code)" (click)="toggleNavDomain(domain.code)">
+              <span class="chevron" aria-hidden="true">{{ navDomainOpen(domain.code) ? '⌄' : '›' }}</span><span class="nav-name">{{ domain.name }}</span>@if (domain.code) { <code>{{ domain.code }}</code> }<span class="nav-count">{{ domain.requirements }}</span>
+            </button>
+            @if (navDomainOpen(domain.code)) {
+              <ul>@for (item of domain.items; track item.file.path) { <li><button type="button" class="nav-item" [attr.aria-current]="specCapability() === item.capability && !item.file.archived && selectedFile()?.path === item.file.path ? 'page' : null" (click)="openFiles([item.file])"><span class="nav-name">{{ item.name }}</span><span class="nav-count">{{ item.requirements }}</span></button></li> }</ul>
+            }
+          </div>
+        }
+      } @else {
+        <ng-container [ngTemplateOutlet]="requesterFilterView" [ngTemplateOutletContext]="{ $implicit: 'nav-requester-filter' }" />
+        <h3 class="nav-heading"><span>Open</span><span class="nav-count">{{ filteredChanges().length }}</span></h3>
+        @for (change of filteredChanges(); track change.key) {
+          <button type="button" class="nav-item nav-change" [attr.aria-current]="selectedChange() === change.key ? 'page' : null" (click)="openChange(change)">
+            <span class="nav-name">{{ change.name }}</span>
+            <span class="nav-change-state">@if (reviewByPath().get(change.key); as review) { <span class="review-status" [attr.data-status]="review.status">{{ statusLabels[review.status] }}</span><small>{{ review.recorded }} of {{ review.total }} decided</small> }@if (change.pr) { <small>PR #{{ change.pr.number }}</small> }</span>
+            @if (reviewByPath().get(change.key); as review) { <small>{{ review.capabilities.join(', ') }}</small> }
+            @if (requesterOf(change.name)?.requester; as requester) { <small class="nav-requester"><ds-avatars size="sm" [decorative]="true" [names]="[requester.displayName]" />Requested by {{ requester.displayName }}</small> }
+          </button>
+        } @empty { <p class="nav-empty">{{ requesterFilter() ? 'No open change matches this requester.' : 'No open changes.' }}</p> }
+        <h3 class="nav-heading"><span>Archived</span><span class="nav-count">{{ filteredArchives().length }}</span></h3>
+        @for (group of archiveGroups(); track group.date) {
+          <div class="nav-group">
+            <button type="button" class="nav-group-toggle" [attr.aria-expanded]="navDateOpen(group.date)" (click)="toggleNavDate(group.date)"><span class="chevron" aria-hidden="true">{{ navDateOpen(group.date) ? '⌄' : '›' }}</span><time class="nav-name">{{ group.date }}</time><span class="nav-count">{{ group.changes.length }}</span></button>
+            @if (navDateOpen(group.date)) {
+              <ul>@for (change of group.changes; track change.path) { <li><button type="button" class="nav-item" [attr.aria-current]="selectedChange() === change.path ? 'page' : null" (click)="openChange(change)"><span class="nav-name">{{ change.name.replace(group.date + '-', '') }}</span></button></li> }</ul>
+            }
+          </div>
+        } @empty { <p class="nav-empty">{{ requesterFilter() ? 'No archived change matches this requester.' : 'No archived changes.' }}</p> }
+      }
+      </div>
+      }
+    }
+  </div>
+  <ng-content select="[navFooter]" />
+</aside>
+@if (away()) { <div class="po-work po-away"><ng-content select="[workspaceSection]" /></div> } @else {
+<div class="po-work" [class.po-columns]="listKind() !== null || loadingSpecLink()">
+@if (!headerNavigation() && !selectedSpec() && !loadingSpecLink()) { <button dsButton variant="secondary" (click)="back.emit()">← All projects</button> }
+@if (state() === 'loading') {
+  <ds-loading label="Loading project…" />
+  @if (loadingSpecLink()) { <ng-container [ngTemplateOutlet]="specLinkSkeleton" /> } @else {
+  <header class="overview-heading"><div>
+    @if (section() === 'overview') { <p class="ds-eyebrow">Project overview</p><h1 id="workspace-title" class="project-name"><span class="ds-visually-hidden">Project overview</span><ds-skeleton [lines]="1" width="16ch" /></h1> }
+    @else { <p class="ds-eyebrow"><ds-skeleton [lines]="1" width="12ch" /></p><h1 id="workspace-title">{{ section() === 'changes' ? 'Changes' : 'Archive' }}</h1> }
+  </div></header>
+  @if (section() === 'overview') { <ng-container [ngTemplateOutlet]="overviewSkeleton" /> } @else { <ds-panel [loading]="true" [skeletonLines]="6" /> }
+  }
+} @else if (state() === 'unavailable') {
+  <h1 id="workspace-title">Project unavailable</h1><ds-alert>This project is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="load()">Retry</button></ds-alert>
+} @else if (project(); as project) {
+  @if (!selectedSpec() && !loadingSpecLink()) {
+  <header class="overview-heading">
+    <div><p class="ds-eyebrow">{{ section() === 'overview' ? 'Project overview' : project.name }}</p><h1 id="workspace-title" [class.project-name]="section() === 'overview'">{{ section() === 'overview' ? project.name : section() === 'changes' ? 'Changes' : 'Archive' }}</h1><p class="subtitle">{{ section() === 'changes' ? 'Review the open changes for this project.' : section() === 'archive' ? 'Browse archived changes from the saved snapshot.' : '' }}</p></div>
+    <div class="actions">
+      @if (project.canManage) { <button dsButton variant="secondary" (click)="settings.emit(project)">Project settings</button> }
+      @if (connectionState() === 'ready' && connection()?.connected) { <button dsButton [disabled]="refreshing() || snapshotState() === 'loading'" (click)="refresh()">{{ refreshing() ? 'Refreshing…' : 'Refresh' }}</button> }
+    </div>
+  </header>
+  }
+  @if (!selectedSpec() && section() !== 'overview') { <section class="source" aria-label="Repository source">
+    @switch (connectionState()) {
+      @case ('loading') { <ds-loading label="Loading repository connection…" /><ds-skeleton [lines]="1" width="40ch" /> }
+      @case ('error') { <ds-alert>Connection status could not be loaded.<button dsButton dsAlertAction variant="secondary" (click)="loadConnection()">Retry connection</button></ds-alert> }
+      @case ('ready') {
+        @if (connection()?.connected) { <p>Repository: <strong>{{ connection()?.owner }}/{{ connection()?.repository }}</strong> · {{ connection()?.syncStatus }}</p> }
+        @else { <p>No repository connected.</p> }
+      }
+    }
+    @if (snapshot(); as saved) {
+      <p class="provenance">Saved snapshot · repository {{ saved.repositoryId }} · {{ saved.defaultBranch }} · <code>{{ saved.sourceCommitSha }}</code> · <time>{{ saved.syncedAt | date:'medium' }}</time></p>
+    }
+  </section> }
+  @if (section() === 'overview') {
+    @if (refreshError() || prError()) {
+      <ds-alert>Couldn’t refresh changes. Showing saved data.<button dsButton dsAlertAction variant="secondary" [disabled]="refreshing()" (click)="refreshError() ? refresh() : retryPullRequests()">Retry</button></ds-alert>
+    }
+  } @else {
+    @if (refreshError()) { <ds-alert>{{ refreshError() }}</ds-alert> }
+    @if (prError()) { <ds-alert>{{ prError() }}<button dsButton dsAlertAction variant="secondary" [disabled]="refreshing()" (click)="retryPullRequests()">Retry PR changes</button></ds-alert> }
+  }
+  @if (snapshotState() === 'loading') { <ds-loading label="Loading saved snapshot…" />@if (loadingSpecLink()) { <ng-container [ngTemplateOutlet]="specLinkSkeleton" /> } @else if (section() === 'overview') { <ng-container [ngTemplateOutlet]="overviewSkeleton" /> } @else { <ds-panel [loading]="true" [skeletonLines]="6" /> } }
+  @if (snapshotState() === 'error') { <ds-alert>Saved snapshot could not be loaded.<button dsButton dsAlertAction variant="secondary" (click)="loadSnapshot()">Retry snapshot</button></ds-alert> }
+  @if (snapshotState() !== 'loading' && (viewSnapshot() ?? (pullRequests()?.available ? { sourceCommitSha: '', syncedAt: pullRequests()?.lastSuccessfulAt } : null)); as saved) {
+    @if (selectedFile(); as file) {
+      @if (listKind(); as kind) {
+        <section class="po-list" [attr.aria-label]="kind === 'spec' ? 'Requirements of ' + specEntry().name : 'Requirements in ' + (comparisonChange()?.name ?? '')">
+          @if (kind === 'spec') {
+            <header class="po-list-head">
+              <h2>{{ specEntry().name }}</h2>
+              <p class="po-list-progress"><code>{{ specCapability() }}</code>@if (baselineReview(); as review) { · {{ review.approved }} of {{ review.total }} approved }</p>
+              @if (baselineReview()) { <ds-segmented class="po-filters" label="Show requirements" [options]="requirementFilterOptions()" [(value)]="requirementFilter" /> }
+            </header>
+            <button type="button" class="po-row po-overview" [attr.aria-current]="selectedRequirement() ? null : 'true'" (click)="closeRequirement()"><strong>Overview</strong><small>Purpose, review progress and history</small></button>
+            @for (requirement of renderedSpec().requirements; track $index) { @if (requirementShown(requirement.heading)) {
+              @let review = baselineRequirement(requirement.heading);
+              <button type="button" class="po-row requirement-link" [title]="requirement.title" [attr.aria-current]="selectedRequirement() === requirement.heading ? 'true' : null" (click)="openRequirement(requirement.heading)">
+                @if (requirement.id) { <span class="po-row-top"><code>{{ requirement.id }}</code></span> }
+                <span class="po-row-title">{{ requirement.title }}</span>
+                @if (review) {
+                  <span class="requirement-outcome po-row-meta" [attr.data-outcome]="review.decision"><ds-badge [variant]="outcomeTones[review.decision]">{{ outcomeLabels[review.decision] }}</ds-badge>
+                    @if (review.decidedBy) { <small class="decider">by {{ review.decidedBy.displayName }} · <time [attr.datetime]="review.decidedAt?.toISOString()">{{ review.decidedAt | date:'mediumDate' }}</time></small> @if (review.sourcePullRequest; as pr) { <small>PR #{{ pr }}</small> } }
+                    @else if (decidedOnEarlierText().has(review.requirement)) { <small class="earlier-text">Decided on earlier text</small> }
+                    <small class="requirement-version">v{{ review.contentVersion }}</small>@if (openThreadCounts().get(review.requirement); as open) { <small class="open-count">{{ open }} open</small> }</span>
+                }
+              </button>
+            } } @empty { <p class="po-empty">No requirements are present in this saved spec.</p> }
+          } @else if (comparisonChange(); as change) {
+            <header class="po-list-head">
+              <h2>{{ change.name }}</h2>
+              <p>@if (change.pr) { PR #{{ change.pr.number }} · }{{ changeGroups().length }} {{ changeGroups().length === 1 ? 'spec' : 'specs' }}@if (selectedReview(); as review) { · {{ review.recorded }} of {{ review.total }} decided }</p>
+              <div class="po-requester">
+                @if (project.canManage) {
+                  <label for="change-requester">Requested by</label>
+                  <app-member-picker fieldId="change-requester" emptyLabel="Nobody" [person]="requesterPerson(change.name)" (personChange)="saveRequester(change.name, $event)" />
+                } @else { <span>@if (requesterOf(change.name)?.requester; as requester) { <ds-avatars size="sm" [decorative]="true" [names]="[requester.displayName]" /> }Requested by {{ requesterOf(change.name)?.requester?.displayName ?? 'nobody' }}</span> }
+                @if (requesterSaveError()) { <p role="alert">{{ requesterSaveError() }}</p> }
+              </div>
+            </header>
+            <button type="button" class="po-row po-overview" [attr.aria-current]="selectedRequirement() ? null : 'true'" (click)="closeRequirement()"><strong>Overview</strong><small>Why this change and the specs it touches</small></button>
+            @for (group of changeGroups(); track group.file.path) {
+              <h3 class="po-group"><code>{{ group.name }}</code><span>{{ group.rows.length }} {{ group.rows.length === 1 ? 'requirement' : 'requirements' }}</span></h3>
+              @for (row of group.rows; track row.heading) {
+                <button type="button" class="po-row po-change-row op-{{ row.operation.toLowerCase() }}" [title]="row.title" [attr.aria-current]="file.path === group.file.path && selectedRequirement() === row.heading ? 'true' : null" (click)="openChangeRequirement({ path: group.file.path, heading: row.heading })">
+                  <span class="po-row-id">@if (row.id) { <code>{{ row.id }}</code> } <small>{{ operationLabels[row.operation] }}</small></span>
+                  <span class="po-row-title">{{ row.title }}</span>
+                  @if (row.review; as review) { <span class="po-row-top"><ds-badge [variant]="outcomeTones[review.decision]">{{ outcomeLabels[review.decision] }}</ds-badge></span> }
+                  @if (row.open) { <small class="po-row-meta"><span class="open-count">{{ row.open }} open</span></small> }
+                </button>
+              } @empty { <p class="po-empty">No delta requirements in this spec.</p> }
+            }
+          }
+        </section>
+        <div class="po-detail" #detail>
+          @if (requirementPage(); as page) { <ng-container [ngTemplateOutlet]="requirementPageView" [ngTemplateOutletContext]="{ $implicit: page, file, saved, project }" /> }
+          @else if (selectedRequirement()) {
+            @if (baselineReviewsState() === 'error') { <ds-alert>Review information is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="loadBaselineReviews()">Retry reviews</button></ds-alert> }
+            @else { <ds-loading label="Loading the requirement…" /><ds-skeleton class="po-skeleton" [lines]="8" /> }
+          } @else if (kind === 'change' && comparisonChange(); as change) {
+            <app-change-comparison display="overview" [showBack]="false" [canDecide]="project.member" [name]="change.name" [files]="change.files" [baseline]="snapshot()?.files ?? []" [selectedPath]="file.path" [sourceCommitSha]="saved.sourceCommitSha" [syncedAt]="saved.syncedAt" [pullRequest]="change.pr?.number" [archived]="change.archived" [earlierArchives]="earlierArchives()" [sameDayArchives]="sameDayArchives()" [laterArchives]="laterArchives()" [priorSpecs]="priorSpecs()"
+              [review]="selectedReview()" [reviewsState]="reviewsState()" [saving]="decisionSaving()" [error]="decisionError()" (specSelected)="selectSpecFile($event)" (requirementOpened)="openChangeRequirement($event)" (retryReviews)="loadReviews()"
+              [threads]="threads()" [viewerSubject]="viewerSubject()" [threadSaving]="threadSaving()" [threadError]="threadError()" [history]="history()" [historyState]="historyState()" (loadHistory)="loadHistory()" [viewerName]="viewerName()" />
+          } @else {
+            <section class="spec-overview" aria-labelledby="workspace-title">
+              <header class="spec-overview-head">
+                <div class="spec-breadcrumb"><span>{{ specEntry().domain }}</span><span aria-hidden="true">›</span><code>{{ file.path }}</code></div>
+                <div class="spec-title-row"><h1 id="workspace-title">{{ specEntry().name }}</h1>
+                  <div class="spec-toolbar" role="group" aria-label="Specification controls"><ds-segmented label="Specification format" [options]="formatOptions" [(value)]="sourceMode" /></div></div>
+                <p class="spec-status">
+                  @if (baselineReview(); as review) { <span><strong>{{ review.approved }} of {{ review.total }} approved</strong></span><span>{{ review.pending }} need a decision</span>@if (review.changesRequested) { <span>{{ review.changesRequested }} changes requested</span> } }
+                  <span>{{ relatedChanges().length ? relatedChanges().length + (relatedChanges().length === 1 ? ' open change' : ' open changes') : 'no open changes' }}</span>
+                  <span>{{ renderedSpec().requirements.length }} requirements · {{ selectedSpecCounts().scenarios }} scenarios</span>
+                </p>
+                <ds-tabs label="Spec sections" [tabs]="specTabs()" [selected]="specTab()" (selectedChange)="specTab.set($event)" />
+              </header>
+              <div role="tabpanel" id="panel-spec-purpose" aria-labelledby="tab-spec-purpose" class="spec-panel" [hidden]="specTab() !== 'spec-purpose'">
+                @if (sourceMode()) { <pre tabindex="0" aria-label="Saved specification source">{{ file.content }}</pre> }
+                @else {
+                  <div class="spec-purpose">
+                    <div class="spec-introduction">@for (block of renderedSpec().introduction; track $index) { <div class="markdown-block" [innerHTML]="block.html"></div> }</div>
+                  </div>
+                }
+              </div>
+              <div role="tabpanel" id="panel-spec-discussions" aria-labelledby="tab-spec-discussions" class="spec-panel spec-threads" [hidden]="specTab() !== 'spec-discussions'">
+                <header class="panel-head"><h2>Discussions</h2></header>
+                @if (baselineThreadsError()) { <ds-alert>{{ baselineThreadsError() }}<button dsButton dsAlertAction variant="secondary" (click)="loadBaselineThreads()">Retry</button></ds-alert> }
+                @for (thread of showResolvedSpecThreads() ? [...specOpenThreads(), ...specResolvedThreads()] : specOpenThreads(); track thread.ref) {
+                  <button type="button" class="thread-card" (click)="openRequirement(thread.requirement, { thread: thread.ref })">
+                    <span class="thread-card-copy"><strong>{{ requirementLabel(thread.requirement) }} · {{ thread.kind === 'DISCUSSION' ? 'Discussion' : 'Change request' }} · {{ thread.requestedBy.displayName }}</strong>
+                      <small>{{ replies(thread) }} {{ replies(thread) === 1 ? 'reply' : 'replies' }}</small></span>
+                    <ds-badge [variant]="thread.status === 'OPEN' ? 'modified' : 'neutral'">{{ threadStatusLabels[thread.status] }}</ds-badge>
+                  </button>
+                } @empty { @if (!baselineThreadsError() && !specResolvedThreads().length) { <p class="context-empty">No discussions.</p> } }
+                @if (specResolvedThreads().length) {
+                  <button type="button" class="version-compare" [attr.aria-label]="showResolvedSpecThreads() ? 'Hide resolved discussions' : 'Show resolved discussions'" [attr.aria-expanded]="showResolvedSpecThreads()" (click)="showResolvedSpecThreads.set(!showResolvedSpecThreads())"><span aria-hidden="true">{{ showResolvedSpecThreads() ? '⌄' : '›' }}</span> {{ specResolvedThreads().length }} resolved</button>
+                }
+              </div>
+              <div role="tabpanel" id="panel-spec-versions" aria-labelledby="tab-spec-versions" class="spec-panel" [hidden]="specTab() !== 'spec-versions'">
+                <ds-versions-panel [baselineHash]="saved.sourceCommitSha.slice(0, 7)" [importedAt]="(saved.syncedAt | date:'medium') ?? ''" [versions]="versionEntries()" [showFooter]="false" (versionSelected)="openVersion($event)" />
+              </div>
+              <div role="tabpanel" id="panel-spec-changes" aria-labelledby="tab-spec-changes" class="spec-panel" [hidden]="specTab() !== 'spec-changes'">
+                <header class="panel-head"><h2>Open changes</h2></header>
+                @for (change of relatedChanges(); track change.key) { <button class="context-row" (click)="openRelatedChange(change)"><span>{{ change.name }}@if (change.pr) { <small> · PR #{{ change.pr.number }}</small> }</span>@if (reviewByPath().get(change.pr ? change.key : change.path); as review) { <small>{{ statusLabels[review.status] }}</small> }</button> } @empty { <p class="context-empty">No open changes for this spec.</p> }
+              </div>
+            </section>
+          }
+        </div>
+      } @else if (requirementPage(); as page) {
+        <ng-container [ngTemplateOutlet]="requirementPageView" [ngTemplateOutletContext]="{ $implicit: page, file, saved, project }" />
+      } @else if (comparisonChange(); as change) {
+        <app-change-comparison [display]="change.archived ? 'full' : 'list'" (requirementOpened)="openChangeRequirement($event)" [initialHeading]="comparisonHeading()" [showBack]="!headerNavigation()" [canDecide]="project.member" [name]="change.name" [files]="change.files" [baseline]="snapshot()?.files ?? []" [selectedPath]="file.path" [sourceCommitSha]="saved.sourceCommitSha" [syncedAt]="saved.syncedAt" [pullRequest]="change.pr?.number" [archived]="change.archived" [earlierArchives]="earlierArchives()" [sameDayArchives]="sameDayArchives()" [laterArchives]="laterArchives()" [priorSpecs]="priorSpecs()"
+          [review]="selectedReview()" [reviewsState]="reviewsState()" [saving]="decisionSaving()" [error]="decisionError()"
+          (back)="closeFiles()" (specSelected)="selectSpecFile($event)" (decision)="recordDecision($event.requirement, $event.decision, $event.reason, $event.quote, $event.suggestion, $event.mentions, $event.requester)" (retryReviews)="loadReviews()"
+          [threads]="threads()" [viewerSubject]="viewerSubject()" [threadSaving]="threadSaving()" [threadError]="threadError()"
+          (reply)="replyToThread($event.thread, $event.body, $event.mentions)" (threadStatus)="setThreadStatus($event.thread, $event.status)" (startDiscussion)="startDiscussion($event.requirement, $event.body, $event.mentions)"
+          [history]="history()" [historyState]="historyState()" (loadHistory)="loadHistory()" [viewerName]="viewerName()" />
+      } @else if (selectedSpec()) {
+        <header class="spec-detail-heading">
+          <div class="spec-breadcrumb"><span>{{ project.name }}</span><span aria-hidden="true">›</span><span>Specs / {{ specCapability() }}</span></div>
+          <div class="spec-title-row"><div>@if (!headerNavigation()) { <button class="spec-back" (click)="closeFiles()">← Baseline specs</button> }<div class="spec-title"><h1 id="workspace-title">{{ specCapability() }}</h1><span class="version-badge">{{ file.archived ? 'Archived change' : file.path.startsWith('specs/') ? 'Current baseline' : 'Open change spec' }}</span></div><p class="spec-provenance"><code>{{ file.path }}</code> · {{ renderedSpec().requirements.length }} requirements · {{ selectedSpecCounts().scenarios }} scenarios</p><p class="spec-commit">Saved from <code>{{ saved.sourceCommitSha }}</code> · <time>{{ saved.syncedAt | date:'medium' }}</time></p></div>
+            <div class="spec-toolbar" role="group" aria-label="Specification controls"><ds-segmented label="Specification format" [options]="formatOptions" [(value)]="sourceMode" /><button dsButton variant="secondary" (click)="showArchive()">History</button></div>
+          </div>
+        </header>
+        @if (selectedFiles().length > 1) { <nav class="spec-file-nav" aria-label="Saved files">@for (item of selectedFiles(); track item.path) { <button dsButton variant="secondary" [attr.aria-pressed]="item.path === file.path" (click)="selectSpecFile(item)">{{ item.path }}</button> }</nav> }
+        <div class="spec-detail-grid">
+          <ds-panel><main class="spec-document" aria-label="Specification content">
+            @if (sourceMode()) { <pre tabindex="0" aria-label="Saved specification source">{{ file.content }}</pre> }
+            @else {
+              <div class="spec-introduction">@for (block of renderedSpec().introduction; track $index) { <div class="markdown-block" [innerHTML]="block.html"></div> }</div>
+              @if (baselineReview() && decisionError()) { <ds-alert>{{ decisionError() }}</ds-alert> }
+              @if (baselineReview(); as review) {
+                <section class="spec-review" aria-label="Spec review">
+                  <p><ds-badge [variant]="rollupTones[rollup(review)]">{{ rollupLabels[rollup(review)] }}</ds-badge><strong>{{ review.approved }} of {{ review.total }} approved</strong></p>
+                  <ds-decision-bar [counts]="review" />
+                  <ds-segmented label="Show requirements" [options]="requirementFilterOptions()" [(value)]="requirementFilter" />
+                </section>
+              }
+              <section class="spec-requirements" aria-labelledby="requirements-heading"><header><h2 id="requirements-heading">Requirements</h2><span>{{ renderedSpec().requirements.length }}</span></header>
+                @for (requirement of renderedSpec().requirements; track $index; let index = $index) { @if (requirementShown(requirement.heading)) {
+                  @if (baselineRequirement(requirement.heading); as review) {
+                    <article class="spec-requirement"><header><button class="requirement-toggle requirement-link" [title]="requirement.title" (click)="openRequirement(requirement.heading)"><span aria-hidden="true">›</span><span>@if (requirement.id) { <code>{{ requirement.id }}</code> } {{ requirement.title }}</span></button>
+                      <span class="requirement-outcome" [attr.data-outcome]="review.decision"><span class="ds-visually-hidden">{{ outcomeLabels[review.decision] }}</span>
+                        <i class="decision-icon" aria-hidden="true" [attr.data-outcome]="review.decision" [title]="outcomeLabels[review.decision]"></i>
+                        @if (review.decidedBy) { <small class="decider"><span class="ds-visually-hidden">by </span>{{ review.decidedBy.displayName }}</small><small><span class="ds-visually-hidden"> · </span><time [attr.datetime]="review.decidedAt?.toISOString()">{{ review.decidedAt | date:'mediumDate' }}</time></small> @if (review.sourcePullRequest; as pr) { <small>PR #{{ pr }}</small> } }
+                        @else if (decidedOnEarlierText().has(review.requirement)) { <small class="earlier-text">Decided on earlier text</small> }
+                        <small class="requirement-version">v{{ review.contentVersion }}</small>
+                        @if (openThreadCounts().get(review.requirement); as open) { <ds-badge variant="count">{{ open }} open</ds-badge> }</span></header>
+                    </article>
+                  } @else {
+                    <article class="spec-requirement"><header><button class="requirement-toggle" [attr.aria-expanded]="!requirementCollapsed(index, requirement.id, requirement.title)" (click)="toggleRequirement(index + ':' + (requirement.id || requirement.title))"><span aria-hidden="true">{{ requirementCollapsed(index, requirement.id, requirement.title) ? '›' : '⌄' }}</span><span>@if (requirement.id) { <code>{{ requirement.id }}</code> } {{ requirement.title }}</span></button></header>
+                      @if (!requirementCollapsed(index, requirement.id, requirement.title)) {
+                        <div class="requirement-body">@for (block of requirement.blocks; track $index) { <div class="markdown-block" [innerHTML]="block.html"></div> }
+                          @for (scenario of requirement.scenarios; track $index) { <section class="spec-scenario"><h3>Scenario: {{ scenario.title }}</h3>@for (block of scenario.blocks; track $index) { <div class="markdown-block scenario-block" [innerHTML]="block.html"></div> }</section> }
+                        </div>
+                      }
+                    </article>
+                  }
+                } } @empty { <p>No requirements are present in this saved spec.</p> }
+              </section>
+              <footer class="spec-document-footer">End of spec · {{ renderedSpec().requirements.length }} requirements · {{ selectedSpecCounts().scenarios }} scenarios</footer>
+            }
+          </main></ds-panel>
+          <aside class="spec-context" aria-label="Specification context">
+            <ds-panel><section class="context-panel"><header><div><h2>New changes</h2><p>Open proposals that affect this spec.</p></div><span>{{ relatedChanges().length }}</span></header>
+              @for (change of relatedChanges(); track change.key) { <button class="context-row" (click)="openRelatedChange(change)"><span>{{ change.name }}</span>@if (reviewByPath().get(change.pr ? change.key : change.path); as review) { <small>{{ statusLabels[review.status] }}</small> }<span aria-hidden="true">↗</span></button> } @empty { <p class="context-empty">No open changes for this spec.</p> }
+            </section></ds-panel>
+            <ds-versions-panel [baselineHash]="saved.sourceCommitSha.slice(0, 7)" [importedAt]="(saved.syncedAt | date:'medium') ?? ''" [currentLabel]="file.archived ? 'Selected archived version' : file.path.startsWith('specs/') ? 'Current baseline' : 'Open change spec'" [versions]="versionEntries()" auditHref="#spec-audit" (versionSelected)="openVersion($event)" (historySelected)="showArchive()" />
+            <ds-panel><section class="context-panel"><h2>Specification</h2><dl><div><dt>Requirements</dt><dd>{{ renderedSpec().requirements.length }}</dd></div><div><dt>Scenarios</dt><dd>{{ selectedSpecCounts().scenarios }}</dd></div><div><dt>Project</dt><dd>{{ project.name }}</dd></div><div><dt>Version</dt><dd>{{ file.archived ? 'Archived' : file.path.startsWith('specs/') ? 'Current baseline' : 'Open change' }}</dd></div></dl></section></ds-panel>
+            @if (baselineReview(); as review) {
+              <ds-panel><section class="context-panel"><h2 id="spec-audit">Review status</h2><dl>
+                <div><dt>Approved</dt><dd>{{ review.approved }}</dd></div><div><dt>Changes requested</dt><dd>{{ review.changesRequested }}</dd></div>
+                <div><dt>Rejected</dt><dd>{{ review.rejected }}</dd></div><div><dt>Needs a decision</dt><dd>{{ review.pending }}</dd></div>
+                <div><dt>Decided on earlier text</dt><dd>{{ decidedOnEarlierText().size }}</dd></div>
+              </dl><p>Each requirement shows its decision and activity.</p></section></ds-panel>
+            } @else { <ds-panel><section class="context-panel"><h2 id="spec-audit">Audit trail</h2><p>Decision and discussion events are not included in this saved snapshot.</p></section></ds-panel> }
+          </aside>
+        </div>
+      } @else {
+      <ds-panel><div class="file-view">
+        @if (!headerNavigation()) { <button dsButton variant="secondary" (click)="closeFiles()">← Back to overview</button> }
+        @if (selectedChange()) {
+          @if (decisionError()) { <ds-alert>{{ decisionError() }}</ds-alert> }
+          @if (selectedReview(); as review) {
+            <section class="requirement-decisions" aria-label="Requirement decisions"><h2>{{ review.name }}</h2>
+              <p role="status">{{ statusLabels[review.status] }} · {{ review.recorded }} / {{ review.total }} decisions</p>
+              @for (requirement of review.requirements; track requirement.path + requirement.requirement) {
+                <article class="requirement-decision-row"><strong>{{ requirement.requirement }}</strong><small>{{ requirement.path }}</small>
+                  <span><ds-badge [variant]="outcomeTones[requirement.decision]">{{ outcomeLabels[requirement.decision] }}</ds-badge>
+                    @if (requirement.decidedBy; as actor) { <small>{{ outcomeLabels[requirement.decision] }} by {{ actor.displayName }} · <time [attr.datetime]="requirement.decidedAt?.toISOString()">{{ requirement.decidedAt | date:'medium' }}</time></small> }</span>
+                  <button class="text-link" (click)="openChangeRequirement({ path: requirement.path, heading: requirement.requirement })">Open requirement page →</button>
+                </article>
+              } @empty { <p>No changed requirements in this change's delta specs.</p> }
+            </section>
+          } @else if (reviewsState() === 'error') { <ds-alert>Review information is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="loadReviews()">Retry reviews</button></ds-alert> }
+          @else if (reviewsState() === 'ready') { <p>No review information is available for this source.</p> }
+          @else { <ds-loading label="Loading review information…" /><ds-skeleton /> }
+        }
+        <nav aria-label="Saved files">@for (item of selectedFiles(); track item.path) { <button dsButton variant="secondary" [attr.aria-pressed]="item.path === file.path" (click)="selectedFile.set(item)">{{ item.path }}</button> }</nav>
+        <h2>{{ file.path }}</h2><p>Source commit <code>{{ saved.sourceCommitSha }}</code></p><pre tabindex="0" aria-label="Saved file content">{{ file.content }}</pre>
+      </div></ds-panel>
+      }
+    } @else {
+      @if (section() === 'overview' && snapshot()) {
+      <ds-stats class="metrics" aria-label="Project figures">
+        <ds-stat [value]="summary().baseline.length" label="Specs in baseline" detail="capabilities" />
+        <ds-stat [value]="summary().requirements" label="Requirements" [detail]="summary().scenarios + ' scenarios'" />
+        <ds-stat [value]="activeChanges().length" label="Open changes" detail="saved proposals" />
+        <ds-stat [value]="summary().archived.length" label="Archived changes" detail="saved archives" />
+      </ds-stats>
+      }
+      @if (!snapshot()) { <p>No saved baseline snapshot yet. Baseline figures are unavailable.</p> }
+      <div class="overview-columns" [class.change-list-view]="section() !== 'overview'">
+        @if (section() === 'overview' && snapshot()) {
+        <ds-panel class="baseline">
+          <header>
+            <div class="baseline-heading"><div><h2>Baseline specs</h2><p>Browse requirements by domain.</p></div>
+              <ds-segmented label="Specification view" [options]="groupingOptions" [(value)]="grouped" />
+            </div>
+            <label for="baseline-filter">Find a capability or requirement</label><input dsInput id="baseline-filter" type="search" placeholder="Find a capability or requirement…" [value]="query()" (input)="query.set($any($event.target).value)" />
+            @switch (baselineReviewsState()) {
+              @case ('loading') { <ds-loading label="Loading review progress…" /><section class="baseline-review" aria-busy="true"><ds-skeleton [lines]="1" width="24ch" /><ds-decision-bar [loading]="true" /></section> }
+              @case ('error') { <ds-alert>Review progress is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="loadBaselineReviews()">Retry review progress</button></ds-alert> }
+              @case ('ready') { @if (baselineTotals(); as totals) { @if (totals.total) {
+                <section class="baseline-review" aria-label="Baseline review progress">
+                  <p><strong>{{ totals.approved }} of {{ totals.total }} requirements approved</strong><span>{{ totals.approved }} approved · {{ totals.changesRequested }} changes requested · {{ totals.rejected }} rejected · {{ totals.pending }} pending</span></p>
+                  <ds-decision-bar [counts]="totals" />
+                  <ds-segmented label="Filter by review" [options]="reviewFilterOptions()" [(value)]="reviewFilter" />
+                </section>
+              } } }
+            }
+          </header>
+          <ng-template #specRow let-item>
+            <tr class="spec-row"><th scope="row"><button class="spec-link" (click)="openFiles([item.file])"><svg aria-hidden="true" viewBox="0 0 20 24"><path d="M4 1h8l5 5v16H4z M12 1v6h5 M7 12h7 M7 16h7" /></svg><span><span class="spec-name">{{ item.name }}</span><small>{{ item.capability }}</small></span></button></th><ng-container [ngTemplateOutlet]="reviewCells" [ngTemplateOutletContext]="{ $implicit: baselineByCapability().get(item.capability) }" /><td>{{ item.requirements }}</td><td>{{ item.scenarios }}</td><td>{{ changeCounts().get(item.capability) ?? 0 }}</td><td>{{ (versionCounts().get(item.capability) ?? 0) + 1 }}</td></tr>
+          </ng-template>
+          <ng-template #reviewCells let-counts>
+            @if (baselineReviewsState() !== 'ready') { <td class="review-cell">{{ baselineReviewsState() === 'loading' ? '…' : 'Unavailable' }}</td><td class="review-cell"></td> }
+            @else if (counts) { <td class="review-cell"><ds-badge [variant]="rollupTones[rollup(counts)]">{{ rollupLabels[rollup(counts)] }}</ds-badge></td>
+              <td class="review-cell"><span class="decided"><ds-decision-bar [counts]="counts" /><small>{{ counts.approved }}/{{ counts.total }} approved</small></span></td> }
+            @else { <td class="review-cell">—</td><td class="review-cell"></td> }
+          </ng-template>
+          <div class="table-scroll" tabindex="0" role="region" aria-label="Baseline specifications">
+            <table><thead><tr><th scope="col">Capability</th><th scope="col" class="review-cell">Review</th><th scope="col" class="review-cell">Decided</th><th scope="col">Requirements</th><th scope="col">Scenarios</th><th scope="col">Open changes</th><th scope="col">Versions</th></tr></thead>
+              @if (grouped()) {
+                @for (domain of matchingDomains(); track domain.code) {
+                  <tbody class="domain-group">
+                    <tr class="domain-heading"><th scope="row"><button class="domain-toggle" [attr.aria-expanded]="!!query() || !collapsed().has(domain.code)" [attr.aria-controls]="'domain-' + (domain.code || 'general')" (click)="toggleDomain(domain.code)">
+                      <span class="chevron" aria-hidden="true">{{ query() || !collapsed().has(domain.code) ? '⌄' : '›' }}</span>
+                      @if (domain.code) { <span class="domain-code">{{ domain.code.toUpperCase() }}</span> }
+                      <span><strong>{{ domain.name }}</strong><small>{{ domain.capabilityCount }} {{ domain.capabilityCount === 1 ? 'capability' : 'capabilities' }}</small></span>
+                    </button></th><ng-container [ngTemplateOutlet]="reviewCells" [ngTemplateOutletContext]="{ $implicit: domainCounts().get(domain.code) }" /><td>{{ domain.requirements }}</td><td>{{ domain.scenarios }}</td><td>{{ domainCount(changeCounts(), domain.items) }}</td><td>{{ domainCount(versionCounts(), domain.items) + domain.items.length }}</td></tr>
+                  </tbody>
+                  <tbody [id]="'domain-' + (domain.code || 'general')" [hidden]="!query() && collapsed().has(domain.code)">
+                    @for (item of domain.items; track item.file.path) { <ng-container [ngTemplateOutlet]="specRow" [ngTemplateOutletContext]="{ $implicit: item }" /> }
+                  </tbody>
+                }
+              } @else {
+                <tbody>@for (item of matchingSpecs(); track item.file.path) { <ng-container [ngTemplateOutlet]="specRow" [ngTemplateOutletContext]="{ $implicit: item }" /> }</tbody>
+              }
+            </table>
+          </div>
+          @if (!matchingSpecs().length) { <p>{{ query() ? 'No matching capabilities.' : 'No baseline specs in this snapshot.' }}</p>@if (query()) { <button dsButton variant="secondary" (click)="query.set('')">Clear filter</button> } }
+          <footer><span aria-live="polite">Showing {{ matchingSpecs().length }} of {{ summary().baseline.length }} capabilities@if (grouped()) { · {{ matchingDomains().length }} domains }</span>
+            @if (grouped() && matchingDomains().length) { <button class="text-link" [disabled]="!!query()" (click)="toggleAllDomains()">{{ collapsed().size ? 'Expand all' : 'Collapse all' }}</button> }
+          </footer>
+        </ds-panel>
+        }
+        <aside>
+          @if (section() !== 'archive') {
+          <ds-panel><div class="change-list open-changes"><header class="changes-heading"><h2>Open changes</h2><code>openspec/changes</code></header>
+            @if (reviewsState() === 'error') { <ds-alert>Review information is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="loadReviews()">Retry reviews</button></ds-alert> }
+            @for (change of visibleChanges(); track change.key) {
+              <article class="open-change">
+                <div class="change-title"><button class="change-link" (click)="openChange(change)">{{ change.name }}</button>
+                  @if (reviewByPath().get(change.key); as review) { <span class="review-status" [attr.data-status]="review.status">{{ statusLabels[review.status] }}</span> }
+                  @else { <span class="review-status">{{ reviewsState() === 'loading' ? 'Loading…' : 'Unavailable' }}</span> }
+                  <button class="text-link" [attr.aria-label]="'Open ' + change.name" (click)="openChange(change)">↗</button>
+                </div>
+                @if (reviewByPath().get(change.key); as review) {
+                  <div class="change-progress"><progress [value]="review.recorded" [max]="review.total || 1" [attr.aria-label]="change.name + ' decisions recorded'"></progress><small>{{ review.recorded }} / {{ review.total }} decisions</small>@if (reviewers(review); as people) { @if (people.length) { <ds-avatars class="change-reviewers" size="sm" [names]="people" /> } }</div>
+                  <small class="affected-capabilities">{{ review.capabilities.join(', ') || 'No affected capabilities' }}</small>
+                }
+                @if (requesterOf(change.name)?.requester; as requester) { <p class="change-requester"><ds-avatars size="sm" [decorative]="true" [names]="[requester.displayName]" />Requested by {{ requester.displayName }}</p> }
+                @if (change.pr; as pr) { <p class="change-source"><a [href]="pr.url" target="_blank" rel="noopener noreferrer" [title]="pr.title">#{{ pr.number }} · {{ pr.title }}</a>@if (pr.draft) { <span class="review-status">Draft</span> }<code>{{ pr.headSha.slice(0, 7) }}</code></p> }
+                @else { <p class="change-source">Default branch</p> }
+              </article>
+            } @empty { <p>{{ requesterFilter() ? 'No open change matches this requester.' : 'No active changes.' }}</p> }
+            @if (section() === 'overview') { <footer class="changes-footer"><a class="text-link" [href]="'/projects/' + projectRef() + '/changes'" (click)="navigateSection($event, 'changes')">All changes →</a></footer> }
+          </div></ds-panel>
+          }
+          @if (section() !== 'changes') {
+            <ds-panel><div class="change-list archive-changes"><header class="changes-heading"><h2>{{ section() === 'overview' ? 'Recently archived' : 'Archived changes' }}</h2>
+              @if (section() === 'overview') { <a class="text-link" [href]="'/projects/' + projectRef() + '/archive'" (click)="navigateSection($event, 'archive')">View archive</a> }
+            </header>
+            @for (change of visibleArchives(); track change.path) { <button class="change-link archive-link" (click)="openChange(change)">@if (archiveDate(change.name); as date) { <time [attr.datetime]="date">{{ date }}</time> }<span>{{ change.name }}</span><span aria-hidden="true">↗</span></button> } @empty { <p>No archived changes.</p> }
+            </div></ds-panel>
+          }
+        </aside>
+      </div>
+    }
+  } @else if (snapshotState() === 'ready') {
+    <ds-panel><div class="empty"><h2>No saved snapshot yet</h2><p>Project figures will be available after OpenSpec content is retrieved.</p>
+      @if (connectionState() === 'ready' && connection()?.connected) { <p>Refresh to retrieve your repository's OpenSpec content.</p> }
+      @else if (connectionState() === 'ready' && project.canManage) { <button dsButton variant="secondary" (click)="settings.emit(project)">Connect repository</button> }
+    </div></ds-panel>
+  }
+}
+</div>
+}
+</div>
+
+<ng-template #requirementPageView let-page let-file="file" let-saved="saved" let-project="project">
+        @if (decisionError()) { <ds-alert>{{ decisionError() }}</ds-alert> }
+        <app-requirement-page [specName]="page.name" [requirement]="page.requirement" [heading]="page.heading" [review]="page.review" [position]="page.position" [total]="page.total"
+          [previous]="page.previous" [next]="page.next" [events]="page.events" [eventsState]="page.eventsState" [threads]="page.threads" [threadsError]="page.threadsError"
+          [versions]="requirementVersions()" [baselineHash]="saved.sourceCommitSha.slice(0, 7)" [importedAt]="(saved.syncedAt | date:'medium') ?? ''" [selection]="requirementSelection()" [changes]="page.changes" (changeOpened)="openRequirementChange($event)" [canDecide]="project.member && !page.change?.archived" [viewerName]="viewerName()" [viewerSubject]="viewerSubject()"
+          [saving]="decisionSaving()" [threadSaving]="threadSaving()"
+          [spec]="page.spec" [strip]="page.strip" (back)="closeRequirement()" (open)="stepRequirement($event)" (selectionChange)="selectInRequirement($event)"
+          (decision)="recordDecision($event.requirement, $event.decision, $event.reason, $event.quote, $event.suggestion, $event.mentions, $event.requester)"
+          (reply)="replyToThread($event.thread, $event.body, $event.mentions)" (statusChange)="setThreadStatus($event.thread, $event.status)"
+          (discuss)="page.review && startDiscussion(page.review, $event.body, $event.mentions)" [focusMessage]="focusedMessage()" (retry)="retryRequirementPage()" [operation]="page.operation" [incomingQuote]="pageQuote()">
+          @if (page.change; as change) { <app-change-comparison display="requirement" [initialHeading]="page.heading" (quoted)="pageQuote.set({ text: $event })" (scenarioRequest)="pageQuote.set({ text: $event })" (markerSelected)="selectInRequirement({ thread: $event })" [showBack]="false" [canDecide]="project.member" [name]="change.name" [files]="change.files" [baseline]="snapshot()?.files ?? []" [selectedPath]="file.path" [sourceCommitSha]="saved.sourceCommitSha" [syncedAt]="saved.syncedAt" [pullRequest]="change.pr?.number" [archived]="change.archived" [earlierArchives]="earlierArchives()" [sameDayArchives]="sameDayArchives()" [laterArchives]="laterArchives()" [priorSpecs]="priorSpecs()"
+          [review]="selectedReview()" [reviewsState]="reviewsState()" [saving]="decisionSaving()" [error]="decisionError()"
+          (back)="closeFiles()" (specSelected)="selectSpecFile($event)" (decision)="recordDecision($event.requirement, $event.decision, $event.reason, $event.quote, $event.suggestion, $event.mentions, $event.requester)" (retryReviews)="loadReviews()"
+          [threads]="threads()" [viewerSubject]="viewerSubject()" [threadSaving]="threadSaving()" [threadError]="threadError()"
+          (reply)="replyToThread($event.thread, $event.body, $event.mentions)" (threadStatus)="setThreadStatus($event.thread, $event.status)" (startDiscussion)="startDiscussion($event.requirement, $event.body, $event.mentions)"
+          [history]="history()" [historyState]="historyState()" (loadHistory)="loadHistory()" [viewerName]="viewerName()" /> }
+        </app-requirement-page>
+</ng-template>
+
+<ng-template #requesterFilterView let-id>
+  <div class="requester-filter">
+    <label [for]="id">Requested by</label>
+    <select dsInput [id]="id" [value]="requesterFilter()" (change)="requesterFilter.set($any($event.target).value)">
+      <option value="">Anyone</option><option value="me">Me</option>
+      @for (option of requesterOptions(); track option.subject) { <option [value]="option.subject">{{ option.name }}</option> }
+    </select>
+    @if (requestersState() === 'error') { <p role="alert">Requesters could not be loaded. <button type="button" class="text-link" (click)="loadRequesters()">Retry</button></p> }
+  </div>
+</ng-template>
+
+<ng-template #specLinkSkeleton>
+  <section class="po-list" aria-busy="true"><header class="po-list-head"><ds-skeleton [lines]="2" /></header><ds-skeleton class="po-skeleton" [lines]="8" /></section>
+  <div class="po-detail" aria-busy="true"><h1 id="workspace-title" class="ds-visually-hidden">Loading specification</h1><ds-skeleton class="po-skeleton" [lines]="8" /></div>
+</ng-template>
+
+<ng-template #overviewSkeleton>
+  <ds-stats class="metrics" aria-label="Project figures">
+    <ds-stat [loading]="true" label="Specs in baseline" />
+    <ds-stat [loading]="true" label="Requirements" />
+    <ds-stat [loading]="true" label="Open changes" />
+    <ds-stat [loading]="true" label="Archived changes" />
+  </ds-stats>
+  <div class="overview-columns">
+    <ds-panel class="baseline" [loading]="true" [skeletonLines]="8" />
+    <aside><ds-panel [loading]="true" [skeletonLines]="4" /><ds-panel [loading]="true" [skeletonLines]="3" /></aside>
+  </div>
+</ng-template>

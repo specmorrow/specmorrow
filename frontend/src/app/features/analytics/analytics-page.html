@@ -1,0 +1,123 @@
+<div class="analytics-heading">
+  <div>
+    <h1 id="workspace-title">Review progress</h1>
+    <p class="workspace-subtitle">Current saved decisions on baseline requirements across {{ scopeName() }}.</p>
+  </div>
+  <div class="analytics-scope">
+    <label for="analytics-scope">Projects</label>
+    <select dsInput id="analytics-scope" [disabled]="projectsState() !== 'ready'" [value]="scope()" (change)="selectScope($any($event.target).value)">
+      <option value="">All accessible projects</option>
+      @for (project of projects(); track project.internalRef) { <option [value]="project.internalRef">{{ project.name }}</option> }
+    </select>
+  </div>
+</div>
+
+@switch (state()) {
+  @case ('loading') { <ds-loading label="Loading review progress…" /> }
+  @case ('session') {
+    <ds-alert>Your session has expired. Sign in again to view review progress.<button dsButton dsAlertAction (click)="signIn()">Sign in</button></ds-alert>
+  }
+  @case ('error') {
+    <ds-alert>
+      Review progress is unavailable because saved data could not be loaded{{ failedProjects().length ? ' for ' + failedProjects().join(', ') : '' }}. Totals are hidden rather than shown incomplete.
+      <button dsButton dsAlertAction variant="secondary" (click)="retry()">Retry</button>
+    </ds-alert>
+  }
+}
+
+@for (note of notes(); track note.key) {
+  @if (note.warning) {
+    <ds-alert><strong>{{ note.project }} · {{ note.label }}</strong> · {{ note.detail }}. {{ note.warning }}</ds-alert>
+  }
+}
+
+<section class="analytics-cards" aria-label="Review totals">
+  @for (card of cards(); track card.label) {
+    <ds-panel class="analytics-card">
+      <div class="analytics-card-body">
+        <h2>{{ card.label }}</h2>
+        @if (state() === 'loading') { <ds-skeleton class="analytics-card-value" [lines]="1" width="3ch" /> } @else { <p class="analytics-card-value">{{ card.value }}</p> }
+        <p class="analytics-card-hint">{{ card.hint }}</p>
+      </div>
+    </ds-panel>
+  }
+</section>
+
+@if (state() === 'ready') {
+  <p class="analytics-scope-note">Total requirements counts the requirements of each project's latest saved baseline. Requirements in open changes — in the baseline or an open pull request — are counted apart and never added to the totals. Reviewed means a current decision exists; it does not mean approved or complete.</p>
+
+  <div class="analytics-panels">
+    <ds-panel>
+      <div class="analytics-panel-body">
+        <h2 id="analytics-status-title">Status</h2>
+        @if (totals().total) {
+          <div class="analytics-status">
+            <div class="analytics-donut" role="img" [attr.aria-label]="totals().reviewedPercent + '% reviewed: ' + totals().approved + ' approved, ' + totals().rejected + ' rejected, ' + totals().changesRequested + ' changes requested, ' + totals().pending + ' pending'" [style.background]="donut()">
+              <span aria-hidden="true"><strong>{{ totals().reviewedPercent }}%</strong>reviewed</span>
+            </div>
+            <ul class="analytics-legend" aria-labelledby="analytics-status-title">
+              <li><span class="swatch swatch-approved" aria-hidden="true"></span>Approved <strong>{{ totals().approved }}</strong></li>
+              <li><span class="swatch swatch-rejected" aria-hidden="true"></span>Rejected <strong>{{ totals().rejected }}</strong></li>
+              <li><span class="swatch swatch-changes" aria-hidden="true"></span>Changes requested <strong>{{ totals().changesRequested }}</strong></li>
+              <li><span class="swatch swatch-pending" aria-hidden="true"></span>Pending <strong>{{ totals().pending }}</strong></li>
+            </ul>
+          </div>
+        } @else {
+          <p class="analytics-empty">No baseline requirements.</p>
+        }
+      </div>
+    </ds-panel>
+    <ds-panel>
+      <div class="analytics-panel-body">
+        <h2>Needs attention</h2>
+        @if (totals().needAction) {
+          <dl class="analytics-attention">
+            <div><dt>Rejected</dt><dd>{{ totals().rejected }}</dd></div>
+            <div><dt>Changes requested</dt><dd>{{ totals().changesRequested }}</dd></div>
+          </dl>
+        } @else {
+          <p class="analytics-empty">No requirements are rejected or have changes requested.</p>
+        }
+        <p class="analytics-caption">{{ totals().pending }} remaining without a decision are counted separately.</p>
+      </div>
+    </ds-panel>
+    <ds-panel>
+      <div class="analytics-panel-body">
+        <h2>Open changes</h2>
+        @if (openChanges().total) {
+          <dl class="analytics-attention analytics-open-changes">
+            <div><dt>In open changes</dt><dd>{{ openChanges().total }}</dd></div>
+            <div><dt>Without a decision</dt><dd>{{ openChanges().pending }}</dd></div>
+          </dl>
+        } @else {
+          <p class="analytics-empty">No requirements in open changes.</p>
+        }
+        <p class="analytics-caption">Requirements waiting for review in changes; not added to the baseline totals.</p>
+      </div>
+    </ds-panel>
+  </div>
+
+  <ds-panel class="analytics-reviewers">
+    <div class="analytics-panel-body">
+      <h2>Reviewers</h2>
+      <p class="analytics-caption">Current decisions by reviewer; these bars are not a historical workload or performance score.</p>
+      @if (reviewers().length) {
+        <ul class="analytics-bars">
+          @for (row of reviewers(); track row.key) {
+            <li>
+              <span class="analytics-bar-name">{{ row.name }}</span>
+              <span class="analytics-bar" aria-hidden="true">
+                <span class="analytics-bar-fill" [style.width.%]="row.scale">
+                  <span class="swatch-approved" [style.flex-grow]="row.approved"></span><span class="swatch-rejected" [style.flex-grow]="row.rejected"></span><span class="swatch-changes" [style.flex-grow]="row.changesRequested"></span>
+                </span>
+              </span>
+              <span class="analytics-bar-text"><strong>{{ row.total }}</strong> · {{ row.approved }} approved, {{ row.rejected }} rejected, {{ row.changesRequested }} changes requested</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="analytics-empty">No current decisions yet.</p>
+      }
+    </div>
+  </ds-panel>
+}

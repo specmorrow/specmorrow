@@ -1,0 +1,6 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "emitDecoratorMetadata": true, "moduleResolution": "bundler", "types": ["node"] },
+  "exclude": ["../src/**/*.spec.ts"],
+  "include": ["../src/**/*.stories.ts", "*.ts"]
+}

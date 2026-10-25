@@ -134,26 +134,6 @@ tasks.named('openApiGenerate') {
     inputs.files(fileTree('openapi') { include '**/*.yaml' })
 }
 
-tasks.register('openApiGenerateTypeScript', org.openapitools.generator.gradle.plugin.tasks.GenerateTask) {
-    inputs.files(fileTree('openapi') { include '**/*.yaml' })
-    generatorName = 'typescript-fetch'
-    inputSpec = "$rootDir/openapi/specmorrow.yaml"
-    outputDir = "$buildDir/generated/openapi/typescript"
-    additionalProperties = [npmName: '@specmorrow/api-client', hideGenerationTimestamp: 'true']
-    globalProperties = [apiDocs: 'false', modelDocs: 'false', apiTests: 'false', modelTests: 'false']
-    doLast {
-        def runtime = file("$buildDir/generated/openapi/typescript/src/runtime.ts")
-        runtime.text = runtime.getText('UTF-8').replace('constructor(public cause: Error', 'constructor(public override cause: Error')
-        // shortcut: typescript-fetch nests exploded object filters; remove when upstream flattens them, see openspec/specs/service-openapi-contract/spec.md.
-        def prClient = file("$buildDir/generated/openapi/typescript/src/apis/OpenSpecPullRequestApi.ts")
-        def nestedFilter = "queryParameters['filter'] = requestParameters['filter'];"
-        if (!prClient.text.contains(nestedFilter)) {
-            throw new GradleException('Recheck the PR form-exploded filter workaround against the updated generator')
-        }
-        prClient.text = prClient.text.replace(nestedFilter, "Object.assign(queryParameters, requestParameters['filter']);")
-    }
-}
-
 sourceSets.main.java.srcDir "$buildDir/generated/openapi/spring/src/main/java"
 compileJava.dependsOn tasks.openApiGenerate
 checkstyleMain.source = fileTree('src/main/java')

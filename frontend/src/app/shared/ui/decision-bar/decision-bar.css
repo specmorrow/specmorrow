@@ -1,0 +1,14 @@
+:host { display: block; min-width: 64px; }
+/* Fills differ in lightness as well as hue, so states stay apart without colour vision. */
+.track { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 999px; background: var(--ds-color-border); }
+.part { min-width: 4px; }
+.part[data-kind="approved"] { background: #5a9f76; }
+.part[data-kind="changes"] { background: #d9a441; }
+.part[data-kind="rejected"] { background: #9e2830; }
+.part[data-kind="pending"] { background: var(--ds-color-border); }
+.track--loading { animation: ds-decision-pulse 1.4s ease-in-out infinite; }
+@keyframes ds-decision-pulse { 50% { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .track--loading { animation: none; }
+}

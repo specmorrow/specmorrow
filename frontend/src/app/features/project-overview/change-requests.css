@@ -1,0 +1,33 @@
+/* Change-request counts, Discussion panel, quote markers and drawer (SP-C-0007, SP-C-0008). */
+.thread-totals { display: inline-flex; gap: 6px; margin-left: 12px; }
+.thread-totals button { min-height: 32px; border: 1px solid var(--ds-color-border); border-radius: 999px; padding: 0 12px; background: var(--ds-color-surface); color: var(--ds-color-muted); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
+.thread-totals button.open { border-color: var(--ds-color-warning); background: var(--ds-color-warning-soft); color: var(--ds-color-warning); }
+.thread-totals button[aria-pressed='true'] { outline: 2px solid var(--ds-color-focus); outline-offset: 1px; }
+.thread-status { display: inline-block; margin: 0 4px 4px 0; border-radius: 999px; padding: 2px 8px; background: var(--ds-color-subtle-surface); color: var(--ds-color-muted); font-size: 11px; font-weight: 700; }
+.thread-status[data-status='OPEN'] { background: var(--ds-color-warning-soft); color: var(--ds-color-warning); }
+.thread-status[data-status='ADDRESSED'] { background: var(--ds-color-brand-soft); color: var(--ds-color-brand); }
+.thread-status[data-status='RESOLVED'] { background: var(--ds-color-success-soft); color: var(--ds-color-success); }
+.thread-count { display: inline-flex; align-items: center; gap: 3px; margin-left: auto; color: var(--ds-color-warning); font-size: 11px; font-weight: 700; }
+.panel-tabs { margin: calc(-1 * var(--ds-space-4)) calc(-1 * var(--ds-space-4)) 0; }
+.comparison-threads, .decision-tab { display: grid; gap: var(--ds-space-3); }
+.resolved-threads { display: grid; gap: 8px; }
+.resolved-threads summary { color: var(--ds-color-muted); cursor: pointer; }
+.thread-quote-mark { border-bottom: 2px solid var(--ds-color-warning); background: var(--ds-color-warning-soft); color: inherit; }
+.thread-marker { display: inline-grid; width: 20px; height: 20px; margin-left: 3px; place-items: center; border: 0; border-radius: 50%; background: var(--ds-color-warning); color: #fff; font: inherit; font-size: 11px; font-weight: 700; vertical-align: 1px; cursor: pointer; }
+.drawer-backdrop { position: fixed; inset: 0; z-index: 40; background: rgb(20 38 43 / 32%); }
+.change-requests { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; display: flex; flex-direction: column; width: min(620px, 100vw); box-sizing: border-box; background: var(--ds-color-surface); box-shadow: -12px 0 32px rgb(20 38 43 / 18%); }
+.change-requests > header { display: flex; align-items: center; gap: 12px; padding: 20px 24px 12px; }
+.change-requests h2 { margin: 0; font-size: 20px; }
+.drawer-close { width: 44px; height: 44px; margin-left: auto; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-sm); background: var(--ds-color-surface); font-size: 18px; cursor: pointer; }
+.drawer-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--ds-color-border); padding: 0 24px 14px; }
+.drawer-filters label { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; margin-left: auto; font-size: 12px; }
+.drawer-list { display: grid; align-content: start; gap: 8px; flex: 1; overflow-y: auto; margin: 0; padding: 12px 24px; list-style: none; }
+.thread-link { display: grid; gap: 4px; width: 100%; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); padding: 12px 14px; background: var(--ds-color-surface); color: var(--ds-color-text); font: inherit; font-size: 12px; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.thread-link small { color: var(--ds-color-muted); }
+.drawer-row-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.drawer-row-head strong { margin-right: auto; font-size: 13px; }
+@media (max-width: 640px) { .change-requests > header, .drawer-filters, .drawer-list { padding-inline: 16px; } }
+.scenario-request { justify-self: start; margin-top: 6px; border: 1px solid var(--ds-color-border); border-radius: 6px; padding: 4px 10px; background: var(--ds-color-surface); color: var(--ds-color-warning); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.discussion-start { display: grid; gap: 6px; border-bottom: 1px solid var(--ds-color-border); padding-bottom: 12px; }
+.discussion-start label { color: var(--ds-color-muted); font-size: 11px; font-weight: 600; }
+.discussion-start button { justify-self: start; }
