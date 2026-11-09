@@ -1,8 +1,11 @@
 package com.specmorrow.infra.configuration.security;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.convert.converter.Converter;
@@ -12,7 +15,10 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtClaimNames;
+import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -49,6 +55,19 @@ public class SecurityConfiguration {
     @Bean
     Converter<Jwt, ? extends AbstractAuthenticationToken> jwtAuthenticationConverter() {
         return jwt -> new JwtAuthenticationToken(jwt, roles(jwt), jwt.getSubject());
+    }
+
+    /** Spring Boot adds this to its JWK-set decoder; production configures it instead of the single {@code issuer-uri}. */
+    @Bean
+    @ConditionalOnProperty("specmorrow.keycloak.issuer-uris")
+    OAuth2TokenValidator<Jwt> trustedIssuerValidator(
+            @Value("${specmorrow.keycloak.issuer-uris}") final List<String> issuerUris) {
+        return trustedIssuers(issuerUris);
+    }
+
+    static OAuth2TokenValidator<Jwt> trustedIssuers(final List<String> issuerUris) {
+        return new JwtClaimValidator<Object>(
+                JwtClaimNames.ISS, issuer -> issuer != null && issuerUris.contains(issuer.toString()));
     }
 
     private Collection<GrantedAuthority> roles(final Jwt jwt) {
