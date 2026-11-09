@@ -39,6 +39,7 @@ import com.specmorrow.review.repository.DecisionOperationOutcomeRepository;
 import com.specmorrow.review.repository.ExternalReviewerRepository;
 import com.specmorrow.review.repository.RequirementDecisionRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
@@ -63,6 +64,7 @@ public class RequirementDecisionMutationService {
     private final RequirementDecisionRepository decisions;
     private final ChangeRequestThreadMutationService threads;
     private final MessageMentionWriter mentions;
+    private final ApplicationEventPublisher events;
     private final DecisionImportClassifier classifier;
     private final RequirementDecisionQueryService preview;
     private final ExternalReviewerRepository reviewers;
@@ -113,7 +115,11 @@ public class RequirementDecisionMutationService {
         if (request.getDecision() == RecordRequirementDecisionRequest.DecisionEnum.CHANGES_REQUESTED) {
             threads.open(decision, snapshot, request.getQuote(), request.getSuggestion(), mentioned, requester);
         }
-        final ChangeReviewSummaryDto updated = reviews.all(ref, sha, subject, pullRequest, sourceRepository).stream().filter(item -> item.getChangePath().equals(review.getChangePath())).findFirst().orElseThrow(ProjectNotFoundException::new);
+        final List<ChangeReviewSummaryDto> after = reviews.all(ref, sha, subject, pullRequest, sourceRepository);
+        final ChangeReviewSummaryDto updated = after.stream().filter(item -> item.getChangePath().equals(review.getChangePath())).findFirst().orElseThrow(ProjectNotFoundException::new);
+        if (pullRequest != null) {
+            publishWhenApproved(project, snapshot.getRepositoryId(), pullRequest, snapshot.getSourceCommitSha(), after);
+        }
         if (claim.claimedId() != null) {
             final DecisionOperationOutcome outcome = new DecisionOperationOutcome(claim.claimedId(), project, sha, subject, json.writeValueAsString(updated));
             outcome.setPullRequest(pullRequest);
@@ -122,6 +128,22 @@ public class RequirementDecisionMutationService {
         }
         // Stored with subjects only, so a replay also shows current names.
         return reviews.named(java.util.List.of(updated)).getFirst();
+    }
+
+    // SP-RV-0057: published with the decision, so the GitHub approval is delivered only if the decision commits.
+    private void publishWhenApproved(final Project project, final long repositoryId, final long pullRequest, final String headSha,
+            final List<ChangeReviewSummaryDto> changes) {
+        final boolean approved = changes.stream().anyMatch(change -> !change.getRequirements().isEmpty())
+                && changes.stream().flatMap(change -> change.getRequirements().stream())
+                        .allMatch(requirement -> requirement.getDecision() == RequirementReviewDto.DecisionEnum.APPROVED);
+        if (approved) {
+            events.publishEvent(new PullRequestChangesApproved(project.getId(), repositoryId, pullRequest, headSha, changes.stream()
+                    .filter(change -> !change.getRequirements().isEmpty())
+                    .map(change -> new PullRequestChangesApproved.Change(change.getName(), change.getRequirements().stream()
+                            .map(requirement -> new PullRequestChangesApproved.Approval(requirement.getRequirement(), requirement.getDecidedBy().getSubject()))
+                            .toList()))
+                    .toList()));
+        }
     }
 
     // SP-RV-0010: checked before the idempotency claim so an invalid request never consumes a key.

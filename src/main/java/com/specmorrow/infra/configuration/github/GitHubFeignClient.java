@@ -69,6 +69,15 @@ public interface GitHubFeignClient {
             @PathVariable String owner, @PathVariable String repository,
             @PathVariable long number);
 
+    @PostMapping("/repos/{owner}/{repository}/pulls/{number}/reviews")
+    Map<String, Object> createPullRequestReview(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository,
+            @PathVariable long number, @RequestBody Map<String, Object> request);
+
     @GetMapping("/repos/{owner}/{repository}/pulls/{number}/files")
     List<Map<String, Object>> listPullRequestFiles(
             @RequestHeader("Authorization") String authorization,
