@@ -7,7 +7,9 @@ sidebar_label: Review
 ## Purpose
 
 Defines how members compare changed requirements with earlier specification text before and after a change is archived.
+
 ## Requirements
+
 ### Requirement: `SP-RV-0005` Members can compare a changed requirement with the current baseline
 When a project member opens an active or PR change, the workspace SHALL show a comparison view for each delta spec in that change. "Before" SHALL be the requirement with the same heading in the matching `specs/<capability>/spec.md` of the project's saved baseline snapshot; "after" SHALL be the requirement in the change's delta spec. The comparison view SHALL list the spec's ADDED, MODIFIED, REMOVED and RENAMED requirements with their outcome and unresolved thread count, show added/modified/removed counts, and let the member move between changed specs. Selecting a requirement SHALL open its requirement page (`SP-RV-0043`), which SHALL show its comparison. The comparison SHALL offer side-by-side, unified and rendered modes, and SHALL hide unchanged lines by default. It SHALL show scenario changes classified as added, changed, removed or unchanged, and SHALL offer the raw baseline-to-delta file diff only as collapsed context. The requirement's decision controls SHALL be shown on its requirement page. All comparison content SHALL come from saved snapshot and PR files the member can already read, SHALL be rendered inertly, and SHALL NOT be fabricated when baseline content is missing.
 
@@ -87,11 +89,11 @@ When a project member opens an archived change that contains delta specs, the wo
 - **THEN** the archived comparison for that spec is restored
 
 ### Requirement: `SP-RV-0007` Current decisions show who decided and when
-For every changed requirement with a current outcome, the change review summary SHALL return the deciding member, the decision time and the reason, when one was given, of the latest event that determined that outcome. The deciding member SHALL be identified by the authenticated subject that recorded the event and by the display name captured when the event was recorded. When no display name was captured, the subject SHALL be returned as the display name. Pending requirements SHALL return no deciding member and no decision time. The decision time SHALL be the server time at which the event was persisted, not a client-supplied value. The record-decision response SHALL return the same attribution for the requirement it changed.
+For every changed requirement with a current outcome, the change review summary SHALL return the deciding member's subject and current account name, the decision time and the reason, when given, of the latest event that determined that outcome. The name SHALL be resolved from the identity provider when read, not stored; when no account is found or the provider is unavailable, the subject SHALL be returned as the name. Pending requirements SHALL return no deciding member and time. The time SHALL be the server persistence time. The record-decision response SHALL return the same attribution.
 
 #### Scenario: Read attribution of a current decision
 - **WHEN** a member reads summaries for a change in which another member approved a requirement
-- **THEN** that requirement returns APPROVED with the approving member's subject, display name and persisted decision time
+- **THEN** that requirement returns APPROVED with the approving member's subject, current account name and persisted decision time
 
 #### Scenario: Latest decision is attributed
 - **WHEN** member A records CHANGES_REQUESTED and member B later records APPROVED for the same requirement content
@@ -102,8 +104,16 @@ For every changed requirement with a current outcome, the change review summary 
 - **THEN** it is returned as PENDING without a deciding member or decision time
 
 #### Scenario: Decision recorded before display names were captured
-- **WHEN** a current decision event has no captured display name
-- **THEN** the summary returns the recording subject as the display name
+- **WHEN** a current decision event was recorded before display names were captured
+- **THEN** the summary returns the deciding member's current account name, or the subject when none is found
+
+#### Scenario: Renamed member
+- **WHEN** a member who recorded a decision is later renamed in the identity provider
+- **THEN** summaries and the audit trail return the new name for that decision
+
+#### Scenario: Account without a name
+- **WHEN** the deciding subject has no account in the identity provider, or the provider cannot be reached
+- **THEN** the summary returns the subject as the display name and the read still succeeds
 
 ### Requirement: `SP-RV-0008` Members can read a change's decision audit trail
 A project member SHALL be able to read every retained decision event for the requirements of one active or PR change in a saved snapshot, newest first. Each event SHALL return the file path, requirement heading, outcome, reason (when one was given), previous outcome for the same path and heading (or none), deciding subject and display name, persisted decision time, and whether its content hash matches the requirement's content in the requested snapshot. Events for earlier content of a requirement SHALL be included and marked as not applying to the current content. Decision events SHALL be read only: no operation SHALL update or delete them, and the audit trail SHALL NOT expose database identifiers or content hashes. PR changes SHALL return only events scoped to that PR source under `SP-RV-0004`. Missing or inaccessible projects, snapshots or changes SHALL return the same non-disclosing 404. Archived changes SHALL return 404. Unauthenticated requests SHALL be rejected.
@@ -288,20 +298,16 @@ Analytics SHALL count each current baseline requirement instance once using curr
 
 ### Requirement: `SP-RV-0013` Reviewer breakdown attributes current decisions once
 
-Analytics SHALL attribute each current nonpending outcome once to its current reviewer, on baseline requirements and on requirements in open changes, keeping stable subjects distinct and grouping missing actors as Unattributed. It SHALL show outcome counts and totals in deterministically sorted, scaled bars, with text explaining current attribution rather than historical performance. Subjects SHALL NOT appear in URLs or logs.
+Analytics SHALL attribute each current nonpending outcome once to its current reviewer, keeping stable subjects distinct and grouping missing actors as Unattributed. It SHALL show outcome counts and totals in deterministically sorted, scaled bars, with text explaining current attribution rather than historical performance. Subjects SHALL NOT appear in URLs or logs.
 
 #### Scenario: Replace a decision actor
 - **WHEN** a current outcome from one reviewer replaces another reviewer's earlier outcome
 - **THEN** the requirement counts once under the current reviewer and the earlier event adds no credit
 
-#### Scenario: Credit baseline and open-change decisions
-- **WHEN** a reviewer decided one baseline requirement and one requirement in an open change
-- **THEN** that reviewer's row totals 2
-
 #### Scenario: Display duplicate names and missing actors
 - **WHEN** two subjects share a display name and another nonpending instance has no actor metadata
 - **THEN** the two actors have separate rows and the missing actor contributes to Unattributed, with pending instances excluded
-- **AND** actors are grouped by stable subject and use the name from their most recent current decision; rows sort by total descending with deterministic name/key ties, and bars scale against the largest total with a safe denominator for empty data
+- **AND** actors are grouped by stable subject and use their current account name; rows sort by total descending with deterministic name/key ties, and bars scale against the largest total with a safe denominator for empty data
 
 #### Scenario: No reviewer activity
 - **WHEN** all included requirements are pending or the source set is empty
@@ -356,7 +362,7 @@ A record SHALL carry:
 - `reviewedBy` and `reviewedAt`;
 - optionally a note, a content hash, a response and a resolution.
 
-A record with no status or `decision_pending` has no decision yet and SHALL be classified `SKIPPED_NO_DECISION`. Other records missing a required field, with an unknown status, or with text over 2000 characters SHALL be `INVALID`.
+A record with no status or `decision_pending` has no decision yet and SHALL be classified `SKIPPED_NO_DECISION`. Other records missing a required field, with an unknown status, or with a note or response note over 20000 characters SHALL be `INVALID`. A note within that limit SHALL be imported in full.
 
 #### Scenario: Record without a status
 
@@ -366,6 +372,16 @@ A record with no status or `decision_pending` has no decision yet and SHALL be c
 #### Scenario: Missing reviewer
 
 - **WHEN** a record with a status has no `reviewedBy`
+- **THEN** it is classified `INVALID`
+
+#### Scenario: Note longer than an interactive reason
+
+- **WHEN** a `change_requested` record has a note of 5000 characters
+- **THEN** it is not `INVALID`, and its commit stores the whole note as the decision's reason and as the opening message of the change-request thread
+
+#### Scenario: Note over the import limit
+
+- **WHEN** a record has a note of 20001 characters
 - **THEN** it is classified `INVALID`
 
 ### Requirement: `SP-RV-0019` Import records are classified in a fixed precedence
@@ -1130,4 +1146,137 @@ The overview of a baseline spec SHALL show the tabs Purpose, Discussions, Versio
 
 - **WHEN** an open change touching the spec comes from pull request 42
 - **THEN** its row in the Open changes tab shows "PR #42" and its review status
+
+### Requirement: `SP-RV-0015` My reviews lists messages that mention the signed-in person
+
+The authenticated My reviews page at `/reviews` SHALL list saved messages mentioning the current caller across projects and source scopes they can currently read. It SHALL show one entry per message, newest first with deterministic ties, including author, time, excerpt, project, change, requirement and discussion link. Recipient identity SHALL come from authentication, not a supplied user selector. Mentioning oneself SHALL be allowed.
+
+#### Scenario: View mentions across projects
+- **WHEN** a person opens My reviews after teammates mentioned them in two accessible projects
+- **THEN** both messages appear, with their author, time, excerpt and source context
+- **AND** mentions of other people are absent and repeated references within one message appear as a single entry
+
+#### Scenario: Page through a long list
+- **WHEN** the caller has more matching messages than one requested page contains
+- **THEN** deterministic newest-first paging exposes all accessible matches without duplicate entries or leaks from other recipients
+- **AND** access filtering is applied before page content and counts are exposed
+
+#### Scenario: Revoked access or unavailable source
+- **WHEN** the caller loses project read access after membership removal, a project is deleted, or the mentioned source becomes archived or otherwise unreadable
+- **THEN** the message and its content are omitted from subsequent inbox reads
+- **AND** a direct attempt to open an inaccessible target returns the same non-disclosing unavailable response as an unknown target
+
+#### Scenario: Resolve a thread or rename a recipient
+- **WHEN** a mentioned thread is resolved or the mentioned person changes their username
+- **THEN** its existing message entry remains visible while the source remains readable and still belongs only to the same stable subject
+- **AND** its current thread status is displayed; the entry does not imply an unfinished review assignment
+
+#### Scenario: Start with existing messages
+- **WHEN** the mentions feature is deployed over messages written before it was introduced
+- **THEN** those messages are unchanged and do not create retroactive entries
+
+### Requirement: `SP-RV-0016` Mention entries open their discussion in context
+
+Selecting a mention SHALL open its project, baseline or PR source, change and requirement with the corresponding discussion expanded and the mentioned message identified. Navigation SHALL preserve source identity and recheck access. My reviews SHALL provide accessible loading, empty, retry and expired-session states, ignore obsolete responses, and work with keyboard navigation and either workspace menu state.
+
+#### Scenario: Open a mention in a PR discussion
+- **WHEN** a person selects a message from one of two PRs containing the same change path
+- **THEN** the correct PR source, requirement, thread and message are opened without falling back to the baseline or other PR
+- **AND** reloading the link or returning through browser history preserves its source and discussion target
+
+#### Scenario: Requirement changed after mention
+- **WHEN** the current readable source revision has changed or removed the mentioned requirement
+- **THEN** the link opens the existing thread using its retained requirement context with an outdated indication, or reports that the target is unavailable if no readable thread context remains
+- **AND** it never silently substitutes a different requirement or grants historical write eligibility
+
+#### Scenario: No mentions or failed loading
+- **WHEN** a successful inbox read returns no messages, or the read fails
+- **THEN** the page shows an explicit no-mentions state for an empty result, or an announced error with Retry for failure
+- **AND** failure is not presented as an empty inbox
+
+#### Scenario: Session expires or user leaves
+- **WHEN** authentication expires or an inbox response finishes after navigation away or a session change
+- **THEN** existing sign-in handling applies and obsolete results cannot populate another view or person's inbox
+
+#### Scenario: Use the inbox accessibly
+- **WHEN** a person navigates My reviews by keyboard or assistive technology at a narrow width or with either menu state
+- **THEN** entries have labelled discussion links, loading and errors are announced, content wraps without horizontal overflow, and text conveys status without relying on color
+
+### Requirement: `SP-RV-0054` My reviews lists the caller's own change requests
+
+My reviews SHALL also list each change request whose requester is the current caller, as one entry on its opening message labelled as the caller's own request, under the same access, ordering, paging, status and outdated rules as mentions. A message that is both the caller's own request and a mention of the caller SHALL appear once, as their own request. Requests entered by the caller for another requester SHALL NOT be listed as the caller's own.
+
+#### Scenario: Own change request appears
+- **WHEN** a member records CHANGES_REQUESTED on a requirement without naming another requester and then opens My reviews
+- **THEN** the request is listed as "You requested a change", with time, reason excerpt, source context, thread status and a link to the change request
+
+#### Scenario: Own request that also mentions the caller
+- **WHEN** the opening message of the caller's own change request mentions the caller
+- **THEN** My reviews shows one entry for that message, as the caller's own request
+
+#### Scenario: Request entered for a teammate
+- **WHEN** the caller records a change request naming a teammate as requester
+- **THEN** the caller's My reviews does not list it as their own request, and the teammate's My reviews lists it as raised on their behalf
+
+#### Scenario: Existing and imported requests
+- **WHEN** the caller is the requester of change requests opened before this change or by a decision import
+- **THEN** those requests are listed without any action by the caller
+
+#### Scenario: Resolved request or lost access
+- **WHEN** the caller's own request is resolved, or the caller loses read access to its source
+- **THEN** a resolved request stays listed with its current status, and an unreadable one is omitted before page content and counts are exposed
+
+### Requirement: `SP-RV-0056` My reviews lists change requests on the caller's changes
+
+My reviews SHALL also list each change request on a requirement of a change whose current requester (`SP-RV-0052`) is the caller, as one entry on its opening message labelled as a request on the caller's change, under the same access, ordering, paging, status and outdated rules as mentions. A message SHALL be listed once, with the first reason that applies: the caller's own request (`SP-RV-0054`), a request on the caller's behalf (`SP-C-0016`), a request on the caller's change, then a mention. My reviews SHALL offer an "On my changes" filter for these entries.
+
+#### Scenario: Change request on my change
+- **WHEN** a reviewer requests a change on a requirement of change `demo`, whose requester is the caller
+- **THEN** My reviews lists it as "<reviewer> requested a change on your change", with time, reason excerpt, source context, thread status and a link to the change request, and the "On my changes" filter shows it
+
+#### Scenario: Requester reassigned or cleared
+- **WHEN** an administrator assigns change `demo` to another member or clears its requester
+- **THEN** the caller's My reviews no longer lists its change requests, and the new requester's My reviews does
+
+#### Scenario: Message with several reasons
+- **WHEN** the caller requests a change on their own change, and a reviewer's change request on the caller's change mentions the caller
+- **THEN** the first is listed once as the caller's own request and the second once as a request on the caller's change
+
+#### Scenario: Discussions and baseline requests
+- **WHEN** a reviewer starts a discussion on a requirement of the caller's change, or requests a change on a baseline spec requirement
+- **THEN** neither is listed as a request on the caller's change
+
+### Requirement: `SP-RV-0034` Carry forward decisions that were already imported
+
+With `carryForward`, an `ALREADY_IMPORTED` record whose imported decision is on text other than the current text SHALL join the `SP-RV-0032` selection. If it is newest, one copy of that decision SHALL be written on the current text, marked carried forward from the imported decision's hash. The imported decision SHALL stay unchanged. No second thread SHALL open. A copy SHALL be written at most once per record.
+
+#### Scenario: Carry forward an earlier import
+
+- **WHEN** an administrator commits with `carryForward` an export whose newest record for a requirement was imported before on earlier wording
+- **THEN** the record is `IMPORTED` and carried forward, the requirement's current outcome is that decision, and the earlier imported event stays in the audit trail on earlier content
+
+#### Scenario: Preview an earlier import
+
+- **WHEN** an administrator previews that export with `carryForward`
+- **THEN** the record is `ALREADY_IMPORTED`, marked carried forward, and nothing is written
+
+#### Scenario: Earlier import on current wording
+
+- **WHEN** the newest record's imported decision is on the current text
+- **THEN** it is `ALREADY_IMPORTED`, not carried forward, and nothing is written
+
+#### Scenario: Run the carry forward again
+
+- **WHEN** the same export is committed with `carryForward` a second time
+- **THEN** the record is `ALREADY_IMPORTED` without carried forward, and no further decision is written
+
+#### Scenario: Carried-forward earlier change request
+
+- **WHEN** the carried record is a change request whose thread was opened at its first import
+- **THEN** no new thread is opened and the existing thread stays outdated on the reviewed text
+
+#### Scenario: Specmorrow decision wins over an earlier import
+
+- **WHEN** a member decided the current text after the record's original time
+- **THEN** the record stays `ALREADY_IMPORTED` without carried forward, and nothing is written
 

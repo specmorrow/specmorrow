@@ -1,6 +1,6 @@
 # ADR sp-032: Actor names are resolved from Keycloak when read, not stored
 
-* Status: proposed
+* Status: accepted
 * Deciders: @mdasberg
 * Date: 2026-10-19
 

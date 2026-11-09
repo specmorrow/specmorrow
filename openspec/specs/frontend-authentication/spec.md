@@ -7,7 +7,9 @@ sidebar_label: Frontend Authentication
 ## Purpose
 
 Defines Keycloak sign-in, sign-out, and browser session behavior for the Angular frontend.
+
 ## Requirements
+
 ### Requirement: Keycloak browser sign-in
 The frontend SHALL authenticate users with the configured OpenID Connect authority and client ID using the authorization-code flow with PKCE, without embedding a client secret.
 

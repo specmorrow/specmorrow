@@ -7,7 +7,9 @@ sidebar_label: Account Management
 ## Purpose
 
 Administrator account lifecycle management backed by Keycloak.
+
 ## Requirements
+
 ### Requirement: `SP-UA-0001` Administrators can read managed accounts
 The system SHALL allow users with the ADMIN role to retrieve managed Keycloak accounts, including `accountId`, username, email, first and last name, enabled state, and managed roles. The system SHALL NOT return credentials. The Keycloak identifier SHALL be exposed as `accountId`, not `id`.
 

@@ -183,7 +183,7 @@ The frontend SHALL provide a standalone `dsInput` attribute directive that appli
 - **THEN** every colour, radius, spacing, and focus value comes from a design-system token
 
 ### Requirement: Accessible tabs
-The frontend SHALL provide a standalone tabs component that renders caller supplied tabs in order as a labelled tab list following the WAI-ARIA tabs pattern. The caller SHALL supply the selected tab and render the matching tab panel; the component SHALL emit selection changes without rendering panel content.
+The frontend SHALL provide a standalone tabs component that renders caller supplied tabs in order as a labelled tab list following the WAI-ARIA tabs pattern. A tab MAY carry an icon and a count, shown beside its label. The caller SHALL supply the selected tab and render the matching tab panel; the component SHALL emit selection changes without rendering panel content.
 
 #### Scenario: Render configured tabs
 - **WHEN** a caller supplies a label, tabs with ids and labels, and a selected id
@@ -208,6 +208,10 @@ The frontend SHALL provide a standalone tabs component that renders caller suppl
 #### Scenario: Other keys
 - **WHEN** a user presses a key other than the arrow keys, Home, or End on a focused tab
 - **THEN** the selection does not change
+
+#### Scenario: Show an icon and a count
+- **WHEN** a caller supplies a tab with the `specs` icon and count 103
+- **THEN** the tab shows a decorative icon, its label and the count 103
 
 ### Requirement: Shared inline alert
 The frontend SHALL provide a standalone alert component for inline messages with a `danger` tone by default and a `warning` tone. A danger alert SHALL use `role="alert"`; a warning alert SHALL use `role="status"` so it does not interrupt. The alert SHALL accept an optional projected action and SHALL use shared tokens for its colors. Screens that show inline error messages or warning callouts SHALL use the shared alert.
@@ -271,3 +275,4 @@ A loading component SHALL set `aria-busy`. Placeholders SHALL be hidden from ass
 #### Scenario: Screen region loads
 - **WHEN** the workspace project list is loading
 - **THEN** it shows the "Your projects" data collection with `aria-busy` and placeholder rows, and the popup shows "Loading projects…"
+

@@ -7,7 +7,9 @@ sidebar_label: Service OpenAPI Contract
 ## Purpose
 
 Defines the reviewable HTTP contract and repeatable server/client generation workflow.
+
 ## Requirements
+
 ### Requirement: The HTTP contract is committed in one OpenAPI source
 
 The system SHALL keep the Specmorrow HTTP contract in `openapi/specmorrow.yaml`. The contract SHALL use `$ref` to split operations, schemas, and parameters across resource files. It SHALL express project creation as an `ADMIN` operation; project list and detail as member-scoped operations; and member listing, addition, and removal operations. The contract SHALL be the input for server and client generation.
