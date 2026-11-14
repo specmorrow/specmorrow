@@ -155,6 +155,7 @@
             @if (baselineReviewsState() === 'error') { <ds-alert>Review information is unavailable.<button dsButton dsAlertAction variant="secondary" (click)="loadBaselineReviews()">Retry reviews</button></ds-alert> }
             @else { <ds-loading label="Loading the requirement…" /><ds-skeleton class="po-skeleton" [lines]="8" /> }
           } @else if (kind === 'change' && comparisonChange(); as change) {
+            <ng-container [ngTemplateOutlet]="prApprovalView" />
             <app-change-comparison display="overview" [showBack]="false" [canDecide]="project.member" [name]="change.name" [files]="change.files" [baseline]="snapshot()?.files ?? []" [selectedPath]="file.path" [sourceCommitSha]="saved.sourceCommitSha" [syncedAt]="saved.syncedAt" [pullRequest]="change.pr?.number" [archived]="change.archived" [earlierArchives]="earlierArchives()" [sameDayArchives]="sameDayArchives()" [laterArchives]="laterArchives()" [priorSpecs]="priorSpecs()"
               [review]="selectedReview()" [reviewsState]="reviewsState()" [saving]="decisionSaving()" [error]="decisionError()" (specSelected)="selectSpecFile($event)" (requirementOpened)="openChangeRequirement($event)" (retryReviews)="loadReviews()"
               [threads]="threads()" [viewerSubject]="viewerSubject()" [threadSaving]="threadSaving()" [threadError]="threadError()" [history]="history()" [historyState]="historyState()" (loadHistory)="loadHistory()" [viewerName]="viewerName()" />
@@ -206,6 +207,7 @@
       } @else if (requirementPage(); as page) {
         <ng-container [ngTemplateOutlet]="requirementPageView" [ngTemplateOutletContext]="{ $implicit: page, file, saved, project }" />
       } @else if (comparisonChange(); as change) {
+        <ng-container [ngTemplateOutlet]="prApprovalView" />
         <app-change-comparison [display]="change.archived ? 'full' : 'list'" (requirementOpened)="openChangeRequirement($event)" [initialHeading]="comparisonHeading()" [showBack]="!headerNavigation()" [canDecide]="project.member" [name]="change.name" [files]="change.files" [baseline]="snapshot()?.files ?? []" [selectedPath]="file.path" [sourceCommitSha]="saved.sourceCommitSha" [syncedAt]="saved.syncedAt" [pullRequest]="change.pr?.number" [archived]="change.archived" [earlierArchives]="earlierArchives()" [sameDayArchives]="sameDayArchives()" [laterArchives]="laterArchives()" [priorSpecs]="priorSpecs()"
           [review]="selectedReview()" [reviewsState]="reviewsState()" [saving]="decisionSaving()" [error]="decisionError()"
           (back)="closeFiles()" (specSelected)="selectSpecFile($event)" (decision)="recordDecision($event.requirement, $event.decision, $event.reason, $event.quote, $event.suggestion, $event.mentions, $event.requester)" (retryReviews)="loadReviews()"
@@ -278,6 +280,7 @@
         @if (!headerNavigation()) { <button dsButton variant="secondary" (click)="closeFiles()">← Back to overview</button> }
         @if (selectedChange()) {
           @if (decisionError()) { <ds-alert>{{ decisionError() }}</ds-alert> }
+          <ng-container [ngTemplateOutlet]="prApprovalView" />
           @if (selectedReview(); as review) {
             <section class="requirement-decisions" aria-label="Requirement decisions"><h2>{{ review.name }}</h2>
               <p role="status">{{ statusLabels[review.status] }} · {{ review.recorded }} / {{ review.total }} decisions</p>
@@ -408,6 +411,7 @@
 
 <ng-template #requirementPageView let-page let-file="file" let-saved="saved" let-project="project">
         @if (decisionError()) { <ds-alert>{{ decisionError() }}</ds-alert> }
+        <ng-container [ngTemplateOutlet]="prApprovalView" />
         <app-requirement-page [specName]="page.name" [requirement]="page.requirement" [heading]="page.heading" [review]="page.review" [position]="page.position" [total]="page.total"
           [previous]="page.previous" [next]="page.next" [events]="page.events" [eventsState]="page.eventsState" [threads]="page.threads" [threadsError]="page.threadsError"
           [versions]="requirementVersions()" [baselineHash]="saved.sourceCommitSha.slice(0, 7)" [importedAt]="(saved.syncedAt | date:'medium') ?? ''" [selection]="requirementSelection()" [changes]="page.changes" (changeOpened)="openRequirementChange($event)" [canDecide]="project.member && !page.change?.archived" [viewerName]="viewerName()" [viewerSubject]="viewerSubject()"
@@ -423,6 +427,16 @@
           (reply)="replyToThread($event.thread, $event.body, $event.mentions)" (threadStatus)="setThreadStatus($event.thread, $event.status)" (startDiscussion)="startDiscussion($event.requirement, $event.body, $event.mentions)"
           [history]="history()" [historyState]="historyState()" (loadHistory)="loadHistory()" [viewerName]="viewerName()" /> }
         </app-requirement-page>
+</ng-template>
+
+<ng-template #prApprovalView>
+  @if (currentApprovalNotice(); as notice) {
+    <ds-alert tone="success">All requirements of PR #{{ notice.number }} are approved. Specmorrow will approve the pull request on GitHub.
+      <button dsButton dsAlertAction variant="secondary" (click)="backToChanges()">Back to changes</button>
+      <button dsButton dsAlertAction variant="secondary" (click)="dismissApprovalNotice()">Dismiss</button>
+    </ds-alert>
+  }
+  @if (approvalLabel(); as label) { <p class="pr-approval" role="status">{{ label }}</p> }
 </ng-template>
 
 <ng-template #requesterFilterView let-id>

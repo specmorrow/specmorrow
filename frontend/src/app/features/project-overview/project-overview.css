@@ -42,3 +42,4 @@ pre { overflow: auto; max-height: 65vh; padding: var(--ds-space-4); background: 
 
 .project-name { text-transform: uppercase; }
 .change-requester { display: flex; align-items: center; gap: var(--ds-space-2); margin: 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.pr-approval { margin: var(--ds-space-2) 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }

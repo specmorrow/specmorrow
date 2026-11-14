@@ -1,0 +1,7 @@
+type: object
+required: [status]
+properties:
+  status:
+    type: string
+    enum: [NONE, SUBMITTED, SKIPPED, REFUSED]
+    description: NONE when no approval was attempted for the head commit; SKIPPED when the PR was closed, merged or at another head; REFUSED when GitHub refused the review.

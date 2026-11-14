@@ -1,6 +1,6 @@
 import { Component, computed, effect, ElementRef, inject, input, OnDestroy, output, signal, untracked, viewChild } from '@angular/core';
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
-import { CommentApi, Configuration, OpenSpecPullRequestApi, type ChangeRequestThreadDto, type ChangeRequesterDto, type MentionRecipientDto, type MentionRequest, type UpdateChangeRequestThreadStatusRequestStatusEnum, type ChangePullRequestCollectionDto, type ChangePullRequestDto, type OpenSpecPriorSpecDto, GitHubApi, OpenSpecApi, ProjectApi, ReviewApi, ResponseError, type ChangeReviewSummaryDto, type RequirementReviewDto, type RecordRequirementDecisionRequestDecisionEnum, type DecisionEventDto, type RequirementVersionDto, type GitHubConnectionDto, type OpenSpecSnapshotDto, type OpenSpecSnapshotFileDto, type ProjectDto } from '@core/api/generated';
+import { CommentApi, Configuration, OpenSpecPullRequestApi, type ChangeRequestThreadDto, type ChangeRequesterDto, type MentionRecipientDto, type MentionRequest, type UpdateChangeRequestThreadStatusRequestStatusEnum, type ChangePullRequestCollectionDto, type ChangePullRequestDto, type OpenSpecPriorSpecDto, GitHubApi, OpenSpecApi, ProjectApi, ReviewApi, ResponseError, type ChangeReviewSummaryDto, type PullRequestApprovalDtoStatusEnum, type RequirementReviewDto, type RecordRequirementDecisionRequestDecisionEnum, type DecisionEventDto, type RequirementVersionDto, type GitHubConnectionDto, type OpenSpecSnapshotDto, type OpenSpecSnapshotFileDto, type ProjectDto } from '@core/api/generated';
 import { AuthenticationService } from '@core/auth/authentication';
 import { Alert } from '@shared/ui/alert/alert';
 import { DsButton } from '@shared/ui/button/button';
@@ -37,6 +37,18 @@ function capabilityCounts(changes: readonly { files: readonly OpenSpecSnapshotFi
 /** A change folder's name without the date an archive adds, so a change keeps its requester when archived. */
 const changeName = (name: string) => name.replace(/^\d{4}-\d{2}-\d{2}-/, '');
 const deltaSpecPath = /^(?:changes\/archive|archive|changes)\/[^/]+\/specs\/.+\/spec\.md$/;
+const approvalKey = (pr: ChangePullRequestDto) => `${pr.repositoryId}:${pr.number}:${pr.headSha}`;
+/** The rule of SP-RV-0057: some change of the PR has requirements and every requirement of every change is approved. */
+function prFullyApproved(reviews: readonly ChangeReviewSummaryDto[], pr: ChangePullRequestDto): boolean {
+  const prefix = `pr:${pr.repositoryId}:${pr.number}:`;
+  const changes = reviews.filter(review => review.changePath.startsWith(prefix));
+  return changes.some(change => change.requirements.length > 0) && changes.every(change => change.requirements.every(requirement => requirement.decision === 'APPROVED'));
+}
+const approvalLabels: Record<Exclude<PullRequestApprovalDtoStatusEnum, 'NONE'>, string> = {
+  SUBMITTED: 'Approved on GitHub',
+  SKIPPED: 'Not sent to GitHub: the pull request was closed, merged or changed',
+  REFUSED: 'GitHub refused the approval',
+};
 
 @Component({
   selector: 'app-project-overview',
@@ -141,6 +153,23 @@ export class ProjectOverview implements OnDestroy {
   protected readonly reviewByPath = computed(() => new Map(this.reviews().map(review => [review.changePath, review])));
   protected readonly decisionSaving = signal(false);
   protected readonly decisionError = signal('');
+  /** SP-RV-0058: shown to the member whose decision left every requirement of the PR approved. */
+  protected readonly approvalNotice = signal<{ key: string; number: number } | null>(null);
+  /** SP-RV-0059: the GitHub approval outcome of the selected PR's saved head; `sending` is local to the completing decision. */
+  protected readonly approvalStatus = signal<{ key: string; status: PullRequestApprovalDtoStatusEnum } | null>(null);
+  private readonly approvalSending = signal<string | null>(null);
+  private approvalRequest = 0;
+  protected readonly currentApprovalNotice = computed(() => {
+    const notice = this.approvalNotice(), pr = this.selectedPr();
+    return notice && pr && notice.key === approvalKey(pr) ? notice : null;
+  });
+  protected readonly approvalLabel = computed(() => {
+    const pr = this.selectedPr(), status = this.approvalStatus();
+    const key = pr ? approvalKey(pr) : null;
+    if (!key || status?.key !== key) return null;
+    if (status.status === 'NONE') return this.approvalSending() === key ? 'Sending approval to GitHub' : null;
+    return approvalLabels[status.status];
+  });
   protected readonly history = signal<readonly DecisionEventDto[] | null>(null);
   protected readonly historyState = signal<ActivityState>('idle');
   // SP-RV-0026: decisions on the baseline spec shown in the detail view.
@@ -424,6 +453,7 @@ export class ProjectOverview implements OnDestroy {
       if (code !== undefined) untracked(() => this.navDomains.update(value => value.has(code) ? value : new Set([...value, code])));
     });
     effect(() => { this.selectedFile(); untracked(() => { this.specTab.set('spec-purpose'); this.showResolvedSpecThreads.set(false); }); });
+    effect(() => { const pr = this.selectedPr(); untracked(() => void this.loadApproval(pr)); });
     effect(() => {
       const ref = this.projectRef();
       untracked(() => void this.load(ref));
@@ -870,7 +900,11 @@ export class ProjectOverview implements OnDestroy {
       if (generation === this.generation && currentSource()) {
         const pr = source;
         const changePath = pr ? `pr:${pr.repositoryId}:${pr.number}:${updated.changePath}` : updated.changePath;
+        const wasApproved = pr ? prFullyApproved(this.reviews(), pr) : true;
         (baseline ? this.baselineReviews : this.reviews).update(reviews => reviews.map(review => review.changePath === changePath ? { ...updated, changePath } : review));
+        if (pr && !wasApproved && prFullyApproved(this.reviews(), pr)) {
+          this.approvalNotice.set({ key: approvalKey(pr), number: pr.number }); this.approvalSending.set(approvalKey(pr));
+        }
         const saved = updated.requirements.find(item => item.path === requirement.path && item.requirement === requirement.requirement);
         if (saved?.decidedBy && saved.decidedAt) {
           // Prepend the returned event instead of refetching the whole trail.
@@ -884,6 +918,29 @@ export class ProjectOverview implements OnDestroy {
     } finally {
       if (generation === this.generation) this.decisionSaving.set(false);
     }
+  }
+
+  /** Reads the GitHub approval outcome of {@code pr}'s saved head; the status is supplementary, so a failed read shows nothing (SP-RV-0059). */
+  private async loadApproval(pr: ChangePullRequestDto | null): Promise<void> {
+    const request = ++this.approvalRequest;
+    if (!pr) { this.approvalStatus.set(null); return; }
+    try {
+      const approval = await this.reviewApi.getPullRequestApproval({ ref: this.projectRef(), commitSha: pr.headSha, pullRequest: pr.number, sourceRepository: pr.repositoryId });
+      if (request === this.approvalRequest) this.approvalStatus.set({ key: approvalKey(pr), status: approval.status });
+    } catch {
+      if (request === this.approvalRequest) this.approvalStatus.set(null);
+    }
+  }
+
+  protected dismissApprovalNotice(): void {
+    this.approvalNotice.set(null);
+    void this.loadApproval(this.selectedPr());
+  }
+
+  protected backToChanges(): void {
+    this.approvalNotice.set(null);
+    this.closeFiles();
+    this.sectionChange.emit('changes');
   }
 
   /** Refreshes threads and versions after a decision and shows the result in the requirement page's side panel (SP-RV-0041). */

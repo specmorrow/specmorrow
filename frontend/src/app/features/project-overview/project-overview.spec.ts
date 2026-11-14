@@ -1289,4 +1289,102 @@ describe('ProjectOverview scenarios', () => {
     expect(sync).not.toHaveBeenCalled(); expect(text()).toContain('Proposed change 42'); expect(text()).not.toContain('HTTP 403');
   });
 
+  describe('PR approval confirmation and GitHub status (SP-RV-0058, SP-RV-0059)', () => {
+    const delta = { ...changeDelta, content: '## MODIFIED Requirements\n### Requirement: Profile\nEdited profile' };
+    const second = { path: 'changes/other/specs/project/spec.md', content: '## ADDED Requirements\n### Requirement: Owner\nSaved owner', archived: false, contentHash: 'other' };
+    const summary = (name: string, path: string, requirement: string, decision: 'PENDING' | 'APPROVED' | 'REJECTED'): ChangeReviewSummaryDto => ({
+      changePath: `changes/${name}`, name, status: decision === 'APPROVED' ? 'APPROVED' : 'NOT_STARTED', total: 1, recorded: decision === 'PENDING' ? 0 : 1, approved: decision === 'APPROVED' ? 1 : 0,
+      rejected: decision === 'REJECTED' ? 1 : 0, changesRequested: 0, pending: decision === 'PENDING' ? 1 : 0, capabilities: ['account'],
+      requirements: [{ path, requirement, contentVersion: 1, contentHash: 'hash', decision }] });
+    const notice = () => fixture.nativeElement.querySelector('ds-alert.ds-alert--success') as HTMLElement | null;
+    const status = () => (fixture.nativeElement.querySelector('.pr-approval') as HTMLElement | null)?.textContent?.trim() ?? null;
+    let approval: ReturnType<typeof vi.spyOn>;
+    let record: ReturnType<typeof vi.spyOn>;
+
+    /** Opens PR 42's Profile requirement page; {@code other} is the decision on the PR's second change. */
+    async function openPrRequirement(profile: 'PENDING' | 'APPROVED', other: 'PENDING' | 'APPROVED' | 'REJECTED') {
+      vi.mocked(OpenSpecPullRequestApi.prototype.listOpenSpecChangePullRequests).mockResolvedValue({ available: true, pullRequests: [{ ...pr(42), files: [...pr(42).files, delta, second] }] });
+      vi.mocked(ReviewApi.prototype.listChangeReviews).mockImplementation(async request => request.pullRequest === 42
+        ? [summary('new', delta.path, 'Profile', profile), summary('other', second.path, 'Owner', other)] : []);
+      window.history.replaceState(null, '', `/projects/project-a?spec=${encodeURIComponent(delta.path)}&pr=42&head=pr-head-42&repository=1234&requirement=Profile`);
+      await render(); await settle(); await settle();
+    }
+
+    beforeEach(() => {
+      approval = vi.spyOn(ReviewApi.prototype, 'getPullRequestApproval').mockResolvedValue({ status: 'NONE' });
+      record = vi.spyOn(ReviewApi.prototype, 'recordRequirementDecision').mockResolvedValue(summary('new', delta.path, 'Profile', 'APPROVED'));
+    });
+
+    it('Last requirement of the PR approved: confirms on the page without moving and shows Sending', async () => {
+      await openPrRequirement('PENDING', 'APPROVED');
+      expect(approval).toHaveBeenCalledWith({ ref: 'project-a', commitSha: 'pr-head-42', pullRequest: 42, sourceRepository: 1234 });
+      expect(status()).toBeNull();
+      click('Approve'); await settle();
+      expect(record).toHaveBeenCalledWith(expect.objectContaining({ pullRequest: 42, sourceRepository: 1234 }));
+      await vi.waitFor(() => { fixture.detectChanges(); expect(notice()?.textContent).toContain('All requirements of PR #42 are approved. Specmorrow will approve the pull request on GitHub.'); });
+      expect(notice()?.getAttribute('role')).toBe('status');
+      expect(new URLSearchParams(location.search).get('requirement')).toBe('Profile');
+      expect(status()).toBe('Sending approval to GitHub');
+    });
+
+    it('Back to changes: opens the Changes section and removes the confirmation', async () => {
+      await openPrRequirement('PENDING', 'APPROVED');
+      const sections: string[] = []; fixture.componentInstance.sectionChange.subscribe(section => sections.push(section));
+      click('Approve'); await settle();
+      await vi.waitFor(() => { fixture.detectChanges(); expect(notice()).not.toBeNull(); });
+      click('Back to changes');
+      expect(sections).toContain('changes'); expect(notice()).toBeNull();
+      expect(fixture.nativeElement.querySelector('app-requirement-page')).toBeNull();
+    });
+
+    it('Dismiss: removes the confirmation and reads the GitHub status again', async () => {
+      await openPrRequirement('PENDING', 'APPROVED');
+      click('Approve'); await settle();
+      await vi.waitFor(() => { fixture.detectChanges(); expect(notice()).not.toBeNull(); });
+      approval.mockResolvedValue({ status: 'SUBMITTED' });
+      click('Dismiss');
+      expect(notice()).toBeNull();
+      await vi.waitFor(() => { fixture.detectChanges(); expect(status()).toBe('Approved on GitHub'); });
+    });
+
+    it('PR not yet fully approved: shows no confirmation', async () => {
+      await openPrRequirement('PENDING', 'REJECTED');
+      click('Approve'); await settle();
+      expect(record).toHaveBeenCalled(); expect(notice()).toBeNull(); expect(status()).toBeNull();
+    });
+
+    it('PR already fully approved: approving again shows no confirmation', async () => {
+      await openPrRequirement('APPROVED', 'APPROVED');
+      (fixture.componentInstance as unknown as { recordDecision(requirement: unknown, decision: string): Promise<void> })
+        .recordDecision(summary('new', delta.path, 'Profile', 'APPROVED').requirements[0], 'APPROVED');
+      await settle();
+      expect(record).toHaveBeenCalled(); expect(notice()).toBeNull();
+    });
+
+    it('Baseline decision: shows no confirmation', async () => {
+      const baseline: ChangeReviewSummaryDto = { ...summary('account', 'specs/account/spec.md', 'Profile', 'PENDING'), changePath: 'specs/account' };
+      vi.mocked(ReviewApi.prototype.listBaselineReviews).mockResolvedValue([baseline]);
+      record.mockResolvedValue({ ...baseline, status: 'APPROVED', requirements: [{ ...baseline.requirements[0], decision: 'APPROVED' }] });
+      window.history.replaceState(null, '', `/projects/project-a?spec=${encodeURIComponent('specs/account/spec.md')}&requirement=Profile`);
+      await render(); await settle();
+      click('Approve'); await settle();
+      expect(record).toHaveBeenCalled(); expect(notice()).toBeNull();
+    });
+
+    it.each([
+      ['SUBMITTED', 'Approved on GitHub'],
+      ['SKIPPED', 'Not sent to GitHub: the pull request was closed, merged or changed'],
+      ['REFUSED', 'GitHub refused the approval'],
+    ] as const)('GitHub status %s: the PR change page shows "%s"', async (outcome, label) => {
+      approval.mockResolvedValue({ status: outcome });
+      await openPrRequirement('APPROVED', 'APPROVED');
+      await vi.waitFor(() => { fixture.detectChanges(); expect(status()).toBe(label); });
+    });
+
+    it('GitHub status NONE without a completing decision: the PR change page shows no status', async () => {
+      await openPrRequirement('APPROVED', 'APPROVED');
+      expect(approval).toHaveBeenCalled(); expect(status()).toBeNull();
+    });
+  });
+
 });

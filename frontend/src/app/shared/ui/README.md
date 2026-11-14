@@ -84,7 +84,7 @@ Import `Tabs` and `Tab` from `@shared/ui/tabs/tabs`. Pass an accessible `label`,
 
 ## Alert
 
-Import `Alert` from `@shared/ui/alert/alert` and place the message inside `<ds-alert>...</ds-alert>`. The default `tone="danger"` uses the danger colors and `role="alert"`, so assistive technology announces it immediately; use it for errors. Use `tone="warning"` for a callout that should not interrupt, such as a review note; it uses the warning colors and `role="status"`. Mark one projected element with `dsAlertAction`, for example `<button dsButton dsAlertAction variant="secondary">Retry</button>`, to place a recovery action at the end of the alert; it wraps below the message on narrow screens. The alert has paragraph-like block spacing; screens set any other outer margin through a layout class.
+Import `Alert` from `@shared/ui/alert/alert` and place the message inside `<ds-alert>...</ds-alert>`. The default `tone="danger"` uses the danger colors and `role="alert"`, so assistive technology announces it immediately; use it for errors. Use `tone="warning"` for a callout that should not interrupt, such as a review note; it uses the warning colors and `role="status"`. Use `tone="success"` for a confirmation that should not interrupt, such as a completed review; it uses the success colors and `role="status"`. Mark one projected element with `dsAlertAction`, for example `<button dsButton dsAlertAction variant="secondary">Retry</button>`, to place a recovery action at the end of the alert; it wraps below the message on narrow screens. The alert has paragraph-like block spacing; screens set any other outer margin through a layout class.
 
 ## Dialog
 

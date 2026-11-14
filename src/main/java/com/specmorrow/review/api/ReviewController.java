@@ -8,12 +8,14 @@ import com.specmorrow.dto.ChangeReviewSummaryDto;
 import com.specmorrow.dto.DecisionEventDto;
 import com.specmorrow.dto.DecisionImportRequest;
 import com.specmorrow.dto.DecisionImportResultDto;
+import com.specmorrow.dto.PullRequestApprovalDto;
 import com.specmorrow.dto.RecordRequirementDecisionRequest;
 import com.specmorrow.dto.RequirementVersionDto;
 import com.specmorrow.dto.ReviewMentionDto;
 import com.specmorrow.dto.SetChangeRequesterRequest;
 import com.specmorrow.review.service.ChangeRequesterMutationService;
 import com.specmorrow.review.service.ChangeRequesterQueryService;
+import com.specmorrow.review.service.PullRequestApprovalQueryService;
 import com.specmorrow.review.service.RequirementDecisionMutationService;
 import com.specmorrow.review.service.RequirementDecisionQueryService;
 import com.specmorrow.review.service.ReviewMentionQueryService;
@@ -34,6 +36,7 @@ public class ReviewController implements ReviewApi {
     private final ReviewMentionQueryService mentionQueryService;
     private final ChangeRequesterMutationService requesterMutationService;
     private final ChangeRequesterQueryService requesterQueryService;
+    private final PullRequestApprovalQueryService approvalQueryService;
 
     @Override
     @PreAuthorize("isAuthenticated()")
@@ -58,6 +61,12 @@ public class ReviewController implements ReviewApi {
     @PreAuthorize("isAuthenticated()")
     public List<ChangeReviewSummaryDto> listChangeReviews(final String ref, final String commitSha, final Long pullRequest, final Long sourceRepository) {
         return decisionQueryService.list(ref, commitSha, SecurityContextHolder.getContext().getAuthentication().getName(), pullRequest, sourceRepository);
+    }
+
+    @Override
+    @PreAuthorize("isAuthenticated()")
+    public PullRequestApprovalDto getPullRequestApproval(final String ref, final String commitSha, final Long pullRequest, final Long sourceRepository) {
+        return approvalQueryService.get(ref, commitSha, SecurityContextHolder.getContext().getAuthentication().getName(), pullRequest, sourceRepository);
     }
 
     @Override

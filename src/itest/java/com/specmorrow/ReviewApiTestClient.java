@@ -139,6 +139,11 @@ public final class ReviewApiTestClient {
                 .param("pullRequest", Long.toString(number)).param("sourceRepository", "1234").with(token.apply(subject, false)));
     }
 
+    public ResultActions getPullRequestApproval(final String ref, final String sha, final String subject, final long number) throws Exception {
+        return mvc.perform(get("/api/projects/{ref}/openspec/snapshots/{sha}/pull-request-approval", ref, sha)
+                .param("pullRequest", Long.toString(number)).param("sourceRepository", "1234").with(token.apply(subject, false)));
+    }
+
     public ResultActions recordPullRequestDecision(final String ref, final String sha, final String subject,
             final long number, final String body) throws Exception {
         return mvc.perform(post("/api/projects/{ref}/openspec/snapshots/{sha}/decisions", ref, sha)
