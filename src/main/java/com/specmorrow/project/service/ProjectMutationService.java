@@ -1,6 +1,7 @@
 package com.specmorrow.project.service;
 
 import java.time.Instant;
+import java.util.List;
 
 import com.specmorrow.common.entity.DeletedReason;
 import com.specmorrow.common.exception.IdempotencyKeyReusedException;
@@ -35,6 +36,8 @@ import tools.jackson.databind.json.JsonMapper;
 @Transactional
 @RequiredArgsConstructor
 public class ProjectMutationService {
+    private static final String REMOVE_OPERATION = "project:remove";
+
     private final ProjectRepository projects;
     private final ProjectMemberRepository members;
     private final ProjectAccessService access;
@@ -43,6 +46,7 @@ public class ProjectMutationService {
     private final ProjectOperationOutcomeRepository outcomes;
     private final ProjectIdempotencyProperties idempotencyProperties;
     private final JsonMapper jsonMapper;
+    private final List<ProjectRemovalListener> listeners;
 
     @PreAuthorize("hasRole('ADMIN')")
     public ProjectDto create(
@@ -193,6 +197,38 @@ public class ProjectMutationService {
         }
         if (claim.claimedId() != null) {
             outcomes.save(new ProjectOperationOutcome(claim.claimedId(), project, member));
+        }
+    }
+
+    public void remove(final String internalRef, final String subject, final boolean administrator, final String idempotencyKey) {
+        if (!administrator) {
+            // Always throws: 403 for a member or owner, a non-disclosing 404 for everyone else.
+            access.requireMembershipManager(internalRef, subject, false);
+        }
+        // Includes removed projects so a retried removal can still be replayed (SP-P-0004).
+        final Project project = projects.findByInternalRef(internalRef).orElseThrow(ProjectNotFoundException::new);
+        projects.lock(project);
+        final Claim claim = idempotencyClaims.claim(idempotencyKey, REMOVE_OPERATION, idempotencyKey == null
+                ? null : ContentFingerprint.hmacSha256Hex(idempotencyProperties.getPepper(), internalRef));
+        if (claim.isReplay()) {
+            outcomes.findById(claim.claimedId())
+                    .filter(outcome -> outcome.getProject().getId().equals(project.getId()))
+                    .orElseThrow(ProjectNotFoundException::new);
+            if (claim.contentMismatch()) {
+                throw new IdempotencyKeyReusedException();
+            }
+            return;
+        }
+        if (project.isDeleted()) {
+            throw new ProjectNotFoundException();
+        }
+        final Instant now = Instant.now();
+        project.delete(now, DeletedReason.ARCHIVED);
+        members.findAllByProjectAndDeletedAtAfterOrderByCreatedAtAscSubjectAsc(project, now)
+                .forEach(member -> member.delete(now, DeletedReason.ARCHIVED));
+        listeners.forEach(listener -> listener.projectRemoved(project, now));
+        if (claim.claimedId() != null) {
+            outcomes.save(new ProjectOperationOutcome(claim.claimedId(), project, null));
         }
     }
 }

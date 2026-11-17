@@ -6,7 +6,7 @@ import { Component, ElementRef, effect, input, model, viewChild } from '@angular
   standalone: true,
   template: `
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- backdrop click; Escape closes the native dialog -->
-    <dialog #dialog [attr.aria-labelledby]="titleId" (close)="open.set(false)" (click)="backdrop($event)">
+    <dialog #dialog [class.ds-dialog--small]="size() === 'small'" [attr.aria-labelledby]="titleId" (close)="open.set(false)" (click)="backdrop($event)">
       <header class="ds-dialog__head">
         <h2 [id]="titleId">{{ title() }}</h2>
         <button type="button" class="ds-dialog__close" aria-label="Close" (click)="open.set(false)">×</button>
@@ -20,6 +20,8 @@ export class Dialog {
   private static next = 0;
   readonly title = input.required<string>();
   readonly open = model(false);
+  /** `small` fits a short confirmation; the default fits comparisons and forms. */
+  readonly size = input<'large' | 'small'>('large');
   protected readonly titleId = `ds-dialog-${Dialog.next++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 

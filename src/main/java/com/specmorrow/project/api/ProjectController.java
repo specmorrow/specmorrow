@@ -53,6 +53,12 @@ public class ProjectController implements ProjectApi {
 
     @Override
     @PreAuthorize("isAuthenticated()")
+    public void deleteProject(final String ref, final String idempotencyKey) {
+        mutationService.remove(ref, subject(), isAdministrator(), idempotencyKey);
+    }
+
+    @Override
+    @PreAuthorize("isAuthenticated()")
     public List<ProjectMemberDto> listProjectMembers(final String ref) {
         return queryService.listMembers(ref, subject());
     }

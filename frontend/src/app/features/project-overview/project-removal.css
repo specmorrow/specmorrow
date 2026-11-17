@@ -1,0 +1,6 @@
+:host { display: block; min-width: 0; }
+.removal { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-4); flex-wrap: wrap; border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); padding: var(--ds-space-6); background: var(--ds-color-surface); }
+.removal h2 { margin: 0 0 var(--ds-space-1); color: var(--ds-color-text); font-size: 1rem; letter-spacing: -0.02em; }
+.removal p { margin: 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); line-height: 1.5; }
+.removal-copy { margin: 0 0 var(--ds-space-4); line-height: 1.5; }
+.removal-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-2); flex-wrap: wrap; margin-top: var(--ds-space-4); }

@@ -88,7 +88,7 @@ Import `Alert` from `@shared/ui/alert/alert` and place the message inside `<ds-a
 
 ## Dialog
 
-Import `Dialog` from `@shared/ui/dialog/dialog` and place the content inside `<ds-dialog title="…" [(open)]="open">…</ds-dialog>`. It uses the native `dialog` element as a modal: focus stays inside while it is open, Escape, the close button and a click on the backdrop set `open` to false, and the browser returns focus to the opener. The `title` names the dialog through `aria-labelledby`. Mark one projected element with `dsDialogToolbar`, such as a `ds-segmented` view switch, to keep it under the header while the body scrolls. Give the opening button `aria-haspopup="dialog"`. Below 641px the dialog fills the screen.
+Import `Dialog` from `@shared/ui/dialog/dialog` and place the content inside `<ds-dialog title="…" [(open)]="open">…</ds-dialog>`. It uses the native `dialog` element as a modal: focus stays inside while it is open, Escape, the close button and a click on the backdrop set `open` to false, and the browser returns focus to the opener. The `title` names the dialog through `aria-labelledby`. Mark one projected element with `dsDialogToolbar`, such as a `ds-segmented` view switch, to keep it under the header while the body scrolls. Give the opening button `aria-haspopup="dialog"`. Set `size="small"` for a short confirmation, such as removing a project: it is 480px wide on larger screens; put Cancel before the destructive `variant="danger"` button and keep the dialog open with a `ds-alert` when the action fails. Below 641px every dialog fills the screen.
 
 ## Text diff
 

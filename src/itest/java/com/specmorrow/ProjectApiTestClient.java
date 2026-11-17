@@ -143,6 +143,26 @@ public final class ProjectApiTestClient {
                         .content(jsonMapper.writeValueAsString(request)));
     }
 
+    public ResultActions deleteProject(
+            final String ref, final String subject, final boolean administrator) throws Exception {
+        return deleteProject(ref, subject, administrator, null);
+    }
+
+    public ResultActions deleteProject(
+            final String ref, final String subject, final boolean administrator, final String key)
+            throws Exception {
+        final MockHttpServletRequestBuilder builder =
+                delete("/api/projects/{ref}", ref).with(token.apply(subject, administrator));
+        if (key != null) {
+            builder.header("Idempotency-Key", key);
+        }
+        return mockMvc.perform(builder);
+    }
+
+    public ResultActions deleteProjectWithoutAuthentication(final String ref) throws Exception {
+        return mockMvc.perform(delete("/api/projects/{ref}", ref));
+    }
+
     public ResultActions listProjects(final String subject) throws Exception {
         return listProjects(subject, false);
     }

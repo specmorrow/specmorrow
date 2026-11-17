@@ -229,7 +229,10 @@
                 @if (formMode === 'create') { <p>You become the owner. Add teammates from Edit project once it is created.</p> }
               </aside>
             </div>
-            @if (formMode === 'edit' && editingProject(); as project) { <app-project-members class="project-form-members" [projectRef]="project.internalRef" /> }
+            @if (formMode === 'edit' && editingProject(); as project) {
+              <app-project-members class="project-form-members" [projectRef]="project.internalRef" />
+              @if (project.canManage) { <app-project-removal class="project-form-members" [project]="project" (removed)="projectRemoved($event)" /> }
+            }
           </section>
         }
         @if (!projectFormMode()) {

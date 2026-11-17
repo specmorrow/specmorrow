@@ -28,4 +28,11 @@ describe('Dialog', () => {
     expect(fixture.componentInstance.open()).toBe(false);
     expect(dialog.hasAttribute('open')).toBe(false);
   });
+
+  it('renders a narrow confirmation dialog when size is small', async () => {
+    TestBed.overrideTemplate(Host, `<ds-dialog title="Remove?" size="small" [(open)]="open"><p>Body</p></ds-dialog>`);
+    const fixture = TestBed.createComponent(Host);
+    await fixture.whenStable();
+    expect((fixture.nativeElement as HTMLElement).querySelector('dialog')!.classList).toContain('ds-dialog--small');
+  });
 });

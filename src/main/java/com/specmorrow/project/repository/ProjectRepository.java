@@ -18,6 +18,9 @@ public interface ProjectRepository
         extends JpaRepository<Project, Long>, RevisionRepository<Project, Long, Long> {
     Optional<Project> findByInternalRefAndDeletedAtAfter(String internalRef, Instant now);
 
+    /** Includes removed projects; only removal replay may use it, every other read filters on deletion. */
+    Optional<Project> findByInternalRef(String internalRef);
+
     List<Project> findAllByDeletedAtAfterOrderByCreatedAtDesc(Instant now);
 
     @Query(

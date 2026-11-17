@@ -11,6 +11,7 @@ import type { MenuGroup, MenuItem } from '@shared/ui/left-menu/left-menu';
 import { Panel } from '@shared/ui/panel/panel';
 import { Tabs, type Tab } from '@shared/ui/tabs/tabs';
 import { ProjectMembers } from '@features/project-overview/project-members';
+import { ProjectRemoval } from '@features/project-overview/project-removal';
 import { Avatars } from '@shared/ui/avatars/avatars';
 import { AccountApi, Configuration, GitHubApi, OpenSpecApi, ProjectApi, ResponseError, type AccountDto, type CreateAccountRequestRolesEnum, type GitHubConnectionDto, type ProjectDto, type UpdateAccountRequestRolesEnum } from '@core/api/generated';
 import { DataCollection, type DataColumn, type DataRow } from '@shared/ui/data-collection/data-collection';
@@ -25,7 +26,7 @@ function readNavCollapsed(): boolean {
 @Component({
   selector: 'app-workspace-page',
   standalone: true,
-  imports: [NgTemplateOutlet, DsButton, DsInput, Panel, Avatars, DataCollection, ProjectOverview, ProjectMembers, AnalyticsPage, MyReviewsPage, Tabs, Alert, Loading],
+  imports: [NgTemplateOutlet, DsButton, DsInput, Panel, Avatars, DataCollection, ProjectOverview, ProjectMembers, ProjectRemoval, AnalyticsPage, MyReviewsPage, Tabs, Alert, Loading],
   templateUrl: './workspace-page.html',
   styleUrls: ['./workspace-page.css', './workspace-frame.css'],
 })
@@ -571,6 +572,12 @@ export class WorkspacePage implements OnDestroy {
 
   ngOnDestroy(): void { window.removeEventListener('popstate', this.restoreNavigation); this.wideQuery?.removeEventListener('change', this.onWideChange); }
 
+
+  protected projectRemoved(ref: string): void {
+    if (this.lastProject() === ref) this.lastProject.set(null);
+    this.closeProjectForm();
+    void this.loadProjects();
+  }
 
   protected closeProjectForm(): void {
     this.projectFormMode.set(null);

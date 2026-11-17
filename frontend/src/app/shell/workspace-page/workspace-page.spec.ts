@@ -236,6 +236,31 @@ describe('project overview navigation scenarios', () => {
     expect(fixture.nativeElement.querySelector('.github-form').textContent).not.toMatch(/installation/i);
   });
 
+  it('SP-P-0022 Administrator confirms removal: the edit form offers removal and returns to the project list without the project', async () => {
+    vi.mocked(ProjectApi.prototype.getProject).mockResolvedValue({ internalRef: 'project-a', name: 'Alpha', canManage: true, member: true });
+    vi.spyOn(ProjectApi.prototype, 'listProjectMembers').mockResolvedValue([]);
+    vi.spyOn(AccountApi.prototype, 'listAccounts').mockResolvedValue([]);
+    vi.spyOn(GitHubApi.prototype, 'listGitHubApps').mockResolvedValue([]);
+    const remove = vi.spyOn(ProjectApi.prototype, 'deleteProject').mockResolvedValue();
+    window.history.replaceState({}, '', '/projects/project-a'); const fixture = TestBed.createComponent(WorkspacePage); await settled(fixture);
+    click(fixture, 'Project settings'); await settled(fixture);
+    vi.mocked(ProjectApi.prototype.listProjects).mockResolvedValue([{ internalRef: 'project-b', name: 'Beta', canManage: false, member: true }]);
+    click(fixture, 'Remove project'); await settled(fixture);
+    const dialog = fixture.nativeElement.querySelector('app-project-removal dialog') as HTMLDialogElement;
+    ([...dialog.querySelectorAll('button')].find(item => item.textContent?.trim() === 'Remove project') as HTMLButtonElement).click();
+    await vi.waitFor(() => { fixture.detectChanges(); expect(fixture.nativeElement.querySelector('#project-form-title')).toBeNull(); });
+    await settled(fixture);
+    expect(remove).toHaveBeenCalledWith({ ref: 'project-a', idempotencyKey: expect.any(String) });
+    expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Projects');
+    expect(fixture.nativeElement.textContent).not.toContain('Alpha');
+  });
+
+  it('SP-P-0022 Non-administrator views a project: no removal action is shown', async () => {
+    window.history.replaceState({}, '', '/settings/projects'); const fixture = TestBed.createComponent(WorkspacePage); await settled(fixture);
+    expect(fixture.nativeElement.querySelector('app-project-removal')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Remove project');
+  });
+
   it('Overview menu returns to the selected project: the product name shows the project list from which it reopens', async () => {
     vi.spyOn(OpenSpecPullRequestApi.prototype, 'listOpenSpecChangePullRequests').mockResolvedValue({ available: false, pullRequests: [] });
     window.history.replaceState({}, '', '/projects/project-a');
