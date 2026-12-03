@@ -2,6 +2,7 @@
 # Libraries managed by the Spring Boot or JUnit BOM are declared without a version in build.gradle.
 
 [versions]
+changelogPlugin = "2.5.0"
 checkstyle = "14.5.0"
 dockerComposePlugin = "0.17.21"
 feign = "13.19"
@@ -14,6 +15,7 @@ lombok = "1.18.48"
 mapstruct = "1.6.3"
 nodeGradlePlugin = "7.1.0"
 openApiGenerator = "7.28.0"
+releasePlugin = "3.2.0"
 shedlock = "7.12.0"
 spotbugs = "4.10.5"
 springBoot = "4.2.0"
@@ -40,9 +42,11 @@ spring-modulith-starter-test = { module = "org.springframework.modulith:spring-m
 wiremock-spring-boot = { module = "org.wiremock.integrations:wiremock-spring-boot", version.ref = "wiremockSpringBoot" }
 
 [plugins]
+changelog = { id = "org.jetbrains.changelog", version.ref = "changelogPlugin" }
 docker-compose = { id = "com.avast.gradle.docker-compose", version.ref = "dockerComposePlugin" }
 itest = { id = "com.softeq.gradle.itest", version.ref = "itestPlugin" }
 jib = { id = "com.google.cloud.tools.jib", version.ref = "jibPlugin" }
 node = { id = "com.github.node-gradle.node", version.ref = "nodeGradlePlugin" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openApiGenerator" }
+release = { id = "net.researchgate.release", version.ref = "releasePlugin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
