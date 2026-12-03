@@ -6,6 +6,10 @@
     {
       "username": "admin",
       "enabled": true,
+      "email": "admin@example.com",
+      "emailVerified": true,
+      "firstName": "Local",
+      "lastName": "Admin",
       "credentials": [
         {"type": "password", "value": "admin-dev-only", "temporary": false}
       ],
