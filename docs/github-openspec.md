@@ -14,7 +14,7 @@ specmorrow:
         private-key: ${SECONDARY_GITHUB_APP_PRIVATE_KEY}
 ```
 
-Grant each App **Contents: read-only** permission and install it only on repositories that Specmorrow should import. No Vault service is required by this release; use the secret facility already provided by the deployment environment. Configure a separate list entry for every App/key pair.
+Grant each App **Contents: read-only**, **Pull requests: read and write** (see [Pull request approval](#pull-request-approval)), and install it only on repositories that Specmorrow should import. No Vault service is required by this release; use the secret facility already provided by the deployment environment. Configure a separate list entry for every App/key pair.
 
 ## Connect a project
 
@@ -37,7 +37,7 @@ A repeat sync at the same commit reuses its saved snapshot. If GitHub is unavail
 
 ## OpenSpec pull request discovery
 
-Grant the configured GitHub App **Pull requests: read** as well as **Contents: read**, then approve the updated installation permissions. No user token or GitHub write permission is needed.
+Discovery needs **Pull requests: read** as well as **Contents: read**. No user token is needed.
 
 Connected projects discover open PRs (including drafts) every fifteen minutes at UTC minutes 00, 15, 30, and 45. The existing `scheduling.enabled=false` disables automatic triggers while leaving manual Refresh and the JDBC lock provider usable. Refresh synchronizes the main baseline and PR collection independently; the page shows source-specific failures and last successful PR synchronization.
 
@@ -48,6 +48,12 @@ PR sync state records last attempt, last success, a safe error and GitHub rate-l
 Baseline snapshots remain immutable and sourced from the default branch. PR revisions retain exact head files separately as an immutable serialized DTO payload; collection state is an audited generation payload. This avoids new per-file persistence/mapping machinery while retaining exact UTF-8 files and hashes. PR closure changes active membership without deleting saved revisions or creating an archive directory. Disk retention/purge remains a separate operational decision.
 
 Integration tests use the `specmorrow_itest` PostgreSQL schema by default so fixture repository bindings cannot enter the development scheduler. An overridden integration-test datasource must also point to an isolated database or schema. All GitHub Feign operations use a 30-second per-call limit within the existing overall import deadline. Scheduled warnings identify the binding, repository and safe exception type; detailed safe failure reasons remain in PR sync state.
+
+## Pull request approval
+
+When every requirement of a pull request's changes is approved, the App submits one approving review on that head commit ([ADR sp-034](adr/sp-034-github-app-approves-fully-approved-prs.md)). This needs **Pull requests: read and write**; approve the updated permissions on each installation. Until then, the review is refused and logged, and everything else keeps working.
+
+Whether the App's approval counts toward required reviews depends on the repository's branch protection, rulesets and CODEOWNERS. Specmorrow never merges, dismisses reviews or changes repository settings.
 
 ## Git source cache
 
