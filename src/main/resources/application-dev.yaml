@@ -26,6 +26,8 @@ specmorrow:
     idempotency:
       pepper: specmorrow-local-project-idempotency-pepper
   keycloak:
+    # The browser's OIDC authority, served to the app as /runtime-config.js.
+    authority: ${KEYCLOAK_AUTHORITY:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow}
     client-id: ${KEYCLOAK_CLIENT_ID:specmorrow-web}
     admin:
       base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:${KEYCLOAK_PORT:8081}}

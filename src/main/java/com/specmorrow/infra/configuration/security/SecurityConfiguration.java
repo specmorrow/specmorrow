@@ -35,14 +35,13 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(
                         authorizeHttpRequestsConfigurer ->
                                 authorizeHttpRequestsConfigurer
-                                        .requestMatchers(
-                                                "/info",
-                                                "/health",
-                                                "/health/liveness",
-                                                "/health/readiness")
-                                        .permitAll()
+                                        .requestMatchers("/api/**")
+                                        .authenticated()
+                                        // Health, info, the app shell, its assets and
+                                        // runtime-config.js (ADR sp-036). Only info and health
+                                        // are exposed as actuator endpoints.
                                         .anyRequest()
-                                        .authenticated())
+                                        .permitAll())
                 .oauth2ResourceServer(
                         oauth ->
                                 oauth.jwt(

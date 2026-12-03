@@ -34,4 +34,5 @@ boundary.
 
 ## Links
 
+* Amended by [sp-037: Keycloak is administered through a realm-scoped service account, and the distribution may use an existing Keycloak](sp-037-realm-scoped-keycloak-administration.md) (admin API access)
 * Implemented behavior is specified in `openspec/specs/service-keycloak/spec.md`.

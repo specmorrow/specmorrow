@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.openapi.generator)
     alias(libs.plugins.itest)
     alias(libs.plugins.docker.compose)
+    alias(libs.plugins.node)
+    alias(libs.plugins.jib)
 }
 
 checkstyle {
@@ -18,8 +20,85 @@ tasks.withType(Checkstyle).configureEach {
 
 group = 'com.specmorrow'
 
+// Declared here, not in settings.gradle: the Node plugin adds its own repository for the Node download,
+// and a project repository makes Gradle ignore the settings ones.
+repositories {
+    mavenCentral()
+}
+
 java {
     toolchain { languageVersion = JavaLanguageVersion.of(25) }
+}
+
+// The Angular app is built into the jar's static resources, so one image serves the app and the API (ADR sp-036).
+node {
+    version = file('frontend/.nvmrc').text.trim()
+    download = true
+    npmInstallCommand = 'ci'
+    nodeProjectDir = file('frontend')
+}
+
+tasks.register('buildFrontend', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn tasks.named('npmInstall')
+    args = ['run', 'build']
+    // `npm run build` regenerates the API client into frontend/src/app/core/api/generated from the contract below.
+    inputs.files(fileTree('frontend/src') { exclude 'app/core/api/generated/**' })
+    inputs.dir('frontend/public')
+    inputs.dir('openapi')
+    inputs.files('frontend/angular.json', 'frontend/openapitools.json', 'frontend/package-lock.json', 'frontend/scripts/patch-api-client.mjs',
+            'frontend/tsconfig.json', 'frontend/tsconfig.app.json')
+    outputs.dir('frontend/dist/specmorrow-frontend/browser')
+}
+
+tasks.register('frontendTest', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn tasks.named('npmInstall')
+    args = ['run', 'test']
+    outputs.upToDateWhen { false }
+}
+
+// ESLint, including the layer rules in frontend/src/app/README.md.
+tasks.register('frontendLint', com.github.gradle.node.npm.task.NpmTask) {
+    dependsOn tasks.named('npmInstall')
+    args = ['run', 'lint']
+    outputs.upToDateWhen { false }
+}
+
+// Skip with -PskipFrontend for pure backend iterations.
+if (!providers.gradleProperty('skipFrontend').present) {
+    tasks.named('processResources') {
+        from(tasks.named('buildFrontend')) { into 'static' }
+    }
+    tasks.named('check') { dependsOn 'frontendTest', 'frontendLint' }
+}
+
+// Image: ./gradlew jibDockerBuild (local daemon) or ./gradlew jib (push to Docker Hub as specmorrow/specmorrow).
+// Jib cannot install packages, so the base image adds the git CLI that GitSourceCache needs (ADR sp-029);
+// build it from infra/backend-base, or pass -PjibBaseImage=<registry image>.
+// The tags stay lazy: resolving them while configuring would run git on every build.
+def githubTag = providers.environmentVariable('GITHUB_REF_NAME')
+def gitSha = providers.exec { commandLine 'git', 'rev-parse', 'HEAD'; ignoreExitValue = true }.standardOutput.asText.map { it.trim() }
+
+jib {
+    from { image = providers.gradleProperty('jibBaseImage').getOrElse('docker://specmorrow-base') }
+    to {
+        image = 'docker.io/specmorrow/specmorrow'
+        // latest, the commit SHA and, when publish.yml runs for a release tag, that tag.
+        tags = gitSha.zip(githubTag.orElse('')) { sha, tag -> ([sha, tag] - ['']) as Set<String> }
+    }
+    container {
+        jvmFlags = [
+            '-Djava.security.egd=file:/dev/./urandom',
+            '-Dspring.main.banner-mode=off',
+            '-Dfile.encoding=UTF-8',
+            '-XX:-UseBASE64Intrinsics', // mitigates CVE-2026-114938 in the HotSpot Base64 intrinsics
+            '-XX:+ExitOnOutOfMemoryError',
+            '-XX:+UseZGC',
+            '-XX:+UseCompactObjectHeaders', // 8-byte object headers (JEP 519)
+        ]
+        user = '10001'
+        ports = ['8080']
+        environment = [SERVER_PORT: '8080']
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

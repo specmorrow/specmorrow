@@ -6,11 +6,13 @@ checkstyle = "14.5.0"
 dockerComposePlugin = "0.17.21"
 feign = "13.19"
 itestPlugin = "1.0.4"
+jibPlugin = "3.5.5"
 jqwik = "1.10.2"
 junitBom = "6.1.3"
 logstashLogbackEncoder = "9.0"
 lombok = "1.18.48"
 mapstruct = "1.6.3"
+nodeGradlePlugin = "7.1.0"
 openApiGenerator = "7.28.0"
 shedlock = "7.12.0"
 spotbugs = "4.10.5"
@@ -40,5 +42,7 @@ wiremock-spring-boot = { module = "org.wiremock.integrations:wiremock-spring-boo
 [plugins]
 docker-compose = { id = "com.avast.gradle.docker-compose", version.ref = "dockerComposePlugin" }
 itest = { id = "com.softeq.gradle.itest", version.ref = "itestPlugin" }
+jib = { id = "com.google.cloud.tools.jib", version.ref = "jibPlugin" }
+node = { id = "com.github.node-gradle.node", version.ref = "nodeGradlePlugin" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openApiGenerator" }
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

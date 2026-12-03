@@ -50,6 +50,8 @@ specmorrow:
     idempotency:
       pepper: specmorrow-test-project-idempotency-pepper
   keycloak:
+    authority: https://keycloak.example.com/realms/specmorrow
+    client-id: specmorrow-web
     admin:
       base-url: ${wiremock.server.baseUrl}
       realm: specmorrow
