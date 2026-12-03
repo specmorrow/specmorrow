@@ -3,6 +3,7 @@ package com.specmorrow.infra.configuration.github;
 import java.util.function.Supplier;
 
 import feign.FeignException;
+import feign.RetryableException;
 import org.springframework.resilience.annotation.ConcurrencyLimit;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.stereotype.Service;
@@ -34,7 +35,9 @@ public class GitHubOutboundCallService {
             if (!(cause instanceof FeignException exception)) {
                 throw new GitHubClientException(502);
             }
-            if (exception.status() == 429 || exception.status() == 403 && header(exception, "X-RateLimit-Remaining").equals("0")) {
+            // A 403 with Retry-After is GitHub's secondary rate limit, not a permission failure (SP-O-0015).
+            if (exception.status() == 429 || exception.status() == 403
+                    && (header(exception, "X-RateLimit-Remaining").equals("0") || hasRetryAfter(exception))) {
                 throw new GitHubRateLimitException(retryAt(exception));
             }
             if (exception.status() >= 500
@@ -49,14 +52,34 @@ public class GitHubOutboundCallService {
                 .flatMap(entry -> entry.getValue().stream()).findFirst().orElse("");
     }
 
+    private boolean hasRetryAfter(final FeignException exception) {
+        return exception instanceof RetryableException retryable && retryable.retryAfter() != null
+                || !header(exception, "Retry-After").isBlank();
+    }
+
+    /**
+     * Feign's default error decoder turns a response with {@code Retry-After} into a {@link RetryableException}
+     * that keeps the parsed time but drops the response headers.
+     */
+    private java.time.Instant retryAfter(final FeignException exception) {
+        if (exception instanceof RetryableException retryable && retryable.retryAfter() != null) {
+            return java.time.Instant.ofEpochMilli(retryable.retryAfter());
+        }
+        final String after = header(exception, "Retry-After");
+        if (after.isBlank()) {
+            return null;
+        }
+        return after.matches("[0-9]+") ? java.time.Instant.now().plusSeconds(Long.parseLong(after))
+                : java.time.ZonedDateTime.parse(after, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+    }
+
     private java.time.Instant retryAt(final FeignException exception) {
         final java.time.Instant now = java.time.Instant.now();
         java.time.Instant retry = now.plusSeconds(60);
-        final String after = header(exception, "Retry-After");
         try {
-            if (!after.isBlank()) {
-                retry = after.matches("[0-9]+") ? now.plusSeconds(Long.parseLong(after))
-                        : java.time.ZonedDateTime.parse(after, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant();
+            final java.time.Instant after = retryAfter(exception);
+            if (after != null) {
+                retry = after;
             }
             final String reset = header(exception, "X-RateLimit-Reset");
             if (!reset.isBlank()) {

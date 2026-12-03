@@ -27,7 +27,7 @@ class SyncOpenSpecSnapshotTest extends BaseIntegrationTest {
 
     private String connected() throws Exception {
         GitHubITestFixture.stubRepository();
-        when(tokens.token("test-app", 123)).thenReturn("integration-token");
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
         final String owner = subject();
         final String ref = projects().createOwnedProject(owner);
         projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
@@ -47,7 +47,7 @@ class SyncOpenSpecSnapshotTest extends BaseIntegrationTest {
         void sameCommitIsIdempotent() throws Exception {
             // Arrange
             GitHubITestFixture.stubRepository();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects()
@@ -74,7 +74,7 @@ class SyncOpenSpecSnapshotTest extends BaseIntegrationTest {
         void reusesPriorBaselinesAcrossSnapshots() throws Exception {
             // Arrange
             PriorSpecITestFixture.stubRepository();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects()
@@ -124,7 +124,7 @@ class SyncOpenSpecSnapshotTest extends BaseIntegrationTest {
             // The first token call verifies the repository; the second starts the Git fetch. The disconnect calls the
             // operation service so it commits mid-request without nesting a MockMvc request in the in-flight sync.
             // The connected fixture leaves the installation id unstubbed, so match any id.
-            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.anyLong()))
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
                     .thenAnswer(invocation -> {
                         if (calls.incrementAndGet() == 2) {
                             disconnects.disconnect(ref, owner, true, null);
@@ -269,7 +269,7 @@ class SyncOpenSpecSnapshotTest extends BaseIntegrationTest {
         void storesCompleteRevision() throws Exception {
             // Arrange
             PriorSpecITestFixture.stubRepository();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             // Act

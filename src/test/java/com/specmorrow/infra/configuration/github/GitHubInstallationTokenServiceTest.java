@@ -19,6 +19,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verify;
@@ -58,8 +59,8 @@ class GitHubInstallationTokenServiceTest {
     class Token {
         @Test
         @DisplayName(
-                "Should exchange credentials from the selected app when several apps are"
-                        + " configured")
+                "Should exchange credentials from the selected app for a token scoped to one"
+                        + " repository and its purpose")
         void usesSelectedAppKey() throws Exception {
             // Arrange
             when(client.createInstallationToken(
@@ -68,11 +69,11 @@ class GitHubInstallationTokenServiceTest {
                             anyString(),
                             anyString(),
                             eq(37L),
-                            eq(Map.of())))
+                            anyMap()))
                     .thenReturn(Map.of("token", "installation-token"));
 
             // Act
-            final String token = service.token("222", 37L);
+            final String token = service.token("222", 37L, "specs", GitHubInstallationTokenService.Purpose.READ_PULL_REQUESTS);
 
             // Assert
             assertThat(token).isEqualTo("installation-token");
@@ -85,7 +86,9 @@ class GitHubInstallationTokenServiceTest {
                             anyString(),
                             anyString(),
                             eq(37L),
-                            eq(Map.of()));
+                            eq(Map.of(
+                                    "repositories", java.util.List.of("specs"),
+                                    "permissions", Map.of("pull_requests", "read"))));
             verifyJwt(authorization.getValue(), "222", secondAppKey);
         }
 
@@ -94,7 +97,7 @@ class GitHubInstallationTokenServiceTest {
         void rejectsUnknownApp() {
             // Arrange
             // Act / Assert
-            assertThatThrownBy(() -> service.token("unknown", 37L))
+            assertThatThrownBy(() -> service.token("unknown", 37L, "specs", GitHubInstallationTokenService.Purpose.READ_CONTENTS))
                     .isInstanceOf(GitHubClientException.class);
         }
     }

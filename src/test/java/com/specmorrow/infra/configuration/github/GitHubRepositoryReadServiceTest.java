@@ -31,7 +31,7 @@ class GitHubRepositoryReadServiceTest {
         @DisplayName("Should return the repository identity and resolved default-branch commit")
         void returnsRepositoryHead() {
             // Arrange
-            when(installationTokens.token("app-22", 491L)).thenReturn("installation-token");
+            when(installationTokens.token(org.mockito.ArgumentMatchers.eq("app-22"), org.mockito.ArgumentMatchers.eq(491L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("installation-token");
             when(client.getRepository(
                             anyString(),
                             anyString(),

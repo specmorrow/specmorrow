@@ -26,7 +26,8 @@ public class GitHubPullRequestReviewWriteService {
     public Result approve(final String appId, final long installationId, final String owner, final String repository,
             final long number, final String headSha, final String body) {
         try {
-            final String authorization = "Bearer " + installationTokens.token(appId, installationId);
+            final String authorization = "Bearer " + installationTokens.token(appId, installationId, repository,
+                    GitHubInstallationTokenService.Purpose.REVIEW_PULL_REQUESTS);
             final Map<String, Object> pr = outbound.execute(() ->
                     client.getPullRequest(authorization, ACCEPT, USER_AGENT, API_VERSION, owner, repository, number));
             if (!"open".equals(pr.get("state")) || !(pr.get("head") instanceof Map<?, ?> head) || !headSha.equals(head.get("sha"))) {

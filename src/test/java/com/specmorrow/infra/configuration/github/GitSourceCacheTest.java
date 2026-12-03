@@ -45,8 +45,8 @@ class GitSourceCacheTest {
         remotes = temp.resolve("remotes");
         remote = GitTestRemote.create(remotes, "acme", "specs");
         tokens = mock(GitHubInstallationTokenService.class);
-        when(tokens.token("app", 42)).thenReturn(TOKEN);
-        when(tokens.token("app", 43)).thenReturn(TOKEN);
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq(42L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(TOKEN);
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq(43L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn(TOKEN);
     }
 
     private GitSourceCache cache() {

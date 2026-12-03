@@ -24,7 +24,8 @@ public class GitHubRepositoryReadService {
             final long installationId,
             final String owner,
             final String repository) {
-        final String token = installationTokens.token(appId, installationId);
+        final String token = installationTokens.token(appId, installationId, repository,
+                GitHubInstallationTokenService.Purpose.READ_CONTENTS);
         final String authorization = "Bearer " + token;
         final Map<String, Object> remote =
                 outbound.execute(

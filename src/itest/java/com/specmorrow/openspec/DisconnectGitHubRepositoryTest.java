@@ -26,7 +26,7 @@ class DisconnectGitHubRepositoryTest extends BaseIntegrationTest {
         void retainsHistory() throws Exception {
             // Arrange
             GitHubITestFixture.stubRepository();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects()
@@ -53,7 +53,7 @@ class DisconnectGitHubRepositoryTest extends BaseIntegrationTest {
         void deniesOrdinaryMember() throws Exception {
             // Arrange
             GitHubITestFixture.stubRepository();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String member = subject();
             final String ref = projects().createOwnedProject(owner);

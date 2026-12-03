@@ -36,18 +36,6 @@ When it saves a default-branch snapshot, the system SHALL record each PR of the 
 - **WHEN** Git history cannot be read during synchronization
 - **THEN** the affected facts are recorded as unresolved, earlier recorded facts are kept, and the next synchronization retries them
 
-### Requirement: `SP-O-0012` Discovery isolates a failing PR
-
-When one PR cannot be imported (its file list exceeds GitHub's limit, its head moves during discovery, or its content fails validation), PR discovery SHALL record an error for that PR and SHALL still publish every other PR. Only a failure to enumerate the repository's open PRs SHALL fail the whole discovery. A PR that is closed or merged SHALL have its final state recorded once, and SHALL NOT be requested from GitHub again on later synchronizations.
-
-#### Scenario: One PR too large
-- **WHEN** PR 80 changes more files than GitHub lists and PR 42 is a normal PR change
-- **THEN** PR 42 is published, and PR 80 shows an error
-
-#### Scenario: Closed PR settled once
-- **WHEN** PR 30 was closed and its final state recorded
-- **THEN** later synchronizations make no GitHub request for PR 30
-
 ### Requirement: `SP-O-0013` The PR sweep synchronizes a moved default branch
 
 Each scheduled PR discovery run SHALL read the default branch's head commit. When it differs from the newest saved snapshot's source commit, the run SHALL synchronize the default branch as a manual refresh would (`SP-O-0002`). A failure SHALL be reported as a manual refresh failure is (`SP-O-0003`).

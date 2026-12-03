@@ -42,7 +42,7 @@ class ConnectGitHubRepositoryTest extends BaseIntegrationTest {
     private String connectedProject(final String owner) throws Exception {
         GitHubITestFixture.stubRepository();
         doReturn(123L).when(tokens).installationId("test-app", "acme", "specs");
-        doReturn("integration-token").when(tokens).token("test-app", 123L);
+        doReturn("integration-token").when(tokens).token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         final String ref = projects().createOwnedProject(owner);
         projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null)
                 .andExpect(status().isOk());
@@ -58,7 +58,7 @@ class ConnectGitHubRepositoryTest extends BaseIntegrationTest {
             // Arrange
             GitHubITestFixture.stubRepository();
             doReturn(123L).when(tokens).installationId("test-app", "acme", "specs");
-            doReturn("integration-token").when(tokens).token("test-app", 123L);
+            doReturn("integration-token").when(tokens).token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
 
@@ -87,7 +87,7 @@ class ConnectGitHubRepositoryTest extends BaseIntegrationTest {
             // Arrange
             GitHubITestFixture.stubRepository(Map.of("README.md", "No OpenSpec content\n"));
             doReturn(123L).when(tokens).installationId("test-app", "acme", "specs");
-            doReturn("integration-token").when(tokens).token("test-app", 123L);
+            doReturn("integration-token").when(tokens).token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             // Act
@@ -170,7 +170,7 @@ class ConnectGitHubRepositoryTest extends BaseIntegrationTest {
             stubFor(get(urlPathEqualTo("/repos/acme/other/commits")).withQueryParam("sha", equalTo("main"))
                     .willReturn(okJson("[{\"sha\":\"" + other + "\"}]")));
             doReturn(456L).when(tokens).installationId("second-app", "acme", "other");
-            doReturn("second-token").when(tokens).token("second-app", 456L);
+            doReturn("second-token").when(tokens).token(org.mockito.ArgumentMatchers.eq("second-app"), org.mockito.ArgumentMatchers.eq(456L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
             final String secondOwner = subject();
             final String second = projects().createOwnedProject(secondOwner);
             // Act
@@ -186,8 +186,8 @@ class ConnectGitHubRepositoryTest extends BaseIntegrationTest {
             projects().getGitHubConnection(first, firstOwner)
                     .andExpect(jsonPath("$.appId").value("test-app"))
                     .andExpect(jsonPath("$.installationId").value(123));
-            verify(tokens, never()).token("test-app", 456L);
-            verify(tokens, never()).token("second-app", 123L);
+            verify(tokens, never()).token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(456L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+            verify(tokens, never()).token(org.mockito.ArgumentMatchers.eq("second-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
         }
     }
 }

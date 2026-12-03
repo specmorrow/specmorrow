@@ -87,6 +87,8 @@ export class ProjectOverview implements OnDestroy {
   protected readonly pullRequests = signal<ChangePullRequestCollectionDto | null>(null);
   protected readonly prError = signal('');
   protected readonly selectedPr = signal<ChangePullRequestDto | null>(null);
+  /** Open PRs the last sync could not import (SP-O-0012). */
+  protected readonly failedPullRequests = computed(() => (this.pullRequests()?.pullRequests ?? []).filter(pr => pr.state === 'OPEN' && pr.error));
   protected readonly activeChanges = computed(() => {
     const prs = this.pullRequests()?.pullRequests ?? [];
     const entries = [...prs].filter(pr => pr.state === 'OPEN').sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime() || a.number - b.number)
@@ -636,7 +638,8 @@ export class ProjectOverview implements OnDestroy {
     this.reviews.set([]); this.reviewsState.set('loading');
     try {
       const ref = this.projectRef();
-      const sources = this.pullRequests()?.pullRequests.filter(pr => pr.state === 'OPEN') ?? [];
+      // A PR that failed before its first import has no saved revision to review.
+      const sources = this.pullRequests()?.pullRequests.filter(pr => pr.state === 'OPEN' && pr.files.length > 0) ?? [];
       const groups = await Promise.all([
         ...(this.snapshot() ? [this.reviewApi.listChangeReviews({ ref, commitSha: this.snapshot()!.sourceCommitSha })] : []),
         ...sources.map(async pr => (await this.reviewApi.listChangeReviews({ ref, commitSha: pr.headSha, pullRequest: pr.number, sourceRepository: pr.repositoryId })).map(review => ({ ...review, changePath: `pr:${pr.repositoryId}:${pr.number}:${review.changePath}` }))),

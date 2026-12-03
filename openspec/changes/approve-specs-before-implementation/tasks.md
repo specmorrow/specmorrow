@@ -35,12 +35,12 @@
 - [ ] 6.3 `GitHubFeignClient` check-run create and update; a write service; refused rows retried at sync; stale runs recreated.
 - [ ] 6.4 Disabling completes open runs `neutral`; connection update operation for owner or `ADMIN`.
 
-## 7. Discovery and GitHub hygiene (`SP-O-0012`, `SP-O-0013`)
+## 7. Discovery and GitHub hygiene (`SP-O-0013`)
 
-- [ ] 7.1 Per-PR isolation in `PullRequestImportService`; code-only heads only in `pull_request_check`; closed PRs settled once.
+- [ ] 7.1 Code-only heads only in `pull_request_check`. (Per-PR isolation and settling closed PRs moved to `harden-github-discovery`, `SP-O-0012`.)
 - [ ] 7.2 The sweep syncs the default branch when its head moved.
-- [ ] 7.3 `GitHubOutboundCallService`: 403 with `Retry-After` is a rate limit.
-- [ ] 7.4 `GitHubInstallationTokenService`: scoped tokens per purpose and repository.
+- [x] 7.3 Moved to `harden-github-discovery` (`SP-O-0015`).
+- [x] 7.4 Moved to `harden-github-discovery` (`SP-O-0014`); add the `checks: write` purpose here.
 
 ## 8. Verify external behaviour
 

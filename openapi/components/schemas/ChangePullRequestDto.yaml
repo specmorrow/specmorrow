@@ -13,3 +13,4 @@ properties:
   repositoryId: {type: integer, format: int64}
   updatedAt: {type: string, format: date-time}
   mergeCommitSha: {type: string, description: Verified merge commit for the saved reviewed head.}
+  error: {type: string, description: Why the last synchronization could not import this PR. The entry then holds its last saved version, or no files.}

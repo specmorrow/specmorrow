@@ -134,6 +134,7 @@ public class PullRequestMutationService {
             return switch (rejected.statusCode()) {
                 case 401 -> "GitHub App authentication failed (HTTP 401). Check the configured App credentials.";
                 case 403 -> "GitHub denied PR discovery (HTTP 403). Check installation permissions and PR head access.";
+                case 422 -> "The GitHub App lacks a permission discovery needs (Contents: read, Pull requests: read; HTTP 422). Grant it and approve the update.";
                 case 404 -> "GitHub could not read a PR or its head (HTTP 404). Check repository and fork access.";
                 case 504 -> "GitHub PR discovery request timed out. Try again.";
                 default -> "GitHub PR discovery request failed (HTTP " + rejected.statusCode() + "). Try again.";

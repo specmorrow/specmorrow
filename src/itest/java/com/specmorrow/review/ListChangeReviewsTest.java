@@ -34,7 +34,7 @@ class ListChangeReviewsTest extends BaseIntegrationTest {
         void countsPendingAnchors() throws Exception {
             // Arrange
             ReviewITestFixture.stubRepository(ReviewITestFixture.DELTA);
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
@@ -55,7 +55,7 @@ class ListChangeReviewsTest extends BaseIntegrationTest {
         void deduplicatesAnchorsAndListsCapabilities() throws Exception {
             // Arrange
             final String sha = ReviewITestFixture.stubRepositoryWithRepeatedHeadingAndSecondCapability();
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
@@ -76,7 +76,7 @@ class ListChangeReviewsTest extends BaseIntegrationTest {
         void attributesLatestDecision() throws Exception {
             // Arrange
             ReviewITestFixture.stubRepository(ReviewITestFixture.DELTA);
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
@@ -104,7 +104,7 @@ class ListChangeReviewsTest extends BaseIntegrationTest {
         void returnsRenamedMember() throws Exception {
             // Arrange
             ReviewITestFixture.stubRepository(ReviewITestFixture.DELTA);
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
@@ -123,7 +123,7 @@ class ListChangeReviewsTest extends BaseIntegrationTest {
         void fallsBackToSubject() throws Exception {
             // Arrange
             ReviewITestFixture.stubRepository(ReviewITestFixture.DELTA);
-            when(tokens.token("test-app", 123)).thenReturn("integration-token");
+            when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
             final String owner = subject();
             final String ref = projects().createOwnedProject(owner);
             projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());

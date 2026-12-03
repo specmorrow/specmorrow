@@ -81,7 +81,8 @@ public class GitSourceCache {
         if (refspecs.isEmpty()) {
             return;
         }
-        final String token = tokens.token(scope.appId(), scope.installationId());
+        final String token = tokens.token(scope.appId(), scope.installationId(), scope.repository(),
+                GitHubInstallationTokenService.Purpose.READ_CONTENTS);
         acquireFetchSlot();
         try {
             locked(scope, directory -> {

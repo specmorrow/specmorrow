@@ -38,7 +38,7 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
 
     private String connected(final String owner) throws Exception {
         GitHubITestFixture.stubRepository();
-        when(tokens.token("test-app", 123)).thenReturn("integration-token");
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("integration-token");
         final String ref = projects().createOwnedProject(owner);
         projects().connectGitHubRepository(ref, owner, true, GitHubITestFixture.request(), null).andExpect(status().isOk());
         return ref;
@@ -124,6 +124,49 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
         }
 
         @Test
+        @DisplayName("Should not request a PR again once its merged state is recorded")
+        void settledPrIsNotRequested() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connected(owner);
+            PullRequestITestFixture.open(42, false);
+            openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isOk());
+            stubFor(get(urlPathEqualTo("/repos/acme/specs/pulls")).willReturn(okJson("[]")));
+            PullRequestITestFixture.detail(42, "closed", true);
+            openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isOk());
+            com.github.tomakehurst.wiremock.client.WireMock.resetAllRequests();
+            // Act
+            final ResultActions response = openSpecs().syncOpenSpecChangePullRequests(ref, owner, null);
+            // Assert
+            response.andExpect(status().isOk());
+            com.github.tomakehurst.wiremock.client.WireMock.verify(0,
+                    com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor(urlPathEqualTo("/repos/acme/specs/pulls/42")));
+            openSpecs().listOpenSpecChangePullRequests(ref, owner, true).andExpect(jsonPath("$.pullRequests[0].state").value("MERGED"));
+        }
+
+        @Test
+        @DisplayName("Should mark a PR beyond GitHub's changed-file limit and still publish the other PR")
+        void isolatesTooLargePr() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connected(owner);
+            PullRequestITestFixture.open(42, false);
+            stubFor(get(urlPathEqualTo("/repos/acme/specs/pulls")).willReturn(okJson("[" + PullRequestITestFixture.metadata(80, false, "open", false)
+                    + "," + PullRequestITestFixture.metadata(42, false, "open", false) + "]")));
+            PullRequestITestFixture.files(80, java.util.Collections.nCopies(100, "{\"filename\":\"openspec/changes/big/proposal.md\"}")
+                    .stream().collect(java.util.stream.Collectors.joining(",", "[", "]")));
+            // Act
+            final ResultActions response = openSpecs().syncOpenSpecChangePullRequests(ref, owner, null);
+            // Assert
+            response.andExpect(status().isOk())
+                    .andExpect(jsonPath("$.pullRequests[?(@.number == 42)].error").value(org.hamcrest.Matchers.empty()))
+                    .andExpect(jsonPath("$.pullRequests[?(@.number == 42)].files.length()").value(1))
+                    .andExpect(jsonPath("$.pullRequests[?(@.number == 80)].error").value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.containsString("changed-file limit"))));
+            org.mockito.Mockito.verify(tokens).token(org.mockito.ArgumentMatchers.eq("test-app"), org.mockito.ArgumentMatchers.anyLong(),
+                    org.mockito.ArgumentMatchers.eq("specs"), org.mockito.ArgumentMatchers.eq(GitHubInstallationTokenService.Purpose.READ_PULL_REQUESTS));
+        }
+
+        @Test
         @DisplayName("Should return in progress when another node owns the binding lock")
         void lockContention() throws Exception {
             // Arrange
@@ -181,7 +224,7 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
         }
 
         @Test
-        @DisplayName("Should discard an import if the head changes before publication")
+        @DisplayName("Should list a PR whose head changes before publication with an error and no files")
         void changedHeadDoesNotPublish() throws Exception {
             // Arrange
             final String owner = subject();
@@ -191,9 +234,11 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
             // Act
             final ResultActions response = openSpecs().syncOpenSpecChangePullRequests(ref, owner, null);
             // Assert
-            response.andExpect(status().isBadRequest());
-            openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.available").value(false))
-                    .andExpect(jsonPath("$.error").isNotEmpty());
+            response.andExpect(status().isOk())
+                    .andExpect(jsonPath("$.error").doesNotExist())
+                    .andExpect(jsonPath("$.pullRequests[0].number").value(42))
+                    .andExpect(jsonPath("$.pullRequests[0].files.length()").value(0))
+                    .andExpect(jsonPath("$.pullRequests[0].error").value(org.hamcrest.Matchers.containsString("changed during discovery")));
         }
 
         @Test
@@ -210,6 +255,25 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
             openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.retryAfter").isNotEmpty());
             PullRequestITestFixture.open(42, false);
             openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isBadGateway());
+        }
+
+        @Test
+        @DisplayName("Should treat a 403 with Retry-After as a rate limit and wait for it")
+        void honorsSecondaryRateLimit() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connected(owner);
+            stubFor(get(urlPathEqualTo("/repos/acme/specs/pulls")).willReturn(aResponse().withStatus(403).withHeader("Retry-After", "3600")));
+            // Act
+            final ResultActions response = openSpecs().syncOpenSpecChangePullRequests(ref, owner, null);
+            // Assert
+            response.andExpect(status().isBadGateway());
+            openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.retryAfter").isNotEmpty())
+                    .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("rate limit")));
+            com.github.tomakehurst.wiremock.client.WireMock.resetAllRequests();
+            openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isBadGateway());
+            com.github.tomakehurst.wiremock.client.WireMock.verify(0,
+                    com.github.tomakehurst.wiremock.client.WireMock.getRequestedFor(urlPathEqualTo("/repos/acme/specs/pulls")));
         }
 
         private ResultActions readAsExternal(final String ref, final String owner) throws Exception {
@@ -235,7 +299,7 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
         }
 
         @Test
-        @DisplayName("Should retain the saved collection when a PR head ref is inaccessible or differs from its metadata")
+        @DisplayName("Should keep a PR's saved version with an error when its head ref is inaccessible or differs from its metadata")
         void incompleteHeadRetainsData() throws Exception {
             // Arrange
             final String owner = subject();
@@ -246,12 +310,16 @@ class SyncOpenSpecChangePullRequestsTest extends BaseIntegrationTest {
             // Act
             final ResultActions inaccessible = openSpecs().syncOpenSpecChangePullRequests(ref, owner, null);
             // Assert
-            inaccessible.andExpect(status().isBadGateway());
-            openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.pullRequests[0].number").value(42));
-            PullRequestITestFixture.ref(42, GitHubITestFixture.remote().commit(java.util.List.of(), java.util.Map.of("x.md", "other\n")));
-            openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isBadRequest());
+            inaccessible.andExpect(status().isOk());
             openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.pullRequests[0].number").value(42))
-                    .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString("changed during discovery")));
+                    .andExpect(jsonPath("$.pullRequests[0].files.length()").value(1))
+                    .andExpect(jsonPath("$.pullRequests[0].error").value(org.hamcrest.Matchers.containsString("HTTP")));
+            PullRequestITestFixture.ref(42, GitHubITestFixture.remote().commit(java.util.List.of(), java.util.Map.of("x.md", "other\n")));
+            openSpecs().syncOpenSpecChangePullRequests(ref, owner, null).andExpect(status().isOk());
+            openSpecs().listOpenSpecChangePullRequests(ref, owner, false).andExpect(jsonPath("$.pullRequests[0].number").value(42))
+                    .andExpect(jsonPath("$.pullRequests[0].files.length()").value(1))
+                    .andExpect(jsonPath("$.error").doesNotExist())
+                    .andExpect(jsonPath("$.pullRequests[0].error").value(org.hamcrest.Matchers.containsString("changed during discovery")));
         }
 
         @Test

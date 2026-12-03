@@ -62,7 +62,7 @@ class PullRequestImportServiceTest {
     void setup() {
         service = new PullRequestImportService(client, tokens, outbound, importer, cache, mapper);
         binding = new GitHubRepositoryBinding(null, "app", 123, 1234, "acme", "specs", "main");
-        when(tokens.token("app", 123)).thenReturn("token");
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq(123L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("token");
         when(outbound.execute(any())).thenAnswer(call -> ((Supplier<?>) call.getArgument(0)).get());
         when(client.listPullRequestFiles(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyLong(), anyInt(), anyInt()))
                 .thenReturn(List.of(Map.of("filename", "openspec/changes/demo/proposal.md")));
@@ -96,26 +96,88 @@ class PullRequestImportServiceTest {
         }
 
         @Test
-        @DisplayName("Should reject a fetched PR head that differs from the verified metadata SHA")
+        @DisplayName("Should mark a PR whose fetched head differs from its metadata SHA, without reading it")
         void rejectsMismatchedFetchedHead() {
             // Arrange
             when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
                     .thenReturn(List.of(pr(1)));
             when(reader.fetched("refs/pull/1/head")).thenReturn(java.util.Optional.of("b".repeat(40)));
-            // Act / Assert
-            assertThatThrownBy(() -> service.fetch(binding, List.of(), () -> { })).isInstanceOf(InvalidOpenSpecImportException.class);
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(), () -> { });
+            // Assert
+            assertThat(result).singleElement().satisfies(pr -> {
+                assertThat(pr.getError()).contains("changed during discovery");
+                assertThat(pr.getFiles()).isEmpty();
+            });
             verify(importer, never()).read(any(), anyString(), any(), any(), anyBoolean());
         }
 
         @Test
-        @DisplayName("Should fail when the PR head cannot be fetched")
+        @DisplayName("Should fetch heads one by one when the batch fails, and mark only the PR whose head is missing")
         void failsOnInaccessibleHead() {
             // Arrange
             when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                    .thenReturn(List.of(pr(1), pr(2)));
+            org.mockito.Mockito.doThrow(new GitHubClientException(404)).when(cache)
+                    .fetch(any(), argThat(refs -> refs != null && refs.contains("refs/pull/1/head")));
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(), () -> { });
+            // Assert
+            assertThat(result).extracting(ChangePullRequestDto::getNumber, ChangePullRequestDto::getError)
+                    .containsExactlyInAnyOrder(
+                            org.assertj.core.groups.Tuple.tuple(1L, "GitHub could not read this PR or its head (HTTP 404)."),
+                            org.assertj.core.groups.Tuple.tuple(2L, null));
+        }
+
+        @Test
+        @DisplayName("Should keep a PR's last saved version with the error when it fails again")
+        void keepsSavedVersionOnFailure() {
+            // Arrange
+            when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
                     .thenReturn(List.of(pr(1)));
-            org.mockito.Mockito.doThrow(new GitHubClientException(404)).when(cache).fetch(any(), any());
+            when(reader.fetched("refs/pull/1/head")).thenReturn(java.util.Optional.of("b".repeat(40)));
+            final ChangePullRequestDto saved = service.fetch(binding, List.of(), () -> { }).getFirst().toBuilder()
+                    .error(null).files(List.of(new com.specmorrow.dto.OpenSpecSnapshotFileDto())).build();
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(saved), () -> { });
+            // Assert
+            assertThat(result).singleElement().satisfies(pr -> {
+                assertThat(pr.getFiles()).hasSize(1);
+                assertThat(pr.getError()).contains("changed during discovery");
+            });
+        }
+
+        @Test
+        @DisplayName("Should end the whole sync when the time budget runs out while a PR fails")
+        void budgetEndsSync() {
+            // Arrange
+            when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                    .thenReturn(List.of(pr(1)));
+            when(client.listPullRequestFiles(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyLong(), anyInt(), anyInt()))
+                    .thenThrow(new InvalidOpenSpecImportException("PR discovery exceeded its time budget; retry synchronization"));
+            final java.util.concurrent.atomic.AtomicInteger checks = new java.util.concurrent.atomic.AtomicInteger();
+            final Runnable deadline = () -> {
+                if (checks.incrementAndGet() > 3) {
+                    throw new InvalidOpenSpecImportException("PR discovery exceeded its time budget; retry synchronization");
+                }
+            };
             // Act / Assert
-            assertThatThrownBy(() -> service.fetch(binding, List.of(), () -> { })).isInstanceOf(GitHubClientException.class);
+            assertThatThrownBy(() -> service.fetch(binding, List.of(), deadline)).isInstanceOf(InvalidOpenSpecImportException.class);
+        }
+
+        @Test
+        @DisplayName("Should not request a PR whose closed state is already recorded")
+        void settledPrIsNotRequested() {
+            // Arrange
+            when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
+                    .thenReturn(List.of());
+            final ChangePullRequestDto closed = new ChangePullRequestDto().number(30L).headSha(SHA)
+                    .state(ChangePullRequestDto.StateEnum.CLOSED).files(List.of());
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(closed), () -> { });
+            // Assert
+            assertThat(result).containsExactly(closed);
+            verify(client, never()).getPullRequest(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyLong());
         }
 
         @Test
@@ -143,7 +205,7 @@ class PullRequestImportServiceTest {
         }
 
         @Test
-        @DisplayName("Should reject a changed head instead of combining commits")
+        @DisplayName("Should mark a PR whose head changed instead of combining commits")
         void rejectsChangedHead() {
             // Arrange
             when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
@@ -151,20 +213,30 @@ class PullRequestImportServiceTest {
             final Map<String, Object> changed = new java.util.HashMap<>(pr(1));
             changed.put("head", Map.of("sha", "b".repeat(40)));
             when(client.getPullRequest(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyLong())).thenReturn(changed);
-            // Act / Assert
-            assertThatThrownBy(() -> service.fetch(binding, List.of(), () -> { })).isInstanceOf(InvalidOpenSpecImportException.class);
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(), () -> { });
+            // Assert
+            assertThat(result).singleElement().satisfies(pr -> assertThat(pr.getError()).contains("changed during discovery"));
         }
 
         @Test
-        @DisplayName("Should reject GitHub's changed-file cap rather than claim complete discovery")
+        @DisplayName("Should mark a PR at GitHub's changed-file cap and still publish the other PRs")
         void rejectsCappedFiles() {
             // Arrange
             when(client.listPullRequests(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyInt(), anyInt()))
-                    .thenReturn(List.of(pr(1)));
-            when(client.listPullRequestFiles(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), anyLong(), anyInt(), anyInt()))
+                    .thenReturn(List.of(pr(80), pr(42)));
+            when(client.listPullRequestFiles(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), org.mockito.ArgumentMatchers.eq(80L), anyInt(), anyInt()))
                     .thenReturn(java.util.Collections.nCopies(100, Map.of("filename", "changes/demo/proposal.md")));
-            // Act / Assert
-            assertThatThrownBy(() -> service.fetch(binding, List.of(), () -> { })).isInstanceOf(InvalidOpenSpecImportException.class);
+            // Act
+            final List<ChangePullRequestDto> result = service.fetch(binding, List.of(), () -> { });
+            // Assert
+            assertThat(result).filteredOn(pr -> pr.getNumber() == 80L).singleElement()
+                    .satisfies(pr -> assertThat(pr.getError()).contains("changed-file limit"));
+            assertThat(result).filteredOn(pr -> pr.getNumber() == 42L).singleElement()
+                    .satisfies(pr -> {
+                        assertThat(pr.getError()).isNull();
+                        assertThat(pr.getFiles()).hasSize(1);
+                    });
         }
     }
 }

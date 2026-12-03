@@ -38,7 +38,7 @@ class OpenSpecImportServiceTest {
         final Path remotes = temp.resolve("remotes");
         remote = GitTestRemote.create(remotes, "owner", "repo");
         final GitHubInstallationTokenService tokens = mock(GitHubInstallationTokenService.class);
-        when(tokens.token("app", 42)).thenReturn("token");
+        when(tokens.token(org.mockito.ArgumentMatchers.eq("app"), org.mockito.ArgumentMatchers.eq(42L), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any())).thenReturn("token");
         service = new OpenSpecImportService(
                 GitTestRemote.cache(temp.resolve("cache"), remotes, tokens, 256L * 1024 * 1024, Duration.ofSeconds(30)));
     }

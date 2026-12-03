@@ -48,7 +48,8 @@ public class PullRequestPersistenceService {
         bindings.lockActiveById(binding.getId(), Instant.now()).orElseThrow(ProjectNotFoundException::new);
         final PullRequestSyncState state = state(binding.getId());
         for (final ChangePullRequestDto pr : imported) {
-            if (revisions.findByBindingIdAndNumberAndHeadShaAndDeletedAtAfter(binding.getId(), pr.getNumber(), pr.getHeadSha(), Instant.now()).isEmpty()) {
+            // An errored entry is not a complete import of its head (SP-O-0012).
+            if (pr.getError() == null && revisions.findByBindingIdAndNumberAndHeadShaAndDeletedAtAfter(binding.getId(), pr.getNumber(), pr.getHeadSha(), Instant.now()).isEmpty()) {
                 revisions.save(new PullRequestRevision(binding.getId(), pr.getNumber(), pr.getHeadSha(), json.writeValueAsString(pr)));
             }
         }

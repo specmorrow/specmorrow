@@ -10,6 +10,7 @@ import java.security.spec.PKCS8EncodedKeySpec;
 import java.time.Instant;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
@@ -28,7 +29,21 @@ public class GitHubInstallationTokenService {
     private final GitHubFeignClient client;
     private final GitHubOutboundCallService outbound;
 
-    public String token(final String appId, final long installationId) {
+    /** The minimum permissions per use of a token (SP-O-0014). */
+    public enum Purpose {
+        READ_CONTENTS(Map.of("contents", "read")),
+        READ_PULL_REQUESTS(Map.of("pull_requests", "read")),
+        REVIEW_PULL_REQUESTS(Map.of("pull_requests", "write"));
+
+        private final Map<String, String> permissions;
+
+        Purpose(final Map<String, String> permissions) {
+            this.permissions = permissions;
+        }
+    }
+
+    /** A token for one repository of the installation, limited to {@code purpose}. */
+    public String token(final String appId, final long installationId, final String repository, final Purpose purpose) {
         final GitHubAppProperties.App app = app(appId);
         final String jwt = appJwt(app);
         final Map<String, Object> response =
@@ -40,7 +55,7 @@ public class GitHubInstallationTokenService {
                                         USER_AGENT,
                                         API_VERSION,
                                         installationId,
-                                        Map.of()));
+                                        Map.of("repositories", List.of(repository), "permissions", purpose.permissions)));
         final Object token = response.get("token");
         if (!(token instanceof String value) || value.isBlank()) {
             throw new GitHubClientException(502);

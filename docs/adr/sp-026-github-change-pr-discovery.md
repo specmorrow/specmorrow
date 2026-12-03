@@ -1,6 +1,6 @@
 # ADR sp-026: GitHub PR change provenance and scheduled discovery
 
-* Status: proposed
+* Status: accepted
 * Deciders: @mdasberg
 * Date: 2026-10-16
 

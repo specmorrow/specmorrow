@@ -134,19 +134,17 @@ All outcomes cross: APPROVED, REJECTED and CHANGES_REQUESTED.
 
 **Defaults.** The check is opt-in per project and off by default.
 
-### 6. Discovery robustness (`SP-O-0012`, `SP-O-0013`)
+### 6. Discovery robustness (`SP-O-0013`)
 
-**Isolation.** Each PR is imported in its own try block. A PR that is too large, whose head moved, or that fails validation gets an error state and a `failure` check; the others publish. This removes the all-or-nothing `InvalidOpenSpecImportException` path for single PRs. Enumeration failures still fail the sync.
+**Isolation.** Implemented by `harden-github-discovery` (`SP-O-0012`): a PR that is too large, whose head moved, or that fails validation gets an error; the others publish. This change adds a `failure` check for such a PR.
 
 **Code-only heads.** These are recorded only in `pull_request_check`, never in the collection payload.
-
-**Closed PRs.** These are settled once: their final state is saved and they leave the per-sync `getPullRequest` re-check.
 
 **Default branch.** The sweep reads the default branch's head SHA (one call) and syncs it when it differs from the newest snapshot. This amends sp-026's "baseline synchronization remains manual".
 
 ### 7. Scoped tokens
 
-`GitHubInstallationTokenService` requests tokens with explicit `permissions` and `repository_ids`:
+`harden-github-discovery` (`SP-O-0014`) scopes tokens to one repository and a purpose. This change adds the check-run purpose:
 
 | Purpose | Permissions |
 | --- | --- |
@@ -154,7 +152,6 @@ All outcomes cross: APPROVED, REJECTED and CHANGES_REQUESTED.
 | Review submission | `pull_requests: write` |
 | Check runs | `checks: write` |
 
-Tokens are cached per (installation, purpose, repository).
 
 ### 8. Implementation state (`SP-RV-0068`)
 

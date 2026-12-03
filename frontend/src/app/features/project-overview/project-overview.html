@@ -97,6 +97,9 @@
     @if (refreshError()) { <ds-alert>{{ refreshError() }}</ds-alert> }
     @if (prError()) { <ds-alert>{{ prError() }}<button dsButton dsAlertAction variant="secondary" [disabled]="refreshing()" (click)="retryPullRequests()">Retry PR changes</button></ds-alert> }
   }
+  @for (failed of failedPullRequests(); track failed.number) {
+    <ds-alert>PR #{{ failed.number }} could not be updated: {{ failed.error }} {{ failed.files.length ? 'Its last saved version is shown.' : 'It has no saved version yet.' }}</ds-alert>
+  }
   @if (snapshotState() === 'loading') { <ds-loading label="Loading saved snapshot…" />@if (loadingSpecLink()) { <ng-container [ngTemplateOutlet]="specLinkSkeleton" /> } @else if (section() === 'overview') { <ng-container [ngTemplateOutlet]="overviewSkeleton" /> } @else { <ds-panel [loading]="true" [skeletonLines]="6" /> } }
   @if (snapshotState() === 'error') { <ds-alert>Saved snapshot could not be loaded.<button dsButton dsAlertAction variant="secondary" (click)="loadSnapshot()">Retry snapshot</button></ds-alert> }
   @if (snapshotState() !== 'loading' && (viewSnapshot() ?? (pullRequests()?.available ? { sourceCommitSha: '', syncedAt: pullRequests()?.lastSuccessfulAt } : null)); as saved) {

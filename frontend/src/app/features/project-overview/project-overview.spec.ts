@@ -1235,6 +1235,17 @@ describe('ProjectOverview scenarios', () => {
     expect(fixture.nativeElement.querySelector('a[href="https://github.com/team/repo/pull/1"]').rel).toContain('noopener');
   });
 
+  it('PR import failed: names the PR and its error, and reviews only PRs with a saved version', async () => {
+    vi.mocked(OpenSpecPullRequestApi.prototype.listOpenSpecChangePullRequests).mockResolvedValue({ available: true, pullRequests: [
+      pr(42), { ...pr(80), files: [], error: 'GitHub PR changed-file limit prevents a complete import' }, { ...pr(43), error: 'A PR changed during discovery; retry synchronization' }] });
+    await render();
+    expect(text()).toContain('PR #80 could not be updated: GitHub PR changed-file limit prevents a complete import It has no saved version yet.');
+    expect(text()).toContain('PR #43 could not be updated: A PR changed during discovery; retry synchronization Its last saved version is shown.');
+    expect(text()).not.toContain('PR #42 could not be updated');
+    expect(ReviewApi.prototype.listChangeReviews).toHaveBeenCalledWith(expect.objectContaining({ pullRequest: 43 }));
+    expect(ReviewApi.prototype.listChangeReviews).not.toHaveBeenCalledWith(expect.objectContaining({ pullRequest: 80 }));
+  });
+
   it('PR preview limit: exposes all independently sourced candidates through All changes', async () => {
     vi.mocked(OpenSpecPullRequestApi.prototype.listOpenSpecChangePullRequests).mockResolvedValue({ available: true, pullRequests: Array.from({ length: 12 }, (_, index) => pr(index + 1)) });
     await render(); expect(fixture.nativeElement.querySelectorAll('.open-change')).toHaveLength(10);

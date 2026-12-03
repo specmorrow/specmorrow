@@ -22,7 +22,7 @@ The system SHALL discover all open pull requests, including drafts and PRs targe
 
 ### Requirement: `SP-O-0005` PR change imports preserve exact source and prior revisions
 
-The system SHALL save complete recognized markdown content of each selected change directory at one resolved PR head SHA, with normalized paths and hashes, separately from default-branch snapshots. It SHALL reuse an existing project/repository/PR/head revision rather than duplicate it. All pages and files SHALL be validated before publishing a complete collection generation. A changed head/state during retrieval, inaccessible fork head, truncated response, remote failure, import-limit violation or deadline exhaustion SHALL leave the last complete collection available with a safe stale/error state; without one, the state SHALL be unavailable. Earlier revisions SHALL remain readable by authorized members. PR retrieval SHALL NOT alter baseline or archive snapshots.
+The system SHALL save complete recognized markdown content of each selected change directory at one resolved PR head SHA, with normalized paths and hashes, separately from default-branch snapshots. It SHALL reuse an existing project/repository/PR/head revision rather than duplicate it. All pages and files SHALL be validated before publishing a complete collection generation. A failed PR listing, remote failure, rate limit or deadline exhaustion SHALL leave the last complete collection available with a safe stale/error state; without one, the state SHALL be unavailable. A failure of a single PR (a changed head/state during retrieval, an inaccessible head, a truncated file list or an import-limit violation) SHALL follow `SP-O-0012`. Earlier revisions SHALL remain readable by authorized members. PR retrieval SHALL NOT alter baseline or archive snapshots.
 
 #### Scenario: Import and repeat a PR head
 - **WHEN** a selected directory contains both changed and unchanged markdown files and its head is synchronized twice
@@ -30,10 +30,10 @@ The system SHALL save complete recognized markdown content of each selected chan
 
 #### Scenario: Head changes during retrieval
 - **WHEN** a PR is force-pushed or closed before the fetched head/state is revalidated
-- **THEN** the attempt is discarded without mixing commits or changing the published collection
+- **THEN** that PR's attempt is discarded without mixing commits, and the PR keeps its last saved version with an error (`SP-O-0012`)
 
 #### Scenario: A collection import is incomplete
-- **WHEN** any PR or result page fails, an inaccessible fork cannot provide its exact head, the changed-file list is capped, a tree is truncated, or a work deadline expires
+- **WHEN** a page of the open-PR listing fails, GitHub rate-limits the request, or a work deadline expires
 - **THEN** the previous complete collection remains available with a safe error and no partial successful generation is published
 
 #### Scenario: A later head changes one requirement

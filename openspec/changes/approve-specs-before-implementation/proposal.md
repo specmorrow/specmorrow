@@ -43,7 +43,7 @@ None.
 - `review`:
   - adds `SP-RV-0063` (outcomes follow a merge to the default branch and on to the baseline), `SP-RV-0064` (a PR inherits its base snapshot's outcomes), `SP-RV-0065` (requirements check run), `SP-RV-0066` (only approvers approve), `SP-RV-0067` (derived outcomes count once in analytics) and `SP-RV-0068` (implementation state of an active change);
   - modifies `SP-RV-0057` (approve only specification-only PRs), `SP-RV-0058` (confirmation names the right GitHub effect) and `SP-RV-0062` (every outcome survives the archive move).
-- `openspec`: adds `SP-O-0010` (enable the requirements check), `SP-O-0011` (provenance stored at sync), `SP-O-0012` (discovery isolates failing PRs) and `SP-O-0013` (the sweep syncs a moved default branch).
+- `openspec`: adds `SP-O-0010` (enable the requirements check), `SP-O-0011` (provenance stored at sync) and `SP-O-0013` (the sweep syncs a moved default branch).
 - `project`: adds `SP-P-0023` (an admin designates project approvers).
 
 ## Impact
