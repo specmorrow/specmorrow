@@ -1,0 +1,36 @@
+server:
+  port: 5002
+
+spring:
+  datasource:
+    url: ${SPECMORROW_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5432}/specmorrow}
+  liquibase:
+    enabled: true
+    contexts: dev
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}
+
+specmorrow:
+  git:
+    cache-root: ${SPECMORROW_GIT_CACHE_ROOT:${user.home}/.specmorrow/git-cache}
+    max-total-size: ${SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE:2GB}
+  github:
+    apps:
+      - app-id: ${GITHUB_APP_ID:}
+        private-key: ${GITHUB_APP_PRIVATE_KEY:}
+  project:
+    idempotency:
+      pepper: specmorrow-local-project-idempotency-pepper
+  keycloak:
+    # The browser's OIDC authority, served to the app as /runtime-config.js.
+    authority: ${KEYCLOAK_AUTHORITY:http://localhost:${KEYCLOAK_PORT:8081}/realms/specmorrow}
+    client-id: ${KEYCLOAK_CLIENT_ID:specmorrow-web}
+    admin:
+      base-url: ${KEYCLOAK_ADMIN_BASE_URL:http://localhost:${KEYCLOAK_PORT:8081}}
+      realm: ${KEYCLOAK_ADMIN_REALM:specmorrow}
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:specmorrow-admin}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:admin-client-dev-only}

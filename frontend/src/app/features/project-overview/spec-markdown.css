@@ -1,0 +1,13 @@
+/* Rendered markdown has no Angular encapsulation attributes. Keep these rules page-scoped. See openspec/changes/rendered-spec-detail/specs/project/spec.md. */
+app-project-overview .markdown-block :is(h1, h2, h3, h4, h5, h6) { margin: var(--ds-space-6) 0 var(--ds-space-3); }
+app-project-overview .markdown-block :is(p, ul, ol) { margin-block: 1.35rem; line-height: 1.65; }
+app-project-overview .markdown-block ul, app-project-overview .markdown-block ol { padding-left: 1.5rem; }
+app-project-overview .markdown-block code, app-project-overview .spec-requirement code { padding: .08em .3em; border-radius: 3px; background: var(--ds-color-subtle-surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .93em; }
+app-project-overview .markdown-block a { color: var(--ds-color-brand); text-decoration: underline; text-underline-offset: 2px; }
+app-project-overview .markdown-block pre { overflow: auto; padding: var(--ds-space-4); background: var(--ds-color-subtle-surface); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-sm); }
+app-project-overview .markdown-block pre code { padding: 0; background: none; }
+app-project-overview .requirement-body > .markdown-block p { line-height: 1.65; }
+app-project-overview .scenario-block { font-size: var(--ds-font-size-sm); color: var(--ds-color-muted); }
+app-project-overview .scenario-block :is(p, li) { margin-block: var(--ds-space-2); line-height: 1.6; }
+app-project-overview .scenario-label { color: var(--ds-color-brand); font-size: var(--ds-font-size-sm); font-weight: 700; letter-spacing: .04em; }
+app-project-overview .markdown-block :is(h2, h3, h4, h5, h6) { font-size: var(--ds-font-size-lg); font-weight: 650; letter-spacing: -.015em; }

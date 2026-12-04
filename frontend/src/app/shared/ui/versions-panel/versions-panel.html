@@ -1,0 +1,58 @@
+<ds-panel>
+  <header class="panel-heading">
+    <h2>{{ heading() }}</h2>
+    <p>{{ description() }}</p>
+  </header>
+
+  <div class="current-version">
+    <span class="version-dot" aria-hidden="true"></span>
+    <strong>{{ currentLabel() }}</strong>
+    @if (loading()) { <ds-skeleton class="version-skeleton" [lines]="1" width="12ch" /> }
+    @if (baselineHash() && !loading()) { <code>{{ baselineHash() }}</code> }
+    @if (importedAt() && !loading()) { <small>{{ importedPrefix() }}{{ importedAt() }}</small> }
+    <ng-content select="[dsVersionsCurrent]" />
+  </div>
+
+  <div class="version-list">
+    @if (loading()) {
+      @for (entry of [1, 2, 3]; track entry) { <div class="version-entry"><span class="version-dot" aria-hidden="true"></span><ds-skeleton class="version-skeleton" [lines]="2" /></div> }
+    } @else {
+    @for (version of versions(); track version.id) {
+      @if (version.href) {
+        <a class="version-entry" [href]="version.href">
+          <ng-container [ngTemplateOutlet]="versionContent" [ngTemplateOutletContext]="{ $implicit: version }" />
+        </a>
+      } @else {
+        <button class="version-entry" type="button" (click)="versionSelected.emit(version)">
+          <ng-container [ngTemplateOutlet]="versionContent" [ngTemplateOutletContext]="{ $implicit: version }" />
+        </button>
+      }
+      @if (versionDetail(); as detail) { <div class="version-detail"><ng-container [ngTemplateOutlet]="detail" [ngTemplateOutletContext]="{ $implicit: version }" /></div> }
+    } @empty {
+      <p class="empty">{{ emptyText() }}</p>
+    }
+    }
+  </div>
+
+  <ng-content />
+
+  @if (showFooter() && !loading()) {
+    <footer class="panel-footer">
+      <button type="button" (click)="historySelected.emit()">History &amp; lifecycle →</button>
+      <a [href]="auditHref()">Audit trail ↓</a>
+    </footer>
+  }
+</ds-panel>
+
+<ng-template #versionContent let-version>
+  <span class="version-dot" aria-hidden="true"></span>
+  <span class="version-heading"><strong>{{ version.date }}</strong><span>{{ version.action ?? 'Open archived review →' }}</span></span>
+  <code>{{ version.name }}</code>
+  @if (version.added || version.modified || version.removed) {
+    <span class="delta-counts">
+      @if (version.added) { <ds-badge variant="added">+{{ version.added }} added</ds-badge> }
+      @if (version.modified) { <ds-badge variant="modified">~{{ version.modified }} modified</ds-badge> }
+      @if (version.removed) { <ds-badge variant="removed">−{{ version.removed }} removed</ds-badge> }
+    </span>
+  }
+</ng-template>

@@ -1,0 +1,30 @@
+get:
+  tags: [Review]
+  operationId: getPullRequestApproval
+  summary: Read the GitHub approval outcome of a PR source's saved head commit
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      description: The PR's saved head revision.
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - name: pullRequest
+      in: query
+      required: true
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      required: true
+      description: Immutable GitHub repository identity of the PR source.
+      schema: {type: integer, format: int64, minimum: 1}
+  responses:
+    '200':
+      description: The approval outcome for the saved head commit (SP-RV-0059).
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/PullRequestApprovalDto.yaml}
+    '401': {description: Authentication required.}
+    '404': {description: Project, snapshot or PR source missing or inaccessible.}

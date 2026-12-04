@@ -1,0 +1,8 @@
+type: object
+required: [subject]
+properties:
+  subject:
+    type: string
+    minLength: 1
+    maxLength: 255
+    description: Keycloak subject to assign to the project.

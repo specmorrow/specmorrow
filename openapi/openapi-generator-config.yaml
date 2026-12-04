@@ -1,0 +1,34 @@
+additionalProperties:
+  documentationProvider: none
+  annotationLibrary: none
+  useSpringBoot4: true
+  useJackson3: true
+  useJakartaEe: true
+  interfaceOnly: true
+  skipDefaultInterface: true
+  openApiNullable: false
+  jackson: true
+  removeEnumValuePrefix: false
+  useBeanValidation: true
+  performBeanValidation: false
+  useResponseEntity: false
+  additionalModelTypeAnnotations: '@lombok.Builder(toBuilder = true);@lombok.NoArgsConstructor;@lombok.AllArgsConstructor;@lombok.extern.jackson.Jacksonized;'
+  generatedConstructorWithRequiredArgs: false
+  useTags: true
+  containerDefaultToNull: true
+  hideGenerationTimestamp: true
+globalProperties:
+  skipFormModel: false
+importMappings:
+  JsonCreator: com.fasterxml.jackson.annotation.JsonCreator
+  java.time.OffsetDateTime: java.time.Instant
+  URL: java.net.URL
+typeMappings:
+  JsonCreator: com.fasterxml.jackson.annotation.JsonCreator
+  OffsetDateTime: java.time.Instant
+  url: URL
+  URL: URL
+schemaMappings:
+  Pagination: org.springframework.data.domain.Pageable
+  # A paged response schema maps to Spring Data Page so PagingJacksonHttpMessageConverter adds the paging headers.
+  ReviewMentionPage: org.springframework.data.domain.Page

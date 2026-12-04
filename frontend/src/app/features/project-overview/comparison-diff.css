@@ -1,0 +1,23 @@
+.comparison-main { min-width: 0; font-size: var(--ds-font-size-body); }
+.comparison-heading { display: flex; justify-content: space-between; gap: var(--ds-space-3); flex-wrap: wrap; padding: var(--ds-space-3) var(--ds-space-4); border-bottom: 1px solid var(--ds-color-border); background: var(--ds-color-subtle-surface); font-size: var(--ds-font-size-sm); }
+.comparison-heading span { color: var(--ds-color-muted); }
+.comparison-title { margin: 0; padding: var(--ds-space-3) var(--ds-space-4) 0; font-size: var(--ds-font-size-md); overflow-wrap: anywhere; }
+.comparison-title small { display: block; color: var(--ds-color-muted); font-weight: 400; }
+.comparison-note { margin: var(--ds-space-3) var(--ds-space-4) 0; }
+.scenario-grid article.changed { background: var(--ds-color-warning-soft); }
+.scenario-text { margin: var(--ds-space-1) 0 0; overflow-wrap: anywhere; font-size: var(--ds-font-size-sm); }
+.raw-diff { margin: var(--ds-space-4); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-sm); font-size: var(--ds-font-size-sm); }
+.raw-diff summary { padding: var(--ds-space-2) var(--ds-space-3); cursor: pointer; }
+.raw-diff p { margin: 0; padding: 0 var(--ds-space-3); color: var(--ds-color-muted); }
+.raw-diff .raw-source { max-height: 32rem; overflow: auto; }
+.scenario-changes { padding: 0 var(--ds-space-4) var(--ds-space-4); }
+.scenario-changes header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--ds-space-3); flex-wrap: wrap; }
+.scenario-changes h2 { font-size: var(--ds-font-size-md); }
+.scenario-changes header span { color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.scenario-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--ds-space-3); }
+.scenario-grid article { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--ds-space-2); align-items: start; padding: var(--ds-space-3); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-sm); }
+.scenario-grid article.added { background: var(--ds-color-success-soft); }
+.scenario-grid article.removed { background: var(--ds-color-danger-soft); }
+.scenario-number { color: var(--ds-color-muted); font-variant-numeric: tabular-nums; }
+
+.comparison-diff { margin-top: var(--ds-space-3); }

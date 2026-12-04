@@ -1,0 +1,46 @@
+get:
+  tags: [Review]
+  operationId: listChangeRequesters
+  summary: List the requesters assigned to the project's changes
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: One entry per change with a requester, ordered by change name.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../../components/schemas/ChangeRequesterDto.yaml}
+    '401': {description: Authentication required.}
+    '404': {description: Project missing or inaccessible.}
+    '503': {description: Account information is temporarily unavailable; retry.}
+put:
+  tags: [Review]
+  operationId: setChangeRequester
+  summary: Set, replace or clear the requester of a change
+  description: Administrators only, including administrators who have not joined the project.
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../../components/schemas/SetChangeRequesterRequest.yaml}
+  responses:
+    '200':
+      description: The change's requester after the update; requester is absent when it was cleared.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/ChangeRequesterDto.yaml}
+    '400': {description: Invalid change name or requester.}
+    '401': {description: Authentication required.}
+    '403': {description: Only administrators can set a change's requester.}
+    '404': {description: Project missing or inaccessible.}
+    '409': {description: Idempotency key reused with different content or concurrently in use.}
+    '503': {description: Account information is temporarily unavailable; retry.}

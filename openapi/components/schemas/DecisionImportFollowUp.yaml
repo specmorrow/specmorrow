@@ -1,0 +1,9 @@
+type: object
+description: An author response or a resolution of the external record.
+properties:
+  respondedBy: {type: string, maxLength: 255}
+  respondedAt: {type: string, format: date-time}
+  resolvedBy: {type: string, maxLength: 255}
+  resolvedAt: {type: string, format: date-time}
+  note: {type: string, maxLength: 20000}
+  contentHash: {type: string, maxLength: 64}

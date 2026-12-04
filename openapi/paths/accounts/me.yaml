@@ -1,0 +1,34 @@
+get:
+  tags: [Account]
+  operationId: getMyAccount
+  summary: Get the authenticated user's account
+  security: [{ bearerAuth: [] }]
+  x-security: { mode: enforced }
+  responses:
+    '200':
+      description: The authenticated user's account.
+      content:
+        application/json:
+          schema: { $ref: ../../components/schemas/AccountDto.yaml }
+    '401': { description: Authentication is required. }
+    '404': { description: The account was not found. }
+patch:
+  tags: [Account]
+  operationId: updateMyAccount
+  summary: Update the authenticated user's profile
+  security: [{ bearerAuth: [] }]
+  x-security: { mode: enforced }
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../../components/schemas/UpdateOwnProfileRequest.yaml }
+  responses:
+    '200':
+      description: The updated account.
+      content:
+        application/json:
+          schema: { $ref: ../../components/schemas/AccountDto.yaml }
+    '400': { description: Invalid profile details. }
+    '401': { description: Authentication is required. }
+    '404': { description: The account was not found. }

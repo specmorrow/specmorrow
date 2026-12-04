@@ -1,0 +1,102 @@
+<?xml version="1.0" ?>
+<databaseChangeLog logicalFilePath="v1.4.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <changeSet author="mdasberg" id="202610161300-01">
+        <createTable tableName="requirement_decision">
+            <column name="id" type="BIGINT">
+                <constraints nullable="false" primaryKey="true"/>
+            </column>
+            <column name="project_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="repository_id" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="path" type="VARCHAR(1000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="requirement" type="VARCHAR(2000)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content_hash" type="VARCHAR(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="decision" type="VARCHAR(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_by" type="VARCHAR(255)">
+                <constraints nullable="true"/>
+            </column>
+        </createTable>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161300-02">
+        <addForeignKeyConstraint baseColumnNames="project_id" baseTableName="requirement_decision" constraintName="FK_DECISION_PROJECT" referencedColumnNames="id" referencedTableName="project"/>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161300-03">
+        <createIndex indexName="IX_DECISION_SCOPE" tableName="requirement_decision">
+            <column name="project_id"/>
+            <column name="repository_id"/>
+        </createIndex>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161300-04">
+        <createTable tableName="requirement_decision_audit">
+            <column name="id" type="BIGINT"/>
+            <column name="project_id" type="BIGINT"/>
+            <column name="repository_id" type="BIGINT"/>
+            <column name="path" type="VARCHAR(1000)"/>
+            <column name="requirement" type="VARCHAR(2000)"/>
+            <column name="content_hash" type="VARCHAR(64)"/>
+            <column name="decision" type="VARCHAR(32)"/>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="created_by" type="VARCHAR(255)"/>
+            <column name="rev" type="BIGINT"/>
+            <column name="revtype" type="SMALLINT"/>
+        </createTable>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161300-05">
+        <addPrimaryKey columnNames="id, rev" constraintName="PK_DECISION_AUDIT" tableName="requirement_decision_audit"/>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161300-06">
+        <addForeignKeyConstraint baseColumnNames="rev" baseTableName="requirement_decision_audit" constraintName="FK_DECISION_REV" referencedColumnNames="id" referencedTableName="revision"/>
+    </changeSet>
+    <changeSet id="202610161300-07" author="mdasberg">
+        <createTable tableName="decision_operation_outcome">
+            <column name="id" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="project_id" type="BIGINT"><constraints nullable="false"/></column>
+            <column name="source_commit_sha" type="VARCHAR(64)"><constraints nullable="false"/></column>
+            <column name="subject" type="VARCHAR(255)"><constraints nullable="false"/></column>
+            <column name="response" type="TEXT"><constraints nullable="false"/></column>
+        </createTable>
+    </changeSet>
+    <changeSet id="202610161300-08" author="mdasberg">
+        <addForeignKeyConstraint baseTableName="decision_operation_outcome" baseColumnNames="project_id" constraintName="FK_DECISION_OUTCOME_PROJECT" referencedTableName="project" referencedColumnNames="id"/>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161700-01">
+        <addColumn tableName="requirement_decision">
+            <column name="deleted_at" type="TIMESTAMP(6) WITH TIME ZONE" defaultValue="9999-12-31T00:00:00Z"/>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+            <column name="sequence" type="SMALLINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161700-02">
+        <addColumn tableName="requirement_decision_audit">
+            <column name="deleted_at" type="TIMESTAMP(6) WITH TIME ZONE" defaultValue="9999-12-31T00:00:00Z"/>
+            <column name="deleted_by" type="VARCHAR(255)"/>
+            <column name="deleted_reason" type="VARCHAR(32)"/>
+            <column name="modified_at" type="TIMESTAMP(6) WITH TIME ZONE"/>
+            <column name="modified_by" type="VARCHAR(255)"/>
+            <column name="sequence" type="SMALLINT"/>
+        </addColumn>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161700-03">
+        <addNotNullConstraint tableName="requirement_decision" columnName="deleted_at" columnDataType="TIMESTAMP(6) WITH TIME ZONE"/>
+    </changeSet>
+    <changeSet author="mdasberg" id="202610161700-04">
+        <createIndex tableName="requirement_decision" indexName="IX_DECISION_ACTIVE"><column name="deleted_at"/></createIndex>
+    </changeSet>
+</databaseChangeLog>

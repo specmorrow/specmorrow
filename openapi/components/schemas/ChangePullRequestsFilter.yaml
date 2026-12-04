@@ -1,0 +1,6 @@
+type: object
+properties:
+  includeHistory: {type: boolean, default: false}
+  pullRequest: {type: integer, format: int64, minimum: 1}
+  headSha: {type: string, pattern: '^[0-9a-fA-F]{40,64}$'}
+  sourceRepository: {type: integer, format: int64, minimum: 1}

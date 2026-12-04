@@ -1,0 +1,4 @@
+:host { display: inline-grid; flex: none; width: 72px; height: 72px; place-items: center; border-radius: 22px; background: var(--ds-color-success-soft); color: var(--ds-color-success); }
+svg { width: 40px; height: 40px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.1; }
+:host(.ds-check-mark--sm) { width: 18px; height: 18px; border-radius: 0; }
+:host(.ds-check-mark--sm) svg { width: 12px; height: 12px; stroke-width: 2.5; }

@@ -1,0 +1,5 @@
+type: object
+required: [subject, displayName]
+properties:
+  subject: {type: string, description: Authenticated subject that recorded the decision.}
+  displayName: {type: string, description: Current account name, resolved when read; the subject when none can be resolved.}

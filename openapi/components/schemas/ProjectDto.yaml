@@ -1,0 +1,14 @@
+type: object
+required: [internalRef, name, canManage, member]
+properties:
+  internalRef:
+    type: string
+    description: Stable external project reference.
+  name:
+    type: string
+  canManage:
+    type: boolean
+    description: Whether the authenticated caller can manage this project.
+  member:
+    type: boolean
+    description: Whether the authenticated caller is the owner or an active member, and so can record decisions.

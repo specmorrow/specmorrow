@@ -1,0 +1,191 @@
+@if (requirement(); as req) {
+<main class="requirement-workspace" [attr.aria-label]="'Requirement ' + heading()">
+  <header class="requirement-head" data-entrance>
+    <nav class="requirement-page-nav" aria-label="Requirement navigation">
+      <button type="button" class="requirement-page-back" (click)="back.emit()">{{ specName() }}</button><span aria-hidden="true">›</span>
+      @if (spec(); as name) { <code class="requirement-page-spec">{{ name }}</code><span aria-hidden="true">›</span> }
+      @if (req.id) { <code>{{ req.id }}</code> }<span class="requirement-page-position">{{ position() }} of {{ total() }}</span>
+      @if (operation(); as op) { <ds-badge [variant]="operationTones[op]">{{ operationLabels[op] }}</ds-badge> }
+      <span class="requirement-page-steps">
+        @if (previous(); as item) { <button dsButton variant="secondary" size="sm" (click)="open.emit(item)">‹ {{ item.id || 'Previous' }}</button> }
+        @if (next(); as item) { <button dsButton variant="secondary" size="sm" (click)="open.emit(item)">{{ item.id || 'Next' }} ›</button> }
+      </span>
+    </nav>
+    @if (strip().length > 1) {
+      <span class="requirement-page-strip" aria-hidden="true">@for (op of strip(); track $index) { <i class="op-{{ op.toLowerCase() }}" [attr.data-current]="$index === position() - 1 ? '' : null"></i> }</span>
+    }
+    <div class="requirement-page-title">
+      <h1 id="workspace-title">{{ req.title }}</h1>
+      <p class="requirement-status" aria-label="Status">
+        @if (review(); as rv) {
+          <span class="status-item"><ds-badge [variant]="tones[rv.decision]">{{ labels[rv.decision] }}</ds-badge>
+            @if (currentThread(); as thread) { <button type="button" class="status-link" (click)="choose({ thread: thread.ref }, $event)">view discussion</button> }</span>
+        }
+        @if (textOrigin(); as origin) { <span class="status-item">{{ origin }}</span> }
+        @if (!operation()) { <span class="status-item">@if (proposed().length) { <button type="button" class="status-link" (click)="tab.set('changes')">{{ proposed().length }} open {{ proposed().length === 1 ? 'change' : 'changes' }}</button> } @else { no open changes }</span> }
+        <span class="status-item">@if (openThreads().length) { <button type="button" class="status-link" (click)="tab.set('discussions')">{{ openThreads().length }} open {{ openThreads().length === 1 ? 'discussion' : 'discussions' }}</button> } @else { no discussions }</span>
+      </p>
+    </div>
+    @if (review()) {
+      @if (canDecide()) {
+        <div class="requirement-page-actions" role="group" aria-label="Decide">
+          <button dsButton size="sm" variant="secondary" (click)="draft('CHANGES_REQUESTED')">Request change</button>
+          <button dsButton size="sm" variant="secondary" (click)="draft('REJECTED')">Reject</button>
+          <button dsButton size="sm" [disabled]="saving()" (click)="approve()">Approve</button>
+        </div>
+      } @else { <p class="requirement-page-empty requirement-read-only">Read only.</p> }
+    }
+    <ds-tabs class="requirement-tabs" label="Requirement sections" [tabs]="tabs()" [selected]="tab()" (selectedChange)="tab.set($any($event))" />
+  </header>
+
+  <section role="tabpanel" id="panel-requirement" aria-labelledby="tab-requirement" class="requirement-panel" [hidden]="tab() !== 'requirement'">
+    @if (preset(); as kind) {
+      <ds-dialog [title]="kind === 'REJECTED' ? 'Reject' : 'Request change'" [open]="true" (openChange)="$event || clearSelection()"><ng-container [ngTemplateOutlet]="selectedDetail" /></ds-dialog>
+    }
+    <div class="requirement-page-text" (mouseup)="captureQuote()">
+      <ng-content />
+      @if (!operation()) {
+        @for (block of req.blocks; track $index) { <div class="markdown-block" [innerHTML]="block.html"></div> }
+        @for (scenario of req.scenarios; track $index) { <section class="spec-scenario"><h3>Scenario: {{ scenario.title }}</h3>@for (block of scenario.blocks; track $index) { <div class="markdown-block scenario-block" [innerHTML]="block.html"></div> }</section> }
+      }
+    </div>
+  </section>
+
+  <section role="tabpanel" id="panel-discussions" aria-labelledby="tab-discussions" class="requirement-panel requirement-page-threads" [hidden]="tab() !== 'discussions'">
+    @if (selection()?.draft === 'DISCUSSION' || (selection()?.thread && !selectedThread())) { <ng-container [ngTemplateOutlet]="selectedDetail" /> }
+      <header class="panel-head"><h2 id="discussions-heading">Discussions</h2>@if (canDecide() && review()) { <button type="button" class="status-link" (click)="draft('DISCUSSION')">Start a discussion</button> }</header>
+      @if (threadsError()) { <ds-alert>{{ threadsError() }}<button dsButton dsAlertAction variant="secondary" (click)="retry.emit()">Retry</button></ds-alert> }
+      @for (thread of showResolved() ? [...openThreads(), ...resolvedThreads()] : openThreads(); track thread.ref) {
+        <button type="button" class="thread-card" data-reveal="discussions" [attr.data-reveal-key]="thread.ref" [attr.data-reveal-delay]="($index * 60) > 180 ? 180 : $index * 60" [attr.aria-expanded]="selection()?.thread === thread.ref" (click)="toggleThread(thread.ref, $event)">
+          <span class="thread-card-number" aria-hidden="true">{{ threadNumbers().get(thread.ref) }}</span>
+          <span class="thread-card-copy"><strong>{{ thread.kind === 'DISCUSSION' ? 'Discussion' : 'Change request' }} · {{ thread.requestedBy.displayName }}</strong>
+            <small>{{ replies(thread) }} {{ replies(thread) === 1 ? 'reply' : 'replies' }}@if (thread.contentVersion !== currentVersion()) { · on earlier text }</small></span>
+          <ds-badge [variant]="thread.status === 'OPEN' ? 'modified' : 'neutral'">{{ statusLabels[thread.status] }}</ds-badge>
+        </button>
+        @if (selection()?.thread === thread.ref) { <div class="thread-inline"><ng-container [ngTemplateOutlet]="selectedDetail" /></div> }
+      } @empty { @if (!threadsError() && !resolvedThreads().length) { <p class="requirement-page-empty">No discussions.</p> } }
+      @if (resolvedThreads().length) {
+        <button type="button" class="version-compare" [attr.aria-label]="showResolved() ? 'Hide resolved discussions' : 'Show resolved discussions'" [attr.aria-expanded]="showResolved()" (click)="showResolved.set(!showResolved())"><span aria-hidden="true">{{ showResolved() ? '⌄' : '›' }}</span> {{ resolvedThreads().length }} resolved</button>
+      }
+  </section>
+
+  <section role="tabpanel" id="panel-versions" aria-labelledby="tab-versions" class="requirement-panel" [hidden]="tab() !== 'versions'">
+    @if (selection()?.version != null) { <ng-container [ngTemplateOutlet]="selectedDetail" /> }
+      @switch (eventsState()) {
+        @case ('loading') { <ds-loading label="Loading decisions…" /><ds-versions-panel class="requirement-page-history" description="Current baseline and archived changes that shaped this requirement." [showFooter]="false" [loading]="true" /> }
+        @case ('error') { <ds-alert>Decisions are unavailable.<button dsButton dsAlertAction variant="secondary" (click)="retry.emit()">Retry decisions</button></ds-alert> }
+        @default {
+          <ds-versions-panel class="requirement-page-history" description="Current baseline and archived changes that shaped this requirement." emptyText="No earlier versions."
+            [baselineHash]="baselineHash()" [importedAt]="importedAt()" [versions]="versionEntries()" [showFooter]="false" (versionSelected)="openVersion($event)">
+            <ng-template #versionDetail let-entry>
+              @if (groupByVersion().get(+entry.id); as group) { <ng-container [ngTemplateOutlet]="versionBody" [ngTemplateOutletContext]="{ $implicit: group }" /> }
+            </ng-template>
+            @if (!showOlder() && olderCount()) { <button type="button" class="context-footer" (click)="showOlder.set(true)">Show {{ olderCount() }} older {{ olderCount() === 1 ? 'version' : 'versions' }}</button> }
+          </ds-versions-panel>
+          <ds-dialog title="What changed" [open]="comparison()?.saved === true" (openChange)="$event || comparing.set(null)">
+            <div dsDialogToolbar class="comparison-toolbar">
+              <ds-segmented label="Compare view" [options]="diffViews" [(value)]="diffView" />
+              <label><input type="checkbox" [checked]="hideUnchanged()" (change)="hideUnchanged.set($any($event.target).checked)"> Hide unchanged lines</label>
+            </div>
+            @if (comparison(); as c) { @if (c.saved) {
+              <ds-text-diff label="Changes from the previous text" beforeLabel="Before · previous text" afterLabel="After · this version" [before]="c.before" [after]="c.after" rows="paragraph" [view]="diffView()" [hideUnchanged]="hideUnchanged()" [render]="renderMarkdown" [inline]="inline" />
+              <section class="scenario-changes" aria-labelledby="version-scenario-changes">
+                <header><h2 id="version-scenario-changes">Scenario changes</h2><span>{{ c.count('UNCHANGED') }} unchanged · {{ c.count('CHANGED') }} changed · {{ c.count('ADDED') }} added · {{ c.count('REMOVED') }} removed</span></header>
+                <div class="scenario-grid">
+                  @for (scenario of c.scenarios; track scenario.title; let index = $index) {
+                    <article class="{{ scenario.status.toLowerCase() }}"><span class="scenario-number">{{ index + 1 }}</span><div><strong>{{ scenario.title }}</strong><div class="scenario-text" [innerHTML]="scenario.html"></div></div>
+                      <ds-badge [variant]="scenario.status === 'ADDED' ? 'added' : scenario.status === 'REMOVED' ? 'removed' : 'modified'">{{ scenario.status }}</ds-badge></article>
+                  } @empty { <p class="requirement-page-empty">No scenario-level changes detected.</p> }
+                </div>
+              </section>
+            } }
+          </ds-dialog>
+        }
+      }
+  </section>
+
+  <section role="tabpanel" id="panel-changes" aria-labelledby="tab-changes" class="requirement-panel requirement-page-changes" [hidden]="tab() !== 'changes'">
+    <header class="panel-head"><h2 id="changes-heading">Open changes</h2></header>
+    @for (change of proposed(); track change.key) {
+      <button type="button" class="context-row change-row" (click)="openChange(change)">
+        <span>{{ change.name }}@if (change.pr) { <small> · PR #{{ change.pr }}</small> }</span>
+        <ds-badge [variant]="operationTones[change.operation]">{{ operationLabels[change.operation] }}</ds-badge>
+      </button>
+    } @empty { <p class="requirement-page-empty">No open change touches this requirement.</p> }
+  </section>
+</main>
+<ng-template #selectedDetail>
+  @if (selection(); as sel) {
+      <div class="side-body requirement-selected-detail" tabindex="-1">
+      @if (sel.thread) {
+        @if (selectedThread(); as thread) {
+          <app-change-request-thread [thread]="thread" [number]="threadNumbers().get(thread.ref) ?? null" [viewerSubject]="viewerSubject()" [canDiscuss]="canDecide()" [saving]="threadSaving()" [focusMessage]="focusMessage()"
+            (reply)="reply.emit($event)" (statusChange)="statusChange.emit($event)" />
+        } @else if (threads()) { <p class="requirement-page-empty" role="status">This thread was not found on this requirement.</p> }
+        @else { <ds-loading label="Loading thread…" /><ds-skeleton /> }
+      } @else if (sel.version !== undefined) {
+        <section class="version-decisions" [attr.aria-label]="sel.version === currentVersion() ? 'Decisions on the current text' : 'Decisions on earlier text'">
+          <h2>{{ sel.version === currentVersion() ? 'Decisions on the current text' : 'Decisions on earlier text' }}@if (sel.version !== currentVersion()) { <small class="superseded">Superseded</small> }</h2>
+          @for (event of versionDecisions(); track $index) {
+            <article>
+              <p><strong>{{ labels[event.decision] }} by {{ event.decidedBy.displayName }}</strong> · <time [attr.datetime]="event.decidedAt.toISOString()">{{ event.decidedAt | date:'medium' }}</time>@if (event.previousDecision; as was) { · was {{ labels[was] }} }</p>
+              @if (event.importSource; as source) { <small>Imported from {{ source }}, decided <time [attr.datetime]="event.externalDecidedAt?.toISOString()">{{ event.externalDecidedAt | date:'medium' }}</time>@if (event.carriedForward) { · carried forward from earlier text }</small> }
+              <p class="requirement-page-reason">{{ event.reason || 'No rationale given.' }}</p>
+            </article>
+          } @empty { <p class="requirement-page-empty" role="status">No decisions were found on this version.</p> }
+        </section>
+      } @else if (sel.draft === 'DISCUSSION') {
+        <form class="discussion-draft" (submit)="submitDiscussion($event)">
+          <label for="requirement-discussion">Start a discussion</label>
+          <app-mention-field fieldId="requirement-discussion" [maxLength]="maxBody" placeholder="Ask a question or share a thought…" [(value)]="discussion" [(mentions)]="discussionMentions" />
+          <footer><button dsButton variant="secondary" (click)="clearSelection()">Cancel</button><button dsButton type="submit" [disabled]="!discussion().trim() || threadSaving()">{{ threadSaving() ? 'Saving…' : 'Start discussion' }}</button></footer>
+        </form>
+      } @else if (review(); as rv) {
+        <app-requirement-decision-panel [requirement]="rv" [viewerName]="viewerName()" [canDecide]="canDecide()" [saving]="saving()" [showActivity]="false" [preset]="preset()"
+          [quote]="quote()" [quotable]="true" (clearQuote)="quote.set('')" (decision)="decision.emit($event)" />
+      }
+      </div>
+  }
+</ng-template>
+} @else {
+  <section class="requirement-page-missing" role="status">
+    <h1 id="workspace-title">Requirement not in this snapshot</h1>
+    <p>“{{ heading() }}” is not in the saved spec.</p>
+    <button dsButton variant="secondary" (click)="back.emit()">Back to {{ specName() }}</button>
+  </section>
+}
+
+<ng-template #versionBody let-group>
+  @let produced = versionChanges()?.get(group.version);
+  @let first = produced?.[0];
+  @let commit = versionCommits().get(group.version);
+  <span class="version-source">
+    @if (first) { <ds-badge [variant]="operationTones[first.operation]">{{ operationLabels[first.operation] }}</ds-badge>@if (produced!.length > 1) { <small>+{{ produced!.length - 1 }}</small> } }
+    @if (commit) { <small>{{ commit.pullRequest ? 'PR #' + commit.pullRequest : commit.sha.slice(0, 7) }}</small> }
+    @if (group.outcome; as outcome) { <ds-badge [variant]="tones[outcome]">{{ labels[outcome] }}</ds-badge> }
+    @if (group.events.length) { <button type="button" class="version-row" [attr.aria-expanded]="expanded().has(group.version)" (click)="toggle(group.version)">{{ group.events.length }} {{ group.events.length === 1 ? 'decision' : 'decisions' }} <span aria-hidden="true">{{ expanded().has(group.version) ? '⌄' : '›' }}</span></button> }
+    @if (group.version > 1) { <button type="button" class="version-compare" aria-haspopup="dialog" (click)="comparing.set(group.version)">What changed</button> }
+  </span>
+  @if (comparison(); as c) { @if (c.version === group.version && !c.saved) { <p class="requirement-page-empty" role="status">The earlier text is not saved, so the change cannot be shown.</p> } }
+  @if (produced && produced.length > 1) {
+    <ul class="version-events" aria-label="Other changes that produced this text">
+      @for (change of produced.slice(1); track change.path) {
+        <li>@if (change.entry; as entry) { <button type="button" class="version-thread" (click)="openChange(entry)">{{ change.name }}</button> } @else { <span>{{ change.name }}</span> }
+          <ds-badge [variant]="operationTones[change.operation]">{{ operationLabels[change.operation] }}</ds-badge></li>
+      }
+    </ul>
+  }
+  @if (produced && !produced.length && !commit) { <p class="requirement-page-empty">No change found for this text.</p> }
+  @if (expanded().has(group.version) && group.events.length) {
+    <ol class="version-events">
+      @for (event of group.events; track $index) {
+        <li><button type="button" class="version-event" [attr.aria-pressed]="selection()?.version === group.version" (click)="toggleVersion(group.version, $event)">
+          <ds-avatars size="sm" [decorative]="true" [names]="[event.decidedBy.displayName]" />
+          <span><strong>{{ event.decidedBy.displayName }}</strong> {{ labels[event.decision] | lowercase }}@if (event.previousDecision; as was) { · was {{ labels[was] }} }@if (!group.current) { <small class="superseded">Superseded</small> }@if (event.importSource; as source) { <small class="imported"> · imported from {{ source }}, decided <time [attr.datetime]="event.externalDecidedAt?.toISOString()">{{ event.externalDecidedAt | date:'mediumDate' }}</time>@if (event.carriedForward) { · carried forward from earlier text }</small> }</span>
+          <time [attr.datetime]="event.decidedAt.toISOString()">{{ event.decidedAt | date:'medium' }}</time>
+        </button>
+        @if (decisionThreads().get(event); as thread) { <button type="button" class="version-thread" [attr.aria-pressed]="selection()?.thread === thread.ref" (click)="choose({ thread: thread.ref }, $event)">thread {{ threadNumbers().get(thread.ref) }}</button> }</li>
+      }
+    </ol>
+  }
+</ng-template>

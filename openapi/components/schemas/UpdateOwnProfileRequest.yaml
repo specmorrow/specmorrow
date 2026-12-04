@@ -1,0 +1,7 @@
+type: object
+required: [email, firstName, lastName]
+properties:
+  email: { type: string, format: email, maxLength: 255 }
+  firstName: { type: string, minLength: 1, maxLength: 255 }
+  lastName: { type: string, minLength: 1, maxLength: 255 }
+  password: { type: string, minLength: 8, maxLength: 200, writeOnly: true }

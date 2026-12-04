@@ -1,0 +1,74 @@
+<section class="change-decision-panel" [attr.aria-label]="'Decision for ' + requirement().requirement">
+  <header>
+    <div><p class="ds-eyebrow">Decision</p><h2>{{ requirement().decision === 'PENDING' ? 'Record a decision' : labels[requirement().decision] }}</h2></div>
+    @if (requirement().decision !== 'PENDING') { <ds-badge [variant]="tones[requirement().decision]">{{ labels[requirement().decision] }}</ds-badge> }
+  </header>
+  @if (requirement().decidedBy; as actor) {
+    <div class="requirement-decision-record">
+      <ds-avatars size="sm" [decorative]="true" [names]="[actor.displayName]" /><span class="decision-attribution">{{ labels[requirement().decision] }} by {{ actor.displayName }} · <time [attr.datetime]="requirement().decidedAt?.toISOString()">{{ requirement().decidedAt | date:'medium' }}</time>@if (requirement().sourcePullRequest; as pr) { · PR #{{ pr }} }@if (requirement().importSource; as source) { <small class="decision-imported"> · imported from {{ source }}, decided <time [attr.datetime]="requirement().externalDecidedAt?.toISOString()">{{ requirement().externalDecidedAt | date:'medium' }}</time>@if (requirement().carriedForward) { · carried forward from earlier text }</small> }</span>
+      @if (requirement().reason; as reason) { <p class="decision-reason-text">{{ reason }}</p> }
+    </div>
+  }
+  @if (canDecide()) {
+    <form class="requirement-decision-form" (submit)="submit($event)">
+      <p>Record a decision on this requirement{{ viewerName() ? ' as ' + viewerName() : '' }} · recorded against this change</p>
+      <fieldset [disabled]="saving()">
+        <legend>Decision</legend>
+        @for (outcome of outcomes; track outcome.value) {
+          <label [attr.data-outcome]="outcome.value"><input type="radio" [name]="id" [value]="outcome.value" [checked]="choice() === outcome.value" (change)="choice.set(outcome.value)" />{{ outcome.label }}</label>
+        }
+      </fieldset>
+      <label class="requirement-decision-rationale" [for]="id + '-reason'">Rationale@if (needsReason()) { <span> (required)</span> }</label>
+      <app-mention-field [fieldId]="id + '-reason'" [required]="needsReason()" [maxLength]="maxReason" placeholder="Add rationale…" [(value)]="reason" [(mentions)]="reasonMentions" />
+      @if (requesting()) {
+        <label class="requirement-decision-rationale" [for]="id + '-requester'">Requester</label>
+        <app-member-picker [fieldId]="id + '-requester'" [(person)]="requester" />
+        @if (quotable()) { <div class="requirement-decision-quote">
+          <span>Anchored to</span>
+          @if (quote()) { <p><q>{{ quote() }}</q><button type="button" aria-label="Remove quoted passage" (click)="clearQuote.emit()">×</button></p> }
+          @else { <p class="hint">Select text in the proposed requirement to quote it.</p> }
+        </div> }
+        <label class="requirement-decision-rationale" [for]="id + '-suggestion'">Suggested wording <span>(optional)</span></label>
+        <textarea dsInput [id]="id + '-suggestion'" [maxLength]="maxReason" placeholder="Proposed replacement text…" [value]="suggestion()" (input)="suggestion.set($any($event.target).value)"></textarea>
+      }
+      <small>Request change and Reject need a rationale ({{ reason().length }}/{{ maxReason }}). Every decision is kept in the activity below.</small>
+      <footer><button dsButton type="submit" [disabled]="!canSubmit()">{{ saving() ? 'Saving…' : 'Record decision' }}</button></footer>
+    </form>
+  } @else { <p class="decision-member-note">Only project members can record decisions.</p> }
+</section>
+@if (showActivity()) {
+<section class="requirement-activity" [attr.aria-label]="'Activity for ' + requirement().requirement">
+  <header><h3>Activity</h3>@if (state() === 'ready') { <span>{{ timeline().length }}</span> }</header>
+  @switch (state()) {
+    @case ('loading') { <ds-loading label="Loading activity…" /><ds-skeleton [lines]="2" /> }
+    @case ('error') { <ds-alert>Activity is unavailable.<button dsButton dsAlertAction variant="secondary" type="button" (click)="retry.emit()">Retry activity</button></ds-alert> }
+    @case ('ready') {
+      @if (timeline().length) {
+        <ol>
+          @for (item of timeline(); track $index) {
+            @if (item.kind === 'decision') {
+              <li class="history-event">
+                <span class="history-event-person"><ds-avatars [decorative]="true" [names]="[item.event.decidedBy.displayName]" /><span class="history-event-icon" [attr.data-outcome]="item.event.decision" aria-hidden="true">{{ icons[item.event.decision] }}</span></span>
+                <div class="history-event-copy">
+                  <strong>{{ labels[item.event.decision] }} by {{ item.event.decidedBy.displayName }}@if (item.event.previousDecision) { <span class="history-was"> · was {{ labels[item.event.previousDecision] }}</span> }</strong>
+                  @if (item.thread) { <button type="button" class="history-thread-link" (click)="openThread.emit(item.thread)">Thread {{ item.number }}</button> }
+                  @else if (item.event.reason) { <details class="history-reason"><summary>Reason: {{ item.event.reason }}</summary></details> }
+                  @if (!item.event.current) { <small class="earlier">Earlier content</small> }
+                  @if (item.event.importSource; as source) { <small class="imported">Imported from {{ source }} · decided <time [attr.datetime]="item.event.externalDecidedAt?.toISOString()">{{ item.event.externalDecidedAt | date:'medium' }}</time>@if (item.event.carriedForward) { · carried forward from earlier text }</small> }
+                </div>
+                <time [attr.datetime]="item.event.decidedAt.toISOString()">{{ item.event.decidedAt | date:'medium' }}</time>
+              </li>
+            } @else {
+              <li class="history-event history-thread-event">
+                <span class="history-event-person"><ds-avatars [decorative]="true" [names]="[item.actor]" /><span class="history-event-icon" data-outcome="THREAD" aria-hidden="true">{{ item.icon }}</span></span>
+                <div class="history-event-copy"><strong>{{ item.actor }} {{ item.action }} · <button type="button" class="history-thread-link" (click)="openThread.emit(item.thread)">thread {{ item.number }}</button></strong></div>
+                <time [attr.datetime]="item.at.toISOString()">{{ item.at | date:'medium' }}</time>
+              </li>
+            }
+          }
+        </ol>
+      } @else { <p class="requirement-activity-empty">No activity for this requirement yet.</p> }
+    }
+  }
+</section>
+}

@@ -1,0 +1,17 @@
+type: object
+properties:
+  path:
+    type: string
+    description: Baseline spec path, such as specs/account/spec.md.
+  available:
+    type: boolean
+    description: False when history shows no prior version (no archive commit, no parent, or the file did not exist).
+  content:
+    type: string
+    description: Spec content at the parent commit; present only when available.
+  contentHash:
+    type: string
+  sourceCommitSha:
+    type: string
+    description: The parent commit the content was read from.
+required: [path, available]

@@ -1,0 +1,5 @@
+:host { display: inline-flex; flex-shrink: 0; padding: var(--ds-space-1); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-sm); }
+button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-2); border: 0; border-radius: var(--ds-radius-sm); min-height: 36px; padding: var(--ds-space-2) var(--ds-space-3); background: transparent; color: var(--ds-color-text); font: inherit; cursor: pointer; }
+button:hover { background: var(--ds-color-brand-soft); }
+button:focus-visible { outline: var(--ds-focus-ring); outline-offset: 2px; }
+button[aria-pressed='true'] { background: var(--ds-color-brand); color: var(--ds-color-on-brand); }

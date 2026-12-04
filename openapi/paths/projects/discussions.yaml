@@ -1,0 +1,37 @@
+post:
+  tags: [Comment]
+  operationId: startDiscussionThread
+  summary: Start a discussion on a requirement without recording a decision
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../../components/schemas/StartDiscussionThreadRequest.yaml}
+  responses:
+    '200':
+      description: The new discussion thread.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/ChangeRequestThreadDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '403': {description: Project membership required.}
+    '404': {description: Project, snapshot, or requirement missing, archived or inaccessible.}
+    '409': {description: Idempotency key reused with different content or concurrently in use.}

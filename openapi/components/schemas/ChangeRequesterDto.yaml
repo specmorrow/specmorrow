@@ -1,0 +1,9 @@
+type: object
+description: Who a change was requested by, and who last set that (SP-RV-0052).
+required: [change, setBy, setAt]
+properties:
+  change: {type: string, description: Change folder name, without an archive date prefix.}
+  # Absent only in the response to clearing a requester; listed entries always have one.
+  requester: {$ref: ./DecisionActorDto.yaml}
+  setBy: {$ref: ./DecisionActorDto.yaml}
+  setAt: {type: string, format: date-time}

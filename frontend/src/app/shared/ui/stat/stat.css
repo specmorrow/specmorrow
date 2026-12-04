@@ -1,0 +1,12 @@
+:host { display: block; min-width: 0; }
+.stat { display: grid; gap: var(--ds-space-2); padding: var(--ds-space-4); font-size: var(--ds-font-size-md); }
+/* Stacked tiles read label first; the DOM keeps value first so both layouts announce "value label". */
+.stat-label { order: -1; }
+.stat-value { color: var(--ds-color-text); font-size: var(--ds-font-size-display); font-weight: 600; font-variant-numeric: tabular-nums; }
+.stat-detail { color: var(--ds-color-muted); }
+.stat--inline { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--ds-space-3); padding: var(--ds-space-3) var(--ds-space-4); color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.stat--inline .stat-label { order: 0; }
+.stat--inline .stat-value { font-size: var(--ds-font-size-lg); }
+.stat-value--added { color: var(--ds-color-success); }
+.stat-value--modified { color: var(--ds-color-warning); }
+.stat-value--removed { color: var(--ds-color-danger); }

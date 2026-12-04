@@ -1,0 +1,227 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Specmorrow review flow",
+    "locale": "en",
+    "output": ".archify/review-flow.html",
+    "quality_profile": "showcase",
+    "feedback_links": false,
+    "legend": {
+      "mode": "hidden"
+    }
+  },
+  "lanes": [
+    {
+      "id": "gh",
+      "label": "GitHub"
+    },
+    {
+      "id": "sync",
+      "label": "Sync"
+    },
+    {
+      "id": "reviewers",
+      "label": "Reviewers"
+    },
+    {
+      "id": "records",
+      "label": "Records"
+    }
+  ],
+  "mainPath": [
+    "pr",
+    "prsync",
+    "compare",
+    "decide",
+    "approved",
+    "merge"
+  ],
+  "nodes": [
+    {
+      "id": "repo",
+      "lane": "gh",
+      "col": 2,
+      "type": "external",
+      "label": "OpenSpec repo",
+      "sublabel": "default branch"
+    },
+    {
+      "id": "pr",
+      "lane": "gh",
+      "col": 0,
+      "type": "external",
+      "label": "Pull request",
+      "sublabel": "proposed change"
+    },
+    {
+      "id": "approved",
+      "lane": "gh",
+      "col": 4,
+      "type": "security",
+      "label": "PR approved",
+      "sublabel": "by the GitHub App"
+    },
+    {
+      "id": "merge",
+      "lane": "gh",
+      "col": 5,
+      "type": "external",
+      "label": "Merge + archive",
+      "sublabel": "change joins specs"
+    },
+    {
+      "id": "snapshot",
+      "lane": "sync",
+      "col": 2,
+      "type": "database",
+      "label": "Baseline snapshot",
+      "sublabel": "immutable, per commit"
+    },
+    {
+      "id": "prsync",
+      "lane": "sync",
+      "col": 1,
+      "type": "backend",
+      "label": "PR discovery",
+      "sublabel": "every 15 min"
+    },
+    {
+      "id": "audit",
+      "lane": "records",
+      "col": 4,
+      "type": "database",
+      "label": "Audit trail",
+      "sublabel": "who, when, version"
+    },
+    {
+      "id": "compare",
+      "lane": "reviewers",
+      "col": 2,
+      "type": "frontend",
+      "label": "Compare",
+      "sublabel": "baseline vs delta"
+    },
+    {
+      "id": "decide",
+      "lane": "reviewers",
+      "col": 3,
+      "type": "frontend",
+      "label": "Decide",
+      "sublabel": "per requirement"
+    },
+    {
+      "id": "thread",
+      "lane": "records",
+      "col": 3,
+      "type": "messagebus",
+      "label": "Change request",
+      "sublabel": "thread with reason"
+    }
+  ],
+  "edges": [
+    {
+      "id": "repo-snapshot",
+      "from": "repo",
+      "to": "snapshot",
+      "label": "import",
+      "role": "branch"
+    },
+    {
+      "id": "pr-sync",
+      "from": "pr",
+      "to": "prsync",
+      "label": "head files",
+      "variant": "emphasis"
+    },
+    {
+      "id": "sync-compare",
+      "from": "prsync",
+      "to": "compare",
+      "variant": "emphasis"
+    },
+    {
+      "id": "snapshot-compare",
+      "from": "snapshot",
+      "to": "compare",
+      "label": "before",
+      "role": "branch"
+    },
+    {
+      "id": "compare-decide",
+      "from": "compare",
+      "to": "decide",
+      "variant": "emphasis"
+    },
+    {
+      "id": "decide-approved",
+      "from": "decide",
+      "to": "approved",
+      "label": "all approved",
+      "variant": "emphasis"
+    },
+    {
+      "id": "approved-merge",
+      "from": "approved",
+      "to": "merge",
+      "variant": "emphasis"
+    },
+    {
+      "id": "decide-audit",
+      "from": "decide",
+      "to": "audit",
+      "label": "record",
+      "variant": "dashed",
+      "role": "async"
+    },
+    {
+      "id": "decide-thread",
+      "from": "decide",
+      "to": "thread",
+      "label": "changes requested",
+      "variant": "security",
+      "role": "error"
+    },
+    {
+      "id": "thread-pr",
+      "from": "thread",
+      "to": "pr",
+      "label": "author revises",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "left",
+      "toSide": "left",
+      "route": "return-left"
+    },
+    {
+      "id": "merge-repo",
+      "from": "merge",
+      "to": "repo",
+      "label": "default branch",
+      "variant": "dashed",
+      "role": "return",
+      "fromSide": "top",
+      "toSide": "top",
+      "route": "up-channel"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Decisions",
+      "items": [
+        "Approve, request changes, or reject",
+        "Bound to the exact requirement text",
+        "Rejections and change requests need a reason"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Traceability",
+      "items": [
+        "Archived changes keep their decisions",
+        "Older baselines stay readable per commit"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+:host { display: inline-flex; align-items: center; border-radius: 3px; padding: 2px 5px; background: var(--ds-color-canvas); color: var(--ds-color-muted); font-family: ui-monospace, SFMono-Regular, monospace; font-size: 0.6875rem; line-height: 1.4; white-space: nowrap; }
+:host(.ds-badge--added) { background: var(--ds-color-success-soft); color: var(--ds-color-success); }
+:host(.ds-badge--modified) { background: var(--ds-color-warning-soft); color: var(--ds-color-warning); }
+:host(.ds-badge--removed) { background: var(--ds-color-danger-soft); color: var(--ds-color-danger); }
+:host(.ds-badge--count) { border-radius: 999px; padding: var(--ds-space-1) var(--ds-space-3); background: var(--ds-color-brand-soft); color: var(--ds-color-brand); font-family: inherit; font-size: var(--ds-font-size-sm); }

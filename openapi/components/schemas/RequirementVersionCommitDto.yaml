@@ -1,0 +1,7 @@
+type: object
+required: [sha, committedAt]
+properties:
+  sha: {type: string, description: Full SHA of the merge or direct commit on the first-parent history.}
+  committedAt: {type: string, format: date-time, description: Commit time.}
+  pullRequest: {type: integer, format: int64, description: Pull request number when the merge subject names one.}
+  initial: {type: boolean, description: True when this step first added the requirement to the spec (SP-RV-0047).}

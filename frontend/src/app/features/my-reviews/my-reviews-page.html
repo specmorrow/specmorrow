@@ -1,0 +1,86 @@
+<header class="my-reviews-heading">
+  <h1 id="workspace-title">My reviews</h1>
+  <p class="workspace-subtitle">Change requests and conversations involving you.</p>
+</header>
+
+@switch (state()) {
+  @case ('loading') { <ds-loading label="Loading your reviews…" /><ol class="my-reviews-skeleton" aria-label="Reviews">@for (entry of [1, 2]; track entry) { <li><ds-panel [loading]="true" /></li> }</ol> }
+  @case ('session') { <ds-alert>Your session has expired. Sign in again to see your reviews.<button dsButton dsAlertAction (click)="signIn()">Sign in</button></ds-alert> }
+  @case ('error') { <ds-alert>Your reviews could not be loaded.<button dsButton dsAlertAction variant="secondary" (click)="load(page())">Retry</button></ds-alert> }
+  @case ('ready') {
+    @if (!mentions().length) {
+      <ds-panel class="my-reviews-empty"><h2>Nothing to review</h2><p>Change requests you raise, and messages where a teammate mentions you with &#64;username, appear here.</p></ds-panel>
+    } @else {
+      <div class="my-reviews-toolbar">
+        <ds-tabs label="Review activity" [tabs]="tabs()" [selected]="filter()" (selectedChange)="selectFilter($event)" />
+        <label class="my-reviews-status"><span>Status:</span>
+          <select dsInput [value]="status()" (change)="status.set($any($event.target).value)">
+            <option value="ALL">All</option><option value="OPEN">Open</option><option value="ADDRESSED">Addressed</option><option value="RESOLVED">Resolved</option>
+          </select></label>
+      </div>
+      <div class="my-reviews-split" role="tabpanel" [id]="'panel-' + filter()" [attr.aria-labelledby]="'tab-' + filter()">
+        <section class="my-reviews-list-pane" aria-label="Reviews">
+          <div class="my-reviews-tools">
+            <input dsInput type="search" placeholder="Search reviews" aria-label="Search reviews" [value]="query()" (input)="query.set($any($event.target).value)" />
+            <select dsInput class="my-reviews-sort" aria-label="Sort" [value]="oldestFirst() ? 'oldest' : 'newest'" (change)="oldestFirst.set($any($event.target).value === 'oldest')">
+              <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+            </select>
+          </div>
+          @for (group of groups(); track group.label) {
+            <h2 class="my-reviews-day">{{ group.label }}</h2>
+            <ol class="my-reviews-list">
+              @for (mention of group.entries; track mention.thread + (mention.message ?? '')) {
+                <li><button type="button" class="review-row" [attr.aria-current]="mention === current() || null" (click)="selected.set(mention)">
+                  <ds-icon [name]="isBaseline(mention) ? 'specs' : 'changes'" />
+                  <span class="review-row-body">
+                    <span class="review-row-meta">
+                      @if (requirementId(mention.requirement); as id) { <span>{{ id }}</span><span class="review-sep" aria-hidden="true"> · </span> }
+                      <span>@if (isBaseline(mention)) { Baseline } @else if (mention.pullRequest != null) { PR #{{ mention.pullRequest }} } @else { {{ source(mention) }} }</span><span class="review-sep" aria-hidden="true"> · </span><span>{{ spec(mention) }}</span>
+                    </span>
+                    <strong class="review-row-title">{{ requirementTitle(mention.requirement) }}</strong>
+                    <span class="review-row-who">{{ summary(mention) }}</span>
+                  </span>
+                  <span class="review-row-side">
+                    <time [attr.datetime]="mention.createdAt.toISOString()">{{ mention.createdAt | date:'shortTime' }}</time>
+                    <ds-badge [variant]="statusTones[mention.threadStatus]">{{ statusLabels[mention.threadStatus] }}</ds-badge>
+                  </span>
+                </button></li>
+              }
+            </ol>
+          } @empty { <p class="my-reviews-feedback">No reviews match these filters.</p> }
+          @if (page() > 0 || hasNext()) {
+            <nav class="my-reviews-pages" aria-label="Review pages">
+              <button dsButton variant="secondary" size="sm" [disabled]="page() === 0" (click)="load(page() - 1)">Newer</button>
+              <span>Page {{ page() + 1 }} of {{ pages() }}</span>
+              <button dsButton variant="secondary" size="sm" [disabled]="!hasNext()" (click)="load(page() + 1)">Older</button>
+            </nav>
+          }
+        </section>
+        @if (current(); as mention) {
+          <article class="my-reviews-detail" aria-labelledby="review-detail-title" aria-live="polite">
+            <p class="review-crumbs">{{ mention.projectName }}<span aria-hidden="true"> / </span>@if (isBaseline(mention)) { Baseline } @else { {{ source(mention) }} }<span aria-hidden="true"> / </span>{{ spec(mention) }}</p>
+            @if (requirementId(mention.requirement); as id) { <code class="review-id">{{ id }}</code> }
+            <h2 id="review-detail-title" class="review-title">{{ requirementTitle(mention.requirement) }}</h2>
+            <div class="review-badges">
+              <ds-badge [variant]="statusTones[mention.threadStatus]">{{ statusLabels[mention.threadStatus] }}</ds-badge>
+              <ds-badge>{{ mention.threadKind === 'DISCUSSION' ? 'Discussion' : 'Change request' }}</ds-badge>
+              @if (mention.outdated) { <ds-badge variant="removed">Outdated</ds-badge> }
+            </div>
+            <div class="review-who">
+              <ds-avatars [decorative]="true" [names]="[mention.author.displayName]" />
+              <span><strong>{{ summary(mention) }}</strong><time [attr.datetime]="mention.createdAt.toISOString()">{{ mention.createdAt | date:'medium' }}</time></span>
+            </div>
+            <blockquote class="review-excerpt">{{ mention.excerpt }}</blockquote>
+            <p class="review-note">On the {{ isBaseline(mention) ? 'baseline specification' : 'change ' + source(mention) }} in {{ mention.projectName }}.</p>
+            <div class="review-actions">
+              <a class="ds-button ds-button--primary ds-button--md review-open" [href]="link(mention)" (click)="open($event, link(mention))"
+                [attr.aria-label]="'Open the ' + kind(mention) + ' on ' + mention.requirement + ' in ' + mention.projectName">
+                <span aria-hidden="true">↗</span> Open {{ kind(mention) }}</a>
+              <a class="review-spec" [href]="specLink(mention)" (click)="open($event, specLink(mention))">View specification</a>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  }
+}

@@ -1,0 +1,25 @@
+/* Global text utilities owned by the design system. Loaded from styles.css. */
+
+/* Hides content visually while keeping it in the accessibility tree. */
+.ds-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Small uppercase label above a heading. */
+.ds-eyebrow {
+  margin: 0;
+  color: var(--ds-color-brand);
+  font-size: var(--ds-font-size-xs);
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}

@@ -1,0 +1,35 @@
+get:
+  tags: [Account]
+  operationId: listAccounts
+  summary: List accounts
+  security: [{ bearerAuth: [] }]
+  x-security: { mode: enforced, roles: [ADMIN] }
+  responses:
+    '200':
+      description: Managed Keycloak accounts.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: { $ref: ../../components/schemas/AccountDto.yaml }
+    '403': { description: Administrator role is required. }
+post:
+  tags: [Account]
+  operationId: createAccount
+  summary: Create an account
+  security: [{ bearerAuth: [] }]
+  x-security: { mode: enforced, roles: [ADMIN] }
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../../components/schemas/CreateAccountRequest.yaml }
+  responses:
+    '201':
+      description: Account created.
+      content:
+        application/json:
+          schema: { $ref: ../../components/schemas/AccountDto.yaml }
+    '400': { description: Invalid account details. }
+    '403': { description: Administrator role is required. }
+    '409': { description: Username is already in use. }

@@ -1,0 +1,12 @@
+type: object
+required: [accountId, username, email, firstName, lastName, enabled, roles]
+properties:
+  accountId: { type: string }
+  username: { type: string }
+  email: { type: string }
+  firstName: { type: string }
+  lastName: { type: string }
+  enabled: { type: boolean }
+  roles:
+    type: array
+    items: { type: string, enum: [USER, REVIEWER, EXTERNAL_REVIEWER, ADMIN] }

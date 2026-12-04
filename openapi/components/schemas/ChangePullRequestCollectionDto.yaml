@@ -1,0 +1,8 @@
+type: object
+required: [available]
+properties:
+  available: {type: boolean}
+  lastAttemptAt: {type: string, format: date-time}
+  lastSuccessfulAt: {type: string, format: date-time}
+  error: {type: string}
+  retryAfter: {type: string, format: date-time}

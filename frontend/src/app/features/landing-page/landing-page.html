@@ -1,0 +1,64 @@
+<main class="auth-page">
+  <div class="auth-shell">
+    <header class="auth-topbar">
+      <a class="wordmark" href="/" aria-label="SpecMorrow home"><img src="/logo.png" alt="" width="312" height="49" /></a>
+      <ds-badge class="auth-local-badge"><i class="auth-local-dot" aria-hidden="true"></i>Local workspace</ds-badge>
+    </header>
+
+    <div class="auth-layout">
+      <section class="auth-intro" aria-labelledby="page-title">
+        <p class="auth-kicker"><span>OPENSPEC REVIEW</span><span class="auth-kicker-line" aria-hidden="true"></span></p>
+        <h1 id="page-title">Make the change<br><em>clear before</em> the code.</h1>
+        <p class="auth-lede">A calmer place to compare proposals with the spec, resolve open questions, and align on what ships.</p>
+
+        <ds-panel class="auth-preview" aria-label="Example requirement review preview"><div class="auth-preview-content">
+          <div class="auth-preview-head">
+            <div><span class="auth-preview-label">REVIEW SNAPSHOT</span><strong>Example change</strong></div>
+            <ds-badge variant="added"><i class="auth-ready-dot" aria-hidden="true"></i>Ready to review</ds-badge>
+          </div>
+          <div class="auth-preview-progress">
+            <span><b>Review progress</b><small>2 of 4 requirements</small></span>
+            <div class="auth-progress-track" role="progressbar" aria-label="Review progress" aria-valuemin="0" aria-valuemax="4" aria-valuenow="2"><i></i></div>
+          </div>
+          <div class="auth-preview-items">
+            <div><span class="auth-check" aria-hidden="true">✓</span><span><b>Session renewal</b><small>Requirement 01</small></span><ds-badge variant="added">Approved</ds-badge></div>
+            <div><span class="auth-pending-mark" aria-hidden="true">·</span><span><b>Expired token handling</b><small>Requirement 02</small></span><ds-badge variant="modified">In review</ds-badge></div>
+          </div>
+          <p class="auth-preview-note"><span aria-hidden="true">↳</span> Discussion stays attached to the requirement.</p>
+        </div></ds-panel>
+
+        <div class="auth-benefits" aria-label="SpecMorrow benefits">
+          <span><b>01</b> Compare spec changes</span>
+          <span><b>02</b> Discuss in context</span>
+          <span><b>03</b> Record a decision</span>
+        </div>
+      </section>
+
+      <aside aria-labelledby="auth-panel-title"><ds-panel class="auth-panel"><div class="auth-panel-content">
+        <span class="auth-panel-mark" aria-hidden="true">↗</span>
+        <p class="auth-panel-eyebrow">YOUR REVIEW WORKSPACE</p>
+        <h2 id="auth-panel-title">Pick up where<br>the work begins.</h2>
+        <p class="auth-panel-copy">Sign in to open your projects, review changes, and continue the conversation with your team.</p>
+        @if (auth.isLoading()) {
+          <button dsButton class="sign-in auth-signin" disabled>Checking sign-in…</button>
+        } @else if (auth.user(); as user) {
+          <p class="signed-in" role="status"><ds-avatars size="sm" [decorative]="true" [names]="[user.profile.name || user.profile.preferred_username || '?']" /> Signed in as {{ user.profile.name || user.profile.preferred_username || 'your account' }}</p>
+          <button dsButton variant="secondary" class="sign-in auth-signin auth-signout" (click)="auth.signOut()"><span>Sign out</span><span class="auth-button-arrow" aria-hidden="true">→</span></button>
+        } @else {
+          <button dsButton class="sign-in auth-signin" (click)="auth.signIn()"><span>Sign in to SpecMorrow</span><span class="auth-button-arrow" aria-hidden="true">→</span></button>
+        }
+        @if (auth.error()) {
+          <p class="authentication-error" role="alert">{{ auth.error() }}</p>
+        }
+        <div class="auth-panel-divider"><span>BUILT FOR CLEAR DECISIONS</span></div>
+        <div class="auth-panel-points">
+          <div><span aria-hidden="true">✓</span><p><b>See what changed</b><small>Compare proposals against current requirements.</small></p></div>
+          <div><span aria-hidden="true">⌁</span><p><b>Keep context together</b><small>Comments and decisions stay with the spec.</small></p></div>
+        </div>
+        <p class="auth-panel-foot"><span aria-hidden="true">◉</span> A focused review space for your team</p>
+      </div></ds-panel></aside>
+    </div>
+
+    <footer class="auth-footer"><span>SpecMorrow <b>·</b> OpenSpec review</span><a href="/design-system">Design system <span aria-hidden="true">→</span></a></footer>
+  </div>
+</main>

@@ -1,0 +1,27 @@
+.baseline-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--ds-space-4); }
+.baseline-heading p { margin: var(--ds-space-2) 0; color: var(--ds-color-muted); }
+thead th { font-size: var(--ds-font-size-sm); text-transform: uppercase; font-weight: 600; }
+td, thead th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.domain-heading { background: var(--ds-color-brand-soft); }
+.domain-heading th { padding: var(--ds-space-2) var(--ds-space-4); }
+.domain-heading td { font-weight: 650; }
+.domain-toggle, .spec-link { display: flex; align-items: center; gap: var(--ds-space-3); width: 100%; border: 0; background: transparent; color: var(--ds-color-text); text-align: left; font: inherit; cursor: pointer; }
+.domain-toggle { min-height: 52px; }
+.domain-toggle small, .spec-link small { display: block; margin-top: var(--ds-space-1); font-size: var(--ds-font-size-sm); font-weight: 400; }
+.domain-code { padding: var(--ds-space-1) var(--ds-space-2); border-radius: var(--ds-radius-sm); background: var(--ds-color-border); font-size: var(--ds-font-size-sm); font-weight: 600; }
+.chevron { width: 12px; flex-shrink: 0; }
+.spec-row th { padding-block: var(--ds-space-2); font-weight: 400; }
+.spec-link { min-height: 44px; padding: var(--ds-space-1) var(--ds-space-4); }
+.spec-link svg { width: 18px; height: 22px; flex-shrink: 0; fill: none; stroke: var(--ds-color-muted); stroke-width: 1.25; }
+.spec-link small { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.spec-row:hover { background: var(--ds-color-subtle-surface); }
+.spec-link:hover .spec-name { color: var(--ds-color-brand); text-decoration: underline; }
+.baseline footer { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--ds-space-3); border-top: 1px solid var(--ds-color-border); }
+/* SP-RV-0029: review progress and per-row rollups. */
+.baseline-review { display: grid; gap: var(--ds-space-3); margin-top: var(--ds-space-4); }
+.baseline-review p { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--ds-space-2) var(--ds-space-4); margin: 0; }
+.baseline-review p span { color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+td.review-cell, thead th.review-cell { text-align: left; }
+.decided { display: flex; align-items: center; gap: var(--ds-space-3); min-width: 160px; }
+.decided ds-decision-bar { flex: 1; }
+.decided small { color: var(--ds-color-muted); white-space: nowrap; }

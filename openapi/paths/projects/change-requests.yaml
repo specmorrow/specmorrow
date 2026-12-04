@@ -1,0 +1,36 @@
+get:
+  tags: [Comment]
+  operationId: listChangeRequestThreads
+  summary: Read the change-request threads of an active or PR change, most recent activity first
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - name: changePath
+      in: query
+      required: true
+      description: Change directory, for example changes/add-feature, or a baseline capability such as specs/billing.
+      schema: {type: string, minLength: 1, maxLength: 1000}
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  responses:
+    '200':
+      description: Threads with their messages.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../../components/schemas/ChangeRequestThreadDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '404': {description: Project, snapshot, or change missing, archived or inaccessible.}

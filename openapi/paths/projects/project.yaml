@@ -1,0 +1,80 @@
+get:
+  tags: [Project]
+  operationId: getProject
+  summary: Get a project
+  description: Returns a project the authenticated caller owns or has joined.
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: Project details.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ProjectDto.yaml
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+put:
+  tags: [Project]
+  operationId: updateProject
+  summary: Rename a project
+  description: Updates a project name for its owner or an assigned administrator.
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/UpdateProjectRequest.yaml
+  responses:
+    '200':
+      description: Project updated.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ProjectDto.yaml
+    '400':
+      description: Project name is missing or invalid.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Project management permission is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+delete:
+  tags: [Project]
+  operationId: deleteProject
+  summary: Remove a project
+  description: >-
+    Soft-deletes a project and its memberships, GitHub connection, decisions, threads, mentions
+    and change requesters for an administrator. The project and its saved content are no longer
+    readable afterwards.
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  responses:
+    '204':
+      description: Project removed.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Project management permission is required.
+    '404':
+      description: Project not found, already removed, or not accessible to the caller.
+    '409':
+      description: The idempotency key was reused with different content.

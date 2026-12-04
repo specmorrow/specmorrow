@@ -1,0 +1,16 @@
+/* Stronger boundaries and hit areas apply only to requirement review controls. */
+app-requirement-page :is(button, a, input:not([type='checkbox'], [type='radio']), select, textarea) { min-height: 44px; min-width: 44px; }
+app-requirement-page :is(.ds-button--secondary, .thread-card, .ds-input) { border-color: #5f7177; }
+app-requirement-page :is(button, a):focus-visible { outline: var(--ds-focus-ring); outline-offset: 3px; }
+app-requirement-page .version-heading, app-requirement-page .version-events > li, app-requirement-page .version-event { flex-wrap: wrap; }
+app-requirement-page .version-event time { white-space: normal; }
+app-requirement-page .thread-card-copy { overflow-wrap: anywhere; }
+app-requirement-page :is(.version-row, .version-compare, .thread-card, .context-row, .requirement-page-back) { transition: background-color 150ms ease-out, border-color 150ms ease-out; }
+app-requirement-page .version-diff { animation: requirement-detail 180ms ease-out; }
+@keyframes requirement-detail { from { opacity: .4; } to { opacity: 1; } }
+@media (hover: hover) and (pointer: fine) {
+  app-requirement-page :is(.thread-card, .version-row, .version-compare, .requirement-page-back):hover { background: var(--ds-color-brand-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  app-requirement-page *, app-requirement-page *::before, app-requirement-page *::after { animation: none !important; transition: none !important; }
+}

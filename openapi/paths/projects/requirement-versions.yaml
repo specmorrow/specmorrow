@@ -1,0 +1,41 @@
+get:
+  tags: [Review]
+  operationId: listRequirementVersions
+  summary: Read the versions of one requirement in a saved snapshot or PR revision, newest first
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - name: path
+      in: query
+      required: true
+      description: Spec file path, for example specs/billing/spec.md.
+      schema: {type: string, minLength: 1, maxLength: 1000}
+    - name: requirement
+      in: query
+      required: true
+      description: Exact requirement heading.
+      schema: {type: string, minLength: 1, maxLength: 2000}
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  responses:
+    '200':
+      description: Versions newest first.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../../components/schemas/RequirementVersionDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '404': {description: Project, snapshot or requirement missing or inaccessible.}

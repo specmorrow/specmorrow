@@ -1,0 +1,15 @@
+<section class="removal" aria-labelledby="removal-title">
+  <div>
+    <h2 id="removal-title">Remove project</h2>
+    <p>Removes the project with its specifications, changes, decisions, threads and members for everyone.</p>
+  </div>
+  <button dsButton variant="danger" type="button" aria-haspopup="dialog" (click)="open()">Remove project</button>
+</section>
+<ds-dialog size="small" [title]="'Remove ' + project().name + '?'" [open]="confirming()" (openChange)="removing() || confirming.set($event)">
+  <p class="removal-copy">This removes <strong>{{ project().name }}</strong> and its saved specifications, changes, decisions, threads and members. Nobody can open it afterwards. This cannot be undone from the workspace.</p>
+  @if (error()) { <ds-alert>{{ error() }}</ds-alert> }
+  <footer class="removal-actions">
+    <button dsButton variant="secondary" type="button" [disabled]="removing()" (click)="confirming.set(false)">Cancel</button>
+    <button dsButton variant="danger" type="button" [disabled]="removing()" (click)="remove()">{{ removing() ? 'Removing…' : 'Remove project' }}</button>
+  </footer>
+</ds-dialog>
