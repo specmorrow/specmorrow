@@ -1,0 +1,7 @@
+name: filter
+in: query
+required: false
+style: form
+explode: true
+schema:
+  $ref: ../schemas/ChangePullRequestsFilter.yaml

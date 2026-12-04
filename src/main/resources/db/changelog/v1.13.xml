@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog logicalFilePath="v1.13.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <!-- Imported notes may exceed the interactive 2000-character limit (SP-RV-0018); request schemas and the import classifier enforce the limits. -->
+    <changeSet author="mdasberg" id="202610261400-01"><modifyDataType tableName="requirement_decision" columnName="reason" newDataType="TEXT"/></changeSet>
+    <changeSet author="mdasberg" id="202610261400-02"><modifyDataType tableName="requirement_decision_audit" columnName="reason" newDataType="TEXT"/></changeSet>
+    <changeSet author="mdasberg" id="202610261400-03"><modifyDataType tableName="change_request_message" columnName="body" newDataType="TEXT"/></changeSet>
+    <changeSet author="mdasberg" id="202610261400-04"><modifyDataType tableName="change_request_message_audit" columnName="body" newDataType="TEXT"/></changeSet>
+</databaseChangeLog>

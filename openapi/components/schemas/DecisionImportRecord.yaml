@@ -1,0 +1,11 @@
+type: object
+description: One record of the external review tool; field names follow its export.
+properties:
+  requirementId: {type: string, maxLength: 64}
+  status: {type: string, maxLength: 32, description: 'approved, rejected, change_requested or decision_pending; none means no decision yet.'}
+  reviewedBy: {type: string, maxLength: 255}
+  reviewedAt: {type: string, format: date-time}
+  note: {type: string, maxLength: 20000}
+  contentHash: {type: string, maxLength: 64}
+  response: {$ref: ./DecisionImportFollowUp.yaml}
+  resolution: {$ref: ./DecisionImportFollowUp.yaml}

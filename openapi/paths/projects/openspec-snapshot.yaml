@@ -1,0 +1,28 @@
+get:
+  tags: [OpenSpec]
+  operationId: getOpenSpecSnapshot
+  summary: Get one OpenSpec snapshot and its file versions
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 7
+        maxLength: 64
+  responses:
+    '200':
+      description: Snapshot metadata and immutable files from the source commit.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OpenSpecSnapshotDto.yaml
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project or snapshot not found or not accessible to the caller.

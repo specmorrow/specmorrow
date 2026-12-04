@@ -1,0 +1,40 @@
+<ds-panel><section class="members" aria-labelledby="members-title">
+  <header>
+    <div><h2 id="members-title">Members</h2><p>People who can open this project. Only administrators change membership.</p></div>
+    @if (state() === 'ready') { <span class="members-count">{{ rows().length }}</span> }
+  </header>
+  @switch (state()) {
+    @case ('loading') { <ds-loading label="Loading members…" /><ds-skeleton class="members-note" /> }
+    @case ('error') { <ds-alert>Members could not be loaded.<button dsButton dsAlertAction variant="secondary" size="sm" (click)="load()">Retry members</button></ds-alert> }
+    @case ('ready') {
+      @if (rows().length) {
+        <ul class="member-list">
+          @for (row of rows(); track row.subject) {
+            <li>
+              <ds-avatars size="sm" [decorative]="true" [names]="[row.name]" />
+              <span class="member-copy"><strong>{{ row.name }}</strong><small>{{ row.detail }}</small></span>
+              @if (row.owner) { <ds-badge>Owner</ds-badge> }
+              @else { <button dsButton variant="secondary" size="sm" [disabled]="busy()" [attr.aria-label]="'Remove ' + row.name" (click)="remove(row)">Remove</button> }
+            </li>
+          }
+        </ul>
+      } @else { <p class="members-note">No members yet.</p> }
+      <div class="member-add">
+        <label for="member-search">Add member</label>
+        <input dsInput id="member-search" type="search" autocomplete="off" placeholder="Search by name, username or email" [value]="query()" (input)="query.set($any($event.target).value)" />
+        @if (query().trim()) {
+          <ul class="member-candidates" aria-label="Matching accounts">
+            @for (account of candidates(); track account.accountId) {
+              <li>
+                <ds-avatars size="sm" [decorative]="true" [names]="[name(account)]" />
+                <span class="member-copy"><strong>{{ name(account) }}</strong><small>{{ account.email }}</small></span>
+                <button dsButton size="sm" [disabled]="busy()" [attr.aria-label]="'Add ' + name(account)" (click)="add(account)">Add</button>
+              </li>
+            } @empty { <li class="members-note">No matching accounts outside this project.</li> }
+          </ul>
+        }
+      </div>
+    }
+  }
+  @if (error()) { <ds-alert>{{ error() }}</ds-alert> }
+</section></ds-panel>

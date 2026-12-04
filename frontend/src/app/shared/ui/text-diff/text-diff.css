@@ -1,0 +1,20 @@
+:host { display: block; min-width: 0; }
+.split-diff { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--ds-font-size-sm); }
+.split-head, .split-row { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) minmax(0, 1fr); }
+.split-head span { padding: var(--ds-space-2) var(--ds-space-3); border-block: 1px solid var(--ds-color-border); color: var(--ds-color-muted); font-family: inherit; font-size: var(--ds-font-size-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+.split-row > span { padding: var(--ds-space-2) var(--ds-space-3); border-bottom: 1px solid var(--ds-color-border); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.split-row > span + span { border-left: 1px solid var(--ds-color-border); }
+.split-row .line-number { color: var(--ds-color-muted); font-variant-numeric: tabular-nums; }
+.split-row .removed, .unified-diff .removed { background: var(--ds-color-danger-soft); }
+.split-row .added, .unified-diff .added { background: var(--ds-color-success-soft); }
+.unified-diff { font-size: var(--ds-font-size-sm); }
+.unified-diff > div { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr); padding: 0 var(--ds-space-3); }
+.unified-diff > div > span { color: var(--ds-color-muted); }
+.unified-diff code { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.rendered-diff { line-height: 1.6; }
+.rendered-diff > div { padding: 0 var(--ds-space-3); border-left: 3px solid transparent; }
+.rendered-diff > [data-kind='added'] { border-left-color: var(--ds-color-success); background: var(--ds-color-success-soft); }
+.rendered-diff > [data-kind='removed'] { border-left-color: var(--ds-color-danger); background: var(--ds-color-danger-soft); color: var(--ds-color-muted); text-decoration: line-through; text-decoration-color: var(--ds-color-danger); }
+/* Rendered HTML has no encapsulation attributes. */
+.rendered-diff > div ::ng-deep :is(p, ul, ol, pre, h1, h2, h3, h4, h5, h6) { margin: 0; padding-block: var(--ds-space-1); }
+.rendered-diff > div ::ng-deep :is(h1, h2, h3, h4, h5, h6) { padding-top: var(--ds-space-3); font-size: var(--ds-font-size-md); }

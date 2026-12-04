@@ -1,0 +1,87 @@
+get:
+  tags: [Project]
+  operationId: listProjectMembers
+  summary: List project members
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: Members of an accessible project.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../../components/schemas/ProjectMemberDto.yaml
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+post:
+  tags: [Project]
+  operationId: addProjectMember
+  summary: Add a project member
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/AddProjectMemberRequest.yaml
+  responses:
+    '200':
+      description: The existing or newly assigned member.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/ProjectMemberDto.yaml
+    '400':
+      description: Member subject is missing or invalid.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: The caller cannot manage project membership.
+    '404':
+      description: Project not found or not accessible to the caller.
+    '409':
+      description: The idempotency key is in progress or was reused with different content.
+delete:
+  tags: [Project]
+  operationId: removeProjectMember
+  summary: Remove a project member
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/RemoveProjectMemberRequest.yaml
+  responses:
+    '204':
+      description: Member removed or already absent.
+    '400':
+      description: The project owner cannot be removed.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: The caller cannot manage project membership.
+    '404':
+      description: Project not found or not accessible to the caller.
+    '409':
+      description: The idempotency key is in progress or was reused with different content.

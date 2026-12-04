@@ -1,0 +1,14 @@
+type: object
+required: [contentVersion, current, changes]
+properties:
+  contentVersion: {type: integer, format: int32, minimum: 1, description: Number of this requirement content (SP-RV-0035).}
+  current: {type: boolean, description: Whether this is the requirement's content in the requested snapshot.}
+  firstRecordedAt: {type: string, format: date-time, description: Time of the earliest decision or thread on this content; absent when it has none.}
+  text: {type: string, description: The requirement section; absent when the text is not saved (SP-RV-0036).}
+  changes:
+    type: array
+    description: Changes in the snapshot whose delta spec adds or modifies the requirement with exactly this text (SP-RV-0036); empty when none.
+    items: {$ref: ./RequirementVersionChangeDto.yaml}
+  commit:
+    $ref: ./RequirementVersionCommitDto.yaml
+    description: The merge or direct commit that introduced this text on the first-parent history (SP-RV-0047); absent when unknown.

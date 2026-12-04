@@ -1,0 +1,9 @@
+:host { display: grid; gap: var(--ds-space-2); min-width: 0; }
+/* Stays invisible for 300 ms so fast loads don't flash placeholders. */
+.bar { display: block; height: 0.75em; max-width: 100%; border-radius: var(--ds-radius-sm); background: var(--ds-color-border); animation: ds-skeleton-wait 300ms, ds-skeleton-pulse 1.4s ease-in-out 300ms infinite; }
+@keyframes ds-skeleton-wait { from, to { opacity: 0; } }
+@keyframes ds-skeleton-pulse { 50% { opacity: 0.45; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bar { animation: ds-skeleton-wait 300ms; }
+}

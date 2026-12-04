@@ -1,0 +1,22 @@
+get:
+  tags: [Review]
+  operationId: listBaselineReviews
+  summary: Read decision summaries of the baseline capabilities in a saved default-branch snapshot
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+  responses:
+    '200':
+      description: One summary per baseline capability; changePath is specs/<capability>.
+      content:
+        application/json:
+          schema:
+            type: array
+            items: {$ref: ../../components/schemas/ChangeReviewSummaryDto.yaml}
+    '401': {description: Authentication required.}
+    '404': {description: Project or snapshot missing or inaccessible.}

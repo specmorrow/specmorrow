@@ -1,0 +1,81 @@
+<ds-panel>
+  <header class="panel-header">
+    <h2>{{ label() }}</h2>
+    @if (filterable()) {
+      <label class="filter">
+        <span>Filter {{ label() }}</span>
+        <input #search type="search" [placeholder]="filterPlaceholder()" [value]="query()" [disabled]="loading()" (input)="query.set(search.value)" />
+      </label>
+    }
+  </header>
+
+  @if (loading()) {
+    <div class="table-scroll">
+      <table>
+        <caption>{{ label() }}</caption>
+        <thead><tr>
+          @for (column of columns(); track column.key) { <th scope="col" [style.width]="column.width ?? null">{{ column.label }}</th> }
+        </tr></thead>
+        <tbody>
+          @for (row of skeletonRows(); track row) {
+            <tr>@for (column of columns(); track column.key) { <td><ds-skeleton [lines]="1" [width]="$first ? '70%' : '40%'" /></td> }</tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else if (rows().length === 0) {
+    <p class="empty">{{ emptyMessage() }}</p>
+  } @else if (matchingRows().length === 0) {
+    <p class="empty">No matching items.</p>
+  } @else {
+    <div class="table-scroll">
+      <table>
+        <caption>{{ label() }}</caption>
+        <colgroup>
+          @for (column of columns(); track column.key) { <col [style.width]="column.width ?? null" /> }
+        </colgroup>
+        <thead><tr>
+          @for (column of columns(); track column.key) { <th scope="col">{{ column.label }}</th> }
+        </tr></thead>
+        <tbody>
+          @for (row of visibleRows(); track row.id) {
+            <tr>
+              @for (column of columns(); track column.key) {
+                @if ($first) {
+                  <th scope="row" [class.code]="column.appearance === 'code'">
+                    @if (selectable()) { <button type="button" (click)="select(row)">{{ row.cells[column.key] ?? '—' }}</button> }
+                    @else { {{ row.cells[column.key] ?? '—' }} }
+                  </th>
+                } @else {
+                  <td>
+                    @if (row.cells[column.key] == null) {
+                      <span class="muted">—</span>
+                    } @else if (column.action) {
+                      <button type="button" [class.code]="column.appearance === 'code'" (click)="selectCell(row, column)">
+                        @if (column.appearance === 'count') { <ds-badge variant="count">{{ row.cells[column.key] }}</ds-badge> }
+                        @else { {{ row.cells[column.key] }} }
+                      </button>
+                    } @else if (column.appearance === 'person') {
+                      <span class="person"><ds-avatars size="sm" [decorative]="true" [names]="[row.cells[column.key] + '']" />{{ row.cells[column.key] }}</span>
+                    } @else if (column.appearance === 'count') {
+                      <ds-badge variant="count">{{ row.cells[column.key] }}</ds-badge>
+                    } @else {
+                      <span [class.code]="column.appearance === 'code'">{{ row.cells[column.key] }}</span>
+                    }
+                  </td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+
+  @if (!loading()) {
+  <footer class="panel-footer">
+    <span aria-live="polite">Showing {{ visibleRows().length }} of {{ matchingRows().length }}</span>
+    @if (footerActionLabel()) { <button type="button" (click)="footerAction.emit()">{{ footerActionLabel() }}</button> }
+  </footer>
+  }
+</ds-panel>

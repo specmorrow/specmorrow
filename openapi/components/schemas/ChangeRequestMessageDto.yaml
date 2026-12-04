@@ -1,0 +1,13 @@
+type: object
+required: [kind, author, createdAt]
+properties:
+  kind: {type: string, enum: [REQUEST, REPLY, STATUS]}
+  body: {type: string, description: Message text; the decision reason for REQUEST, the optional note for STATUS.}
+  status: {type: string, enum: [OPEN, ADDRESSED, RESOLVED], description: The status set by a STATUS message.}
+  author: {$ref: ./DecisionActorDto.yaml}
+  createdAt: {type: string, format: date-time}
+  ref: {type: string, description: Stable message reference; absent on messages written before references existed.}
+  mentions:
+    type: array
+    description: Mention spans in body, in text order.
+    items: {$ref: ./MessageMentionDto.yaml}

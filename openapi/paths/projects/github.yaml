@@ -1,0 +1,79 @@
+get:
+  tags: [GitHub]
+  operationId: getGitHubConnection
+  summary: Get GitHub connection status
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: Connection status, including an unconnected state.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/GitHubConnectionDto.yaml
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+put:
+  tags: [GitHub]
+  operationId: connectGitHubRepository
+  summary: Connect a GitHub repository
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../../components/schemas/GitHubConnectionRequest.yaml
+  responses:
+    '200':
+      description: Connected repository and initial synchronization status.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/GitHubConnectionDto.yaml
+    '400':
+      description: The repository details are invalid or the installation cannot read it.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Project management permission is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+    '409':
+      description: The Idempotency-Key is reused with different content or another request is in progress.
+    '502':
+      description: GitHub could not verify the repository.
+delete:
+  tags: [GitHub]
+  operationId: disconnectGitHubRepository
+  summary: Disconnect a GitHub repository
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  responses:
+    '204':
+      description: The active repository connection was removed.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Project management permission is required.
+    '404':
+      description: Project not found or not accessible to the caller.
+    '409':
+      description: The Idempotency-Key is reused with different content or another request is in progress.

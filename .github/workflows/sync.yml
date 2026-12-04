@@ -1,0 +1,36 @@
+# Merges the default branch into the branch this is dispatched from, never the reverse.
+name: Sync default branch
+
+on:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    name: Merge the default branch into this branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          # A push made with the default GITHUB_TOKEN starts no workflows, so the pull request's
+          # checks would not run again after the sync. SYNC_TOKEN must be a token that can push.
+          token: ${{ secrets.SYNC_TOKEN }}
+          fetch-depth: 0
+      - name: Merge the default branch and push
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -eux
+          if [ "$GITHUB_REF_NAME" = "$DEFAULT_BRANCH" ]; then
+            echo "::error::Dispatched from $DEFAULT_BRANCH itself; dispatch it from the branch to sync."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          # --no-ff keeps every sync visible as a merge commit. A conflict fails the run and is resolved by hand.
+          git merge "origin/$DEFAULT_BRANCH" --no-ff -m "Merge $DEFAULT_BRANCH into $GITHUB_REF_NAME"
+          git push origin "HEAD:$GITHUB_REF_NAME"

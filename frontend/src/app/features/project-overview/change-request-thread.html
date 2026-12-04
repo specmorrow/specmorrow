@@ -1,0 +1,59 @@
+@if (!expanded()) {
+  <button type="button" class="thread-row" [attr.data-status]="thread().status" (click)="expand.emit()" [attr.aria-label]="'Show change request by ' + thread().requestedBy.displayName">
+    @if (number(); as n) { <span class="thread-number" aria-hidden="true">{{ n }}</span> }
+    <span class="thread-row-text"><strong>{{ thread().requestedBy.displayName }}</strong> · {{ reason() }}</span>
+    <ds-badge [variant]="statusTones[thread().status]">{{ statusLabels[thread().status] }}</ds-badge>
+  </button>
+} @else {
+<article class="thread" [attr.data-status]="thread().status" [attr.aria-label]="'Change request by ' + thread().requestedBy.displayName">
+  <header>
+    @if (number(); as n) { <span class="thread-number" aria-hidden="true">{{ n }}</span> }
+    <ds-avatars size="sm" [decorative]="true" [names]="[thread().requestedBy.displayName]" />
+    <div class="thread-who"><strong>{{ thread().requestedBy.displayName }} {{ discussion() ? 'started a discussion' : 'requested a change' }}</strong>
+      @if (thread().enteredBy; as entered) { <span>entered by {{ entered.displayName }}</span> }
+      <span><time [attr.datetime]="thread().requestedAt.toISOString()">{{ thread().requestedAt | date:'medium' }}</time></span></div>
+    <span class="thread-chips">
+      @if (discussion()) { <ds-badge class="discussion">Discussion</ds-badge> }
+      @if (thread().outdated && thread().status !== 'RESOLVED') { <ds-badge class="outdated">Outdated</ds-badge> }
+      <ds-badge [variant]="statusTones[thread().status]">{{ statusLabels[thread().status] }}</ds-badge>
+    </span>
+  </header>
+  @if (thread().quote; as quote) { <blockquote class="thread-quote">“{{ quote }}”</blockquote> }
+  @if (thread().outdated && thread().status !== 'RESOLVED') { <p class="thread-note" role="status">The requirement changed after this request. Check whether the new text addresses it.</p> }
+  @if (reason()) { <p class="thread-reason"><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: opening() }" /></p> }
+  @if (thread().suggestion; as suggestion) {
+    <figure class="thread-suggestion"><figcaption>Suggested wording</figcaption>
+      @if (thread().quote; as quote) { <div class="removed"><span aria-hidden="true">− </span><span class="ds-visually-hidden">Replace: </span>{{ quote }}</div> }
+      <div class="added"><span aria-hidden="true">+ </span><span class="ds-visually-hidden">With: </span>{{ suggestion }}</div>
+    </figure>
+  }
+  @if (replies().length) {
+    <ol class="thread-messages">
+      @for (message of replies(); track $index) {
+        <li [attr.data-message]="message.ref" [class.focused]="!!message.ref && message.ref === focusMessage()">
+          <ds-avatars size="sm" [decorative]="true" [names]="[message.author.displayName]" />
+          <div><span><strong>{{ message.author.displayName }}</strong>@if (message.kind === 'STATUS') { <span class="thread-status-change"> marked this {{ statusLabels[message.status!].toLowerCase() }}</span> } · <time [attr.datetime]="message.createdAt.toISOString()">{{ message.createdAt | date:'medium' }}</time></span>
+            @if (message.body) { <p><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: message }" /></p> }</div>
+        </li>
+      }
+    </ol>
+  }
+  @if (canDiscuss()) {
+    <form class="thread-reply" (submit)="submit($event)">
+      <label [for]="id">Reply</label>
+      <app-mention-field [fieldId]="id" [rows]="2" [maxLength]="maxBody" placeholder="Reply to this change request…" [(value)]="draft" [(mentions)]="draftMentions" [disabled]="saving()" />
+      <div class="thread-actions">
+        <button dsButton size="sm" type="submit" [disabled]="saving() || !draft().trim()">Reply</button>
+        @if (thread().status === 'OPEN' && !discussion()) { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('ADDRESSED')">Mark as addressed</button> }
+        @if (isRequester()) {
+          @if (thread().status !== 'RESOLVED') { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('RESOLVED')">Resolve</button> }
+          @if (thread().status !== 'OPEN') { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('OPEN')">Reopen</button> }
+        } @else if (thread().status !== 'RESOLVED') { <small>Only {{ thread().requestedBy.displayName }}@if (thread().enteredBy; as entered) { or {{ entered.displayName }}} can resolve this {{ discussion() ? 'discussion' : 'request' }}</small> }
+      </div>
+    </form>
+  }
+</article>
+}
+
+<!-- Message text with mentions highlighted; interpolation keeps any markup inert (SP-C-0015). -->
+<ng-template #text let-message>@for (part of parts(message.body ?? '', message.mentions); track $index) {@if (part.mention; as mention) {<strong class="mention" [title]="mention.displayName">{{ part.text }}</strong>} @else {{{ part.text }}}}</ng-template>

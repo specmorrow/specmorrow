@@ -1,0 +1,23 @@
+get:
+  tags: [OpenSpec]
+  operationId: listOpenSpecSnapshots
+  summary: List saved OpenSpec snapshots
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+  responses:
+    '200':
+      description: Saved snapshot versions, newest first.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../../components/schemas/OpenSpecSnapshotSummaryDto.yaml
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project not found or not accessible to the caller.

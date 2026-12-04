@@ -1,0 +1,7 @@
+type: object
+description: A person selected from the mention suggestions, bound to their @username in the message text (SP-C-0014).
+required: [subject, start, end]
+properties:
+  subject: {type: string, minLength: 1, maxLength: 255, description: Recipient subject from searchProjectMentionRecipients.}
+  start: {type: integer, format: int32, minimum: 0, description: Zero-based UTF-16 offset of the @ in the stripped message text.}
+  end: {type: integer, format: int32, minimum: 1, description: Exclusive UTF-16 end offset of the @username.}

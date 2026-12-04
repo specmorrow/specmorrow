@@ -1,0 +1,18 @@
+/* The spec overview in the detail column (SP-RV-0031). */
+.spec-overview-head { position: sticky; top: 0; z-index: 1; display: grid; gap: var(--ds-space-2); padding: var(--ds-space-4) var(--ds-space-8) 0; border-bottom: 1px solid var(--ds-color-border); background: var(--ds-color-surface); }
+.spec-overview-head h1 { margin: 0; font-size: var(--ds-font-size-section-title); letter-spacing: -.025em; }
+.spec-overview-head .spec-breadcrumb { display: flex; flex-wrap: wrap; gap: var(--ds-space-2); color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.spec-overview-head .spec-title-row { align-items: center; }
+/* Same tab size as the requirement page, whose host sets the body font size. */
+.spec-overview-head ds-tabs { font-size: var(--ds-font-size-body); }
+.spec-status { display: flex; flex-wrap: wrap; gap: var(--ds-space-1) var(--ds-space-3); margin: 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-md); }
+.spec-panel { padding: var(--ds-space-6) var(--ds-space-8) var(--ds-space-12); }
+.spec-panel[hidden] { display: none; }
+.spec-introduction { font-size: 15px; line-height: 1.65; }
+.spec-introduction :is(h1, h2:first-child) { display: none; }
+.spec-panel .context-row { display: flex; justify-content: space-between; gap: var(--ds-space-3); width: 100%; max-width: 76ch; min-height: 44px; padding: var(--ds-space-3) 0; border: 0; border-bottom: 1px solid var(--ds-color-border); background: transparent; color: var(--ds-color-brand); text-align: left; font: inherit; cursor: pointer; }
+@media (max-width: 640px) { .spec-overview-head, .spec-panel { padding-inline: var(--ds-space-4); } }
+.spec-threads { display: grid; align-content: start; gap: var(--ds-space-3); }
+.spec-threads > :is(.thread-card, ds-alert) { max-width: 76ch; }
+.spec-panel > .panel-head + .context-row { margin-top: var(--ds-space-2); }
+@media (hover: hover) and (pointer: fine) { .spec-threads .thread-card:hover { background: var(--ds-color-brand-soft); } }

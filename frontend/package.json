@@ -1,0 +1,57 @@
+{
+  "name": "specmorrow-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=22.22.3 <23"
+  },
+  "scripts": {
+    "generate-api": "rm -rf src/app/api/generated && openapi-generator-cli generate && node scripts/patch-api-client.mjs",
+    "predev": "npm run generate-api",
+    "dev": "ng serve --port 5173 --proxy-config proxy.conf.json",
+    "prebuild": "npm run generate-api",
+    "build": "ng build",
+    "pretest": "npm run generate-api",
+    "test": "ng test --no-watch --no-progress",
+    "lint": "ng lint",
+    "e2e": "playwright test",
+    "e2e:install": "playwright install --with-deps chromium",
+    "storybook": "ng run specmorrow-frontend:storybook",
+    "build-storybook": "ng run specmorrow-frontend:build-storybook"
+  },
+  "dependencies": {
+    "@angular/common": "22.3.2",
+    "@angular/compiler": "22.3.2",
+    "@angular/core": "22.3.2",
+    "@angular/platform-browser": "22.3.2",
+    "oidc-client-ts": "3.5.0",
+    "rxjs": "7.8.2",
+    "tslib": "2.9.1"
+  },
+  "devDependencies": {
+    "@angular-devkit/build-angular": "22.3.0",
+    "@angular/animations": "22.3.2",
+    "@angular/build": "22.3.0",
+    "@angular/cli": "22.3.0",
+    "@angular/compiler-cli": "22.3.2",
+    "@angular/forms": "22.3.2",
+    "@angular/platform-browser-dynamic": "22.3.2",
+    "@eslint/js": "10.0.1",
+    "@openapitools/openapi-generator-cli": "2.44.0",
+    "@playwright/test": "1.65.2",
+    "@storybook/angular": "11.0.2",
+    "@types/node": "22.20.7",
+    "angular-eslint": "22.8.0",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-import-resolver-typescript": "4.4.6",
+    "eslint-plugin-boundaries": "7.4.5",
+    "jsdom": "31.0.1",
+    "prettier": "3.10.2",
+    "storybook": "11.0.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.74.0",
+    "vitest": "5.1.2",
+    "zone.js": "0.16.3"
+  }
+}

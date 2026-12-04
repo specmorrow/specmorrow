@@ -1,0 +1,42 @@
+post:
+  tags: [Comment]
+  operationId: replyToChangeRequestThread
+  summary: Reply to a change-request thread
+  security: [{bearerAuth: []}]
+  x-security: {mode: enforced}
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema: {type: string, minLength: 7, maxLength: 64}
+    - name: thread
+      in: path
+      required: true
+      description: Thread reference.
+      schema: {type: string, minLength: 1, maxLength: 64}
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+    - name: pullRequest
+      in: query
+      description: Optional PR number; commitSha identifies its saved head revision.
+      schema: {type: integer, format: int64, minimum: 1}
+    - name: sourceRepository
+      in: query
+      description: Immutable GitHub repository identity required for PR sources.
+      schema: {type: integer, format: int64, minimum: 1}
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: {$ref: ../../components/schemas/ReplyToChangeRequestThreadRequest.yaml}
+  responses:
+    '200':
+      description: Updated thread.
+      content:
+        application/json:
+          schema: {$ref: ../../components/schemas/ChangeRequestThreadDto.yaml}
+    '400': {description: Invalid request.}
+    '401': {description: Authentication required.}
+    '403': {description: Project membership required.}
+    '404': {description: Project, snapshot, or thread missing or inaccessible.}
+    '409': {description: Idempotency key reused with different content or concurrently in use.}

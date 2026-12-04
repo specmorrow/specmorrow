@@ -1,0 +1,62 @@
+# Disable caching in integration tests because it is mocked anyway
+cache:
+  duration: 1
+  enabled: false
+  timeUnit: HOURS
+
+logging:
+  level:
+    com.specmorrow: INFO
+    feign: INFO
+
+server:
+  port: 5002
+
+spring:
+  application:
+    name: specmorrow-itest
+  datasource:
+    url: ${SPECMORROW_ITEST_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:${POSTGRES_PORT:5432}/specmorrow?currentSchema=specmorrow_itest}
+    hikari:
+      connection-init-sql: CREATE SCHEMA IF NOT EXISTS specmorrow_itest
+    username: ${SPECMORROW_ITEST_DATASOURCE_USERNAME:specmorrow}
+    password: ${SPECMORROW_ITEST_DATASOURCE_PASSWORD:specmorrow}
+  liquibase:
+    enabled: true
+    contexts: itest
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://127.0.0.1:${KEYCLOAK_PORT:8081}/realms/specmorrow}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://127.0.0.1:${KEYCLOAK_PORT:8081}/realms/specmorrow/protocol/openid-connect/certs}
+
+scheduling:
+  enabled: false
+
+specmorrow:
+  git:
+    cache-root: ${user.dir}/build/itest-git/cache
+    base-url: file://${user.dir}/build/itest-git/remotes
+    max-total-size: 1GB
+  github:
+    api-base-url: ${wiremock.server.baseUrl}
+    apps:
+      - app-id: test-app
+        private-key: test-only-unused-key
+      - app-id: second-app
+        private-key: test-only-unused-key
+  project:
+    idempotency:
+      pepper: specmorrow-test-project-idempotency-pepper
+  keycloak:
+    authority: https://keycloak.example.com/realms/specmorrow
+    client-id: specmorrow-web
+    admin:
+      base-url: ${wiremock.server.baseUrl}
+      realm: specmorrow
+      client-id: specmorrow-admin
+      client-secret: itest-admin-secret
+
+wiremock:
+  reset-mappings-after-each-test: true

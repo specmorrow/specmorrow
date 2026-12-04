@@ -1,0 +1,9 @@
+type: object
+description: A saved mention; username and display name are as captured when the message was written.
+required: [subject, username, displayName, start, end]
+properties:
+  subject: {type: string}
+  username: {type: string}
+  displayName: {type: string}
+  start: {type: integer, format: int32}
+  end: {type: integer, format: int32}

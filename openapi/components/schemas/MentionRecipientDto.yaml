@@ -1,0 +1,6 @@
+type: object
+required: [subject, username, displayName]
+properties:
+  subject: {type: string}
+  username: {type: string}
+  displayName: {type: string}

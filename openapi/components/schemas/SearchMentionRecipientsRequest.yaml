@@ -1,0 +1,4 @@
+type: object
+required: [prefix]
+properties:
+  prefix: {type: string, minLength: 1, maxLength: 255, description: Prefix of a username or first name, typed after @ or in the requester field.}

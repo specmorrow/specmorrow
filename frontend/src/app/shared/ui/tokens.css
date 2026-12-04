@@ -1,0 +1,56 @@
+:root {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #14262b;
+  background: #f6f9fa;
+  font-synthesis: none;
+
+  --ds-color-canvas: #f6f9fa;
+  --ds-color-surface: #ffffff;
+  --ds-color-text: #14262b;
+  --ds-color-muted: #52656b;
+  --ds-color-border: #dbe6e9;
+  --ds-color-brand: #0f6e7a;
+  --ds-color-brand-hover: #0b5862;
+  --ds-color-on-brand: #ffffff;
+  --ds-color-brand-soft: #e6f3f5;
+  --ds-color-danger: #b72d35;
+  --ds-color-danger-soft: #fdf0f1;
+  --ds-color-success: #40815c;
+  --ds-color-success-soft: #f0f6f0;
+  --ds-color-warning: #a26d20;
+  --ds-color-warning-soft: #f5eee2;
+  --ds-color-nav-surface: #eff5f7;
+  --ds-color-subtle-surface: #f6f9fa;
+  --ds-color-focus: #1a8794;
+
+  /* Person avatar tints; ds-avatars picks one per name. */
+  --ds-avatar-1-bg: #ebbcb8; --ds-avatar-1-fg: #6e2420;
+  --ds-avatar-2-bg: #cdeec4; --ds-avatar-2-fg: #2d5a22;
+  --ds-avatar-3-bg: #e8efc3; --ds-avatar-3-fg: #4d5520;
+  --ds-avatar-4-bg: #c9e3f2; --ds-avatar-4-fg: #1f4a66;
+  --ds-avatar-5-bg: #ddd3f0; --ds-avatar-5-fg: #45326e;
+  --ds-avatar-6-bg: #f1dcc0; --ds-avatar-6-fg: #6b4818;
+
+  --ds-font-size-xs: 0.6875rem;
+  --ds-font-size-body: 0.8125rem;
+  --ds-font-size-section-title: 1.5rem;
+  --ds-font-size-sm: 0.75rem;
+  --ds-font-size-md: 0.875rem;
+  --ds-font-size-lg: 1.125rem;
+  --ds-font-size-title: clamp(2rem, 5vw, 3.25rem);
+  --ds-font-size-display: 2rem;
+
+  --ds-space-1: 0.25rem;
+  --ds-space-2: 0.5rem;
+  --ds-space-3: 0.75rem;
+  --ds-space-4: 1rem;
+  --ds-space-6: 1.5rem;
+  --ds-space-8: 2rem;
+  --ds-space-12: 3rem;
+
+  --ds-radius-sm: 0.5rem;
+  --ds-radius-lg: 0.75rem;
+  --ds-focus-ring: 3px solid var(--ds-color-focus);
+}
+
+.spec-detail-mode { --ds-color-canvas: #ecf3f5; --ds-color-nav-surface: #f4f6f7; --ds-color-text: #14262b; --ds-color-muted: #5f7177; --ds-color-border: #d8e3e6; --ds-color-brand: #0f6e7a; --ds-color-subtle-surface: #f4f8f9; }

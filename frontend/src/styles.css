@@ -1,0 +1,14 @@
+@import './app/features/project-overview/requirement-accessibility.css';
+@import './app/shared/ui/tokens.css';
+@import './app/shared/ui/utilities.css';
+@import './app/shared/ui/button/button.css';
+@import './app/shared/ui/text-field/text-field.css';
+@import './app/shell/workspace-page/workspace-forms.css';
+@import './app/features/project-overview/spec-markdown.css';
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; background: var(--ds-color-canvas); color: var(--ds-color-text); }
+button { font: inherit; }
+
+/* Anchor jumps land below the sticky workspace top bar. */
+html { scroll-padding-top: 88px; }

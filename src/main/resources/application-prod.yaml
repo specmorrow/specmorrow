@@ -1,0 +1,26 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
+
+specmorrow:
+  github:
+    apps:
+      - app-id: ${GITHUB_APP_ID:}
+        private-key: ${GITHUB_APP_PRIVATE_KEY:}
+  project:
+    idempotency:
+      pepper: ${PROJECT_IDEMPOTENCY_PEPPER:}
+  keycloak:
+    # Comma-separated; every host the stack serves issues its own tokens. No default: startup fails without it.
+    issuer-uris: ${KEYCLOAK_ISSUER_URIS}
+    # Keycloak's public realm URL as the browser reaches it, served to the app as /runtime-config.js.
+    authority: ${KEYCLOAK_AUTHORITY}
+    client-id: ${KEYCLOAK_CLIENT_ID:specmorrow-web}
+    admin:
+      base-url: ${KEYCLOAK_ADMIN_BASE_URL}
+      realm: ${KEYCLOAK_ADMIN_REALM:specmorrow}
+      client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:specmorrow-admin}
+      client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}

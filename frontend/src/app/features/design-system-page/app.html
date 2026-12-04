@@ -1,0 +1,169 @@
+<main class="showcase">
+  <header class="showcase-header">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">sm</span><span>Specmorrow <strong>Design system</strong></span></div>
+    <span class="version">Foundation / 01</span>
+  </header>
+
+  <section class="intro" aria-labelledby="page-title">
+    <p class="eyebrow">Built for clear decisions</p>
+    <h1 id="page-title">A shared language for the Specmorrow frontend.</h1>
+    <p>These styles and components are the starting point for new screens. Change shared colors, typography, and spacing here, then check the examples before using them in product flows.</p>
+  </section>
+
+  <section class="section" aria-labelledby="colors-title">
+    <div class="section-heading"><div><p class="eyebrow">01 / Foundations</p><h2 id="colors-title">Colors</h2></div><p>Choose a shared color by its purpose.</p></div>
+    <div class="color-grid">
+      @for (color of colors; track color[1]) {
+        <div class="color-card"><span class="color-swatch" [style.background]="'var(' + color[1] + ')'" ></span><strong>{{ color[0] }}</strong><code>{{ color[1] }}</code></div>
+      }
+    </div>
+  </section>
+
+  <section class="section foundation-grid" aria-label="Typography and spacing">
+    <div class="sample-panel"><p class="eyebrow">02 / Foundations</p><h2>Typography</h2><p class="type-title">Decisions made visible.</p><p class="type-body">Readable type helps teams review requirements, discuss changes, and understand what happens next.</p><p class="type-caption">Caption / Supporting context / 12px</p></div>
+    <div class="sample-panel"><p class="eyebrow">03 / Foundations</p><h2>Spacing and shape</h2><div class="space-list">
+      @for (space of spaces; track space) {
+        <div class="space-row"><code>space-{{ space }}</code><span [style.width]="'var(--ds-space-' + space + ')'" ></span><small>{{ space * 4 }}px</small></div>
+      }
+    </div><div class="radius-samples"><span>Small radius</span><span>Large radius</span></div></div>
+  </section>
+
+  <section class="section" aria-labelledby="buttons-title">
+    <div class="section-heading"><div><p class="eyebrow">04 / Components</p><h2 id="buttons-title">Button</h2></div><p>One action pattern with clear emphasis and native keyboard behavior.</p></div>
+    <div class="button-grid">
+      <div class="sample-panel"><h3>Variants</h3><p>Primary for the main action, secondary for support, danger for destructive actions.</p><div class="button-row">
+        <button dsButton (click)="select('Primary action selected.')">Create project</button>
+        <button dsButton variant="secondary" (click)="select('Secondary action selected.')">Preview changes</button>
+        <button dsButton variant="danger" (click)="select('Danger example selected. No project was deleted.')">Delete project</button>
+      </div></div>
+      <div class="sample-panel"><h3>Size and state</h3><p>Small buttons fit compact toolbars. Disabled buttons stay inactive.</p><div class="button-row">
+        <button dsButton size="sm" (click)="select('Small action selected.')">Small action</button>
+        <button dsButton variant="secondary" size="sm" (click)="select('Small secondary action selected.')">Secondary small</button>
+        <button dsButton disabled>Unavailable</button>
+      </div></div>
+    </div>
+    <p class="action-status" role="status">{{ message() }}</p>
+  </section>
+
+  <section class="section" aria-labelledby="data-title">
+    <div class="section-heading"><div><p class="eyebrow">05 / Components</p><h2 id="data-title">Data collection</h2></div><p>A table panel with caller supplied columns, rows, and actions.</p></div>
+    <ds-data-collection label="Baseline specs" [columns]="dataColumns" [rows]="dataRows" [filterable]="true" filterPlaceholder="Filter capabilities" [maxRows]="showAllSpecs() ? null : 5" [footerActionLabel]="showAllSpecs() ? '' : 'All specs →'" [selectable]="true" (rowSelected)="selectCapability($event)" (cellSelected)="selectDataCell($event)" (footerAction)="showAllSpecs.set(true)" />
+    <p class="action-status" role="status">{{ selectedCapability() }}</p>
+  </section>
+
+  <section class="section" aria-labelledby="panel-title">
+    <div class="section-heading"><div><p class="eyebrow">06 / Components</p><h2 id="panel-title">Panel</h2></div><p>A shared bordered surface for screen-owned headings, content, and actions.</p></div>
+    <ds-panel class="panel-example"><div class="panel-example-content"><h3>Review summary</h3><p>Use a panel to group related information without prescribing its layout.</p></div></ds-panel>
+  </section>
+
+  <section class="section" aria-labelledby="versions-title">
+    <div class="section-heading"><div><p class="eyebrow">07 / Components</p><h2 id="versions-title">Badges and versions</h2></div><p>Badges label changes in the data-driven history view. The decision bar shows review progress.</p></div>
+    <div class="versions-example">
+      <div class="badge-example" aria-label="Badge variants">
+        <ds-badge>Draft</ds-badge>
+        <ds-badge variant="count">3 changes</ds-badge>
+        <ds-badge variant="added">+2 added</ds-badge>
+        <ds-badge variant="modified">~1 modified</ds-badge>
+        <ds-badge variant="removed">−1 removed</ds-badge>
+      </div>
+      <div class="decision-bar-example"><span>14 of 20 approved</span><ds-decision-bar [counts]="{ approved: 14, changesRequested: 2, rejected: 1, pending: 3 }" /></div>
+      <ds-versions-panel baselineHash="35de2d2" importedAt="Oct 14, 2026, 4:00 PM" [versions]="versions" (versionSelected)="selectVersion($event)" (historySelected)="selectedVersion.set('History & lifecycle selected.')" />
+      <p id="versions-history-example" class="action-status" role="status">{{ selectedVersion() }}</p>
+      <p id="spec-audit" class="action-status">Audit trail target for the reference example.</p>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="check-mark-title">
+    <div class="section-heading"><div><p class="eyebrow">08 / Components</p><h2 id="check-mark-title">Check mark</h2></div><p>A compact completion symbol for review highlights and status summaries.</p></div>
+    <div class="check-mark-example"><ds-check-mark /><span>Ready for review</span></div>
+  </section>
+
+  <section class="section" aria-labelledby="menu-title">
+    <div class="section-heading"><div><p class="eyebrow">09 / Components</p><h2 id="menu-title">Left menu</h2></div><p>Configure navigation groups and counts from the screen that owns them.</p></div>
+    <ds-left-menu title="SpecMorrow" context="Acme project" [groups]="menuGroups" [activeId]="activeMenuItem()" baseline="35de2d2 · imported Oct 14" build="0.1.0" (itemSelected)="selectMenuItem($event)" />
+  </section>
+  <section class="section" aria-labelledby="avatars-title">
+    <div class="section-heading"><div><p class="eyebrow">10 / Components</p><h2 id="avatars-title">Avatars</h2></div><p>Initials in a stable per-person tint, alone beside a name or stacked for a group.</p></div>
+    <div class="check-mark-example"><ds-avatars [names]="['Jane Doe', 'Sam', 'Ida Vries', 'Ann Lee', 'Bo Ek', 'Cas Vos']" /><ds-avatars size="sm" [decorative]="true" [names]="['Jane Doe']" /><span>Jane Doe</span></div>
+  </section>
+  <section class="section" aria-labelledby="tabs-title">
+    <div class="section-heading"><div><p class="eyebrow">11 / Components</p><h2 id="tabs-title">Tabs</h2></div><p>Switch between sibling panels; arrow keys, Home, and End move between tabs.</p></div>
+    <ds-tabs label="Example sections" [tabs]="demoTabs" [(selected)]="demoTab" />
+    <ds-tabs label="Example browse modes" [stretch]="true" [tabs]="iconTabs" [(selected)]="iconTab" />
+    <p role="tabpanel" [id]="'panel-' + demoTab()" [attr.aria-labelledby]="'tab-' + demoTab()" class="action-status">Showing the {{ demoTab().replace('demo-', '') }} panel.</p>
+  </section>
+
+  <section class="section" aria-labelledby="text-utilities-title">
+    <div class="section-heading"><div><p class="eyebrow">12 / Utilities</p><h2 id="text-utilities-title">Text utilities</h2></div><p>Global classes for a small heading label and screen-reader-only text.</p></div>
+    <div class="text-utilities-example"><p class="ds-eyebrow">Requirement comparison</p><p>Proposed text <span aria-hidden="true">+</span><span class="ds-visually-hidden">Added: </span>review the scenarios.</p></div>
+  </section>
+
+  <section class="section" aria-labelledby="segmented-title">
+    <div class="section-heading"><div><p class="eyebrow">13 / Components</p><h2 id="segmented-title">Segmented control</h2></div><p>Pick one of a few views or filters; the screen keeps the selected value.</p></div>
+    <div class="check-mark-example"><ds-segmented label="Compare view" [options]="segmentedOptions" [(value)]="segmentedValue" /><span>Selected: {{ segmentedValue() }}</span></div>
+    <div class="check-mark-example"><ds-segmented label="Show requirements" [options]="iconSegmentedOptions" [(value)]="iconSegmentedValue" /><span>Icon and count; label is the accessible name and tooltip. Selected: {{ iconSegmentedValue() }}</span></div>
+  </section>
+
+  <section class="section" aria-labelledby="stats-title">
+    <div class="section-heading"><div><p class="eyebrow">14 / Components</p><h2 id="stats-title">Stat tiles</h2></div><p>Headline figures in a responsive grid: four columns, two below 900px, one below 400px.</p></div>
+    <ds-stats class="stats-example" aria-label="Project figures example">
+      <ds-stat value="12" label="Specs in baseline" detail="capabilities" />
+      <ds-stat value="148" label="Requirements" detail="412 scenarios" />
+      <ds-stat value="3" label="Open changes" detail="saved proposals" />
+      <ds-stat value="27" label="Archived changes" detail="saved archives" />
+    </ds-stats>
+    <ds-stats aria-label="Change summary example">
+      <ds-stat layout="inline" tone="added" value="+2" label="Added requirements" />
+      <ds-stat layout="inline" tone="modified" value="~1" label="Modified requirements" />
+      <ds-stat layout="inline" tone="removed" value="−1" label="Removed requirements" />
+      <ds-stat layout="inline" value="4" label="Requirements in delta" />
+    </ds-stats>
+  </section>
+
+  <section class="section" aria-labelledby="text-field-title">
+    <div class="section-heading"><div><p class="eyebrow">15 / Components</p><h2 id="text-field-title">Text field</h2></div><p>Shared styling for native inputs, text areas, and selects; labels and bindings stay on the element.</p></div>
+    <div class="text-field-example">
+      <div><label for="ds-input-default">Project name</label><input dsInput id="ds-input-default" placeholder="Specmorrow" /></div>
+      <div><label for="ds-input-search">Search</label><input dsInput id="ds-input-search" type="search" placeholder="Find a requirement…" /></div>
+      <div><label for="ds-input-select">Scope</label><select dsInput id="ds-input-select"><option>All projects</option><option>Specmorrow</option></select></div>
+      <div><label for="ds-input-invalid">Email</label><input dsInput id="ds-input-invalid" type="email" value="not-an-email" aria-invalid="true" aria-describedby="ds-input-invalid-hint" /><small id="ds-input-invalid-hint">Enter a valid email address.</small></div>
+      <div><label for="ds-input-readonly">Username</label><input dsInput id="ds-input-readonly" value="jdoe" readonly /></div>
+      <div><label for="ds-input-disabled">Disabled</label><input dsInput id="ds-input-disabled" value="Unavailable" disabled /></div>
+      <div class="text-field-wide"><label for="ds-input-textarea">Rationale</label><textarea dsInput id="ds-input-textarea" rows="3" placeholder="Add rationale…"></textarea></div>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="alert-title">
+    <div class="section-heading"><div><p class="eyebrow">16 / Components</p><h2 id="alert-title">Alert</h2></div><p>Inline messages: danger interrupts with an alert, warning is a polite status note.</p></div>
+    <ds-alert>Projects could not be loaded.<button dsButton dsAlertAction variant="secondary">Retry</button></ds-alert>
+    <ds-alert tone="warning">This requirement is removed by the proposal.</ds-alert>
+  </section>
+
+  <section class="section" aria-labelledby="dialog-title">
+    <div class="section-heading"><div><p class="eyebrow">17 / Components</p><h2 id="dialog-title">Dialog</h2></div><p>A modal for a closer look, such as a version diff; Escape, the close button or the backdrop close it.</p></div>
+    <button dsButton variant="secondary" aria-haspopup="dialog" (click)="dialogOpen.set(true)">Open dialog</button>
+    <ds-dialog title="What changed" [(open)]="dialogOpen"><p dsDialogToolbar>Optional toolbar, such as a view switch.</p><p>Content scrolls inside the dialog; the header stays.</p></ds-dialog>
+  </section>
+
+  <section class="section" aria-labelledby="text-diff-title">
+    <div class="section-heading"><div><p class="eyebrow">18 / Components</p><h2 id="text-diff-title">Text diff</h2></div><p>Two texts side by side, as one unified list, or rendered inline with removed and added runs tinted.</p></div>
+    <ds-segmented label="Compare view" [options]="diffViews" [(value)]="diffView" />
+    <ds-text-diff beforeLabel="Before · previous text" afterLabel="After · this version" [view]="diffView()" [before]="diffBefore" [after]="diffAfter" />
+  </section>
+
+
+  <section class="section" aria-labelledby="spinner-title">
+    <div class="section-heading"><div><p class="eyebrow">19 / Components</p><h2 id="spinner-title">Loading</h2></div><p>A floating spinner announces what loads while components show their empty, skeleton version. Motion stops under reduced motion.</p></div>
+    <div class="check-mark-example"><button dsButton variant="secondary" [attr.aria-pressed]="loadingExample()" (click)="loadingExample.set(!loadingExample())">{{ loadingExample() ? 'Stop loading' : 'Show loading' }}</button>@if (loadingExample()) { <ds-loading label="Loading project…" /> }</div>
+    <div class="loading-examples">
+      <ds-stats aria-label="Loading figures"><ds-stat [loading]="true" label="Specs in baseline" /><ds-stat [loading]="true" label="Requirements" /><ds-stat [loading]="true" label="Open changes" /><ds-stat [loading]="true" label="Archived changes" /></ds-stats>
+      <ds-data-collection label="Loading specs" [columns]="dataColumns" [rows]="[]" [maxRows]="3" [filterable]="true" [loading]="true" />
+      <ds-versions-panel [loading]="true" [showFooter]="false" />
+      <ds-decision-bar [loading]="true" />
+      <ds-panel [loading]="true" />
+      <ds-skeleton [lines]="2" />
+    </div>
+  </section>
+
+  <footer class="showcase-footer">Start with shared styles. Add components when a screen needs them. <code>frontend/src/app/shared/ui/</code></footer>
+</main>

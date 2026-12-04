@@ -1,0 +1,7 @@
+type: object
+required: [path, name, applied, operation]
+properties:
+  path: {type: string, description: Change directory relative to the OpenSpec root, for example changes/archive/2026-10-12-add-x.}
+  name: {type: string, description: Change directory name.}
+  applied: {type: boolean, description: Whether the change is archived (applied) rather than proposed.}
+  operation: {type: string, enum: [ADDED, MODIFIED], description: How the change's delta spec wrote this text.}

@@ -1,0 +1,21 @@
+type: object
+required: [requirementId, classification, names]
+properties:
+  requirementId: {type: string}
+  classification:
+    type: string
+    enum: [INVALID, SKIPPED_NO_DECISION, NO_ACTIVE_CHANGE, AMBIGUOUS_CHANGE, UNMAPPED_REVIEWER, NOT_A_MEMBER, ALREADY_IMPORTED, ALREADY_DECIDED, CONTENT_UNVERIFIED, MATCHED, HISTORICAL, IMPORTED]
+  changePath: {type: string}
+  requirement: {type: string}
+  decision: {type: string, enum: [APPROVED, REJECTED, CHANGES_REQUESTED]}
+  names:
+    type: array
+    description: Unmapped or non-member names behind the classification.
+    items: {type: string}
+  matchedBy:
+    type: string
+    enum: [CONTENT_HASH, REVIEW_DATE]
+    description: How a MATCHED, HISTORICAL or IMPORTED record was matched to its text; REVIEW_DATE when its hash matched no version and the text committed at its review time was used (SP-RV-0028).
+  carriedForward:
+    type: boolean
+    description: Whether this record is, or on commit would be, carried forward to the requirement's current text (SP-RV-0032).

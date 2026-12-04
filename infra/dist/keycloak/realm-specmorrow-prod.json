@@ -1,0 +1,74 @@
+{
+  "realm": "specmorrow",
+  "enabled": true,
+  "displayName": "Specmorrow",
+  "accessTokenLifespan": 3600,
+  "users": [
+    {
+      "username": "service-account-specmorrow-admin",
+      "enabled": true,
+      "serviceAccountClientId": "specmorrow-admin",
+      "clientRoles": {
+        "realm-management": [
+          "view-users",
+          "manage-users",
+          "view-realm"
+        ]
+      }
+    }
+  ],
+  "roles": {
+    "realm": [
+      {"name": "USER"},
+      {"name": "REVIEWER"},
+      {"name": "EXTERNAL_REVIEWER"},
+      {"name": "ADMIN"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "specmorrow-web",
+      "name": "Specmorrow Web",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "${SPECMORROW_URL}/*"
+      },
+      "redirectUris": ["${SPECMORROW_URL}/*"],
+      "webOrigins": ["${SPECMORROW_URL}"],
+      "protocolMappers": [
+        {
+          "name": "realm roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "claim.name": "realm_access.roles",
+            "jsonType.label": "String",
+            "multivalued": "true",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "specmorrow-admin",
+      "name": "Specmorrow account administration",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${KEYCLOAK_ADMIN_CLIENT_SECRET}",
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false
+    }
+  ]
+}

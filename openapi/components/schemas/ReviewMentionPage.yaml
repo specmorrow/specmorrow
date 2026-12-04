@@ -1,0 +1,3 @@
+type: array
+description: A page of mentions; the Java contract maps it to Spring Data Page so the paging converter adds the headers (service-pagination).
+items: {$ref: ./ReviewMentionDto.yaml}

@@ -1,0 +1,4 @@
+:host { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-2) var(--ds-space-4); margin: var(--ds-space-3) 0; padding: var(--ds-space-3) var(--ds-space-4); border-left: 3px solid var(--ds-color-danger); border-radius: var(--ds-radius-sm); background: var(--ds-color-danger-soft); color: var(--ds-color-danger); line-height: 1.5; }
+:host(.ds-alert--warning) { border-left-color: var(--ds-color-warning); background: var(--ds-color-warning-soft); color: var(--ds-color-text); }
+:host(.ds-alert--success) { border-left-color: var(--ds-color-success); background: var(--ds-color-success-soft); color: var(--ds-color-text); }
+.ds-alert__message { flex: 1 1 16rem; min-width: 0; overflow-wrap: anywhere; }

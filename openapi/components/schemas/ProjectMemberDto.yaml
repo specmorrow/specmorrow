@@ -1,0 +1,13 @@
+type: object
+required: [subject, assignedAt, owner]
+properties:
+  subject:
+    type: string
+    description: Keycloak subject assigned to the project.
+  assignedAt:
+    type: string
+    format: date-time
+    description: Time the subject was assigned to the project.
+  owner:
+    type: boolean
+    description: Whether this member owns the project and so cannot be removed.

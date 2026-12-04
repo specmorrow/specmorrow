@@ -1,0 +1,48 @@
+logging:
+  level:
+    com.specmorrow: info
+    root: error
+    org.springframework: error
+    feign: error
+
+server:
+  compression:
+    enabled: true
+    mime-types: text/html,text/xml,text/plain,text/css,text/javascript,application/javascript,application/json
+    min-response-size: 16384
+  forward-headers-strategy: framework
+  port: 5000
+  shutdown: graceful
+
+spring:
+  profiles:
+    default: dev
+  config:
+    import: classpath:/application-persistence.yaml,classpath:/application-cache.yaml,classpath:/application-feign.yaml,classpath:/application-actuator.yaml
+  application:
+    name: specmorrow
+  jackson:
+    default-property-inclusion: non_null
+  lifecycle:
+    timeout-per-shutdown-phase: 80s
+  liquibase:
+    change-log: classpath:/db/changelog/changelog.xml
+    enabled: false
+  threads:
+    virtual:
+      enabled: true
+  web:
+    error:
+      include-binding-errors: never
+      include-message: never
+      include-stacktrace: never
+
+specmorrow:
+  # ADR sp-029: private bare Git source caches. cache-root and max-total-size have no default.
+  git:
+    cache-root: ${SPECMORROW_GIT_CACHE_ROOT:}
+    max-total-size: ${SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE:}
+    timeout: 60s
+    max-cache-size: 256MB
+    max-concurrent-fetches: 2
+    idle-retention: 7d

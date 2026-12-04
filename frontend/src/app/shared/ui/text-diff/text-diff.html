@@ -1,0 +1,29 @@
+<ng-template #plain let-text>@if (inline(); as inline) {<span [innerHTML]="inline(text)"></span>} @else {<ng-container>{{ text }}</ng-container>}</ng-template>
+@switch (view()) {
+  @case ('split') {
+    <div class="split-diff" role="table" [attr.aria-label]="label()">
+      <div class="split-head" role="row"><span role="columnheader"></span><span role="columnheader">{{ beforeLabel() }}</span><span role="columnheader">{{ afterLabel() }}</span></div>
+      @for (row of splitRows(); track $index; let index = $index) {
+        @if (!hideUnchanged() || row.kind === 'changed') {
+          <div class="split-row" role="row"><span class="line-number" role="cell">{{ index + 1 }}</span><span role="cell" [class.removed]="row.kind === 'changed' && row.before !== undefined"><ng-container [ngTemplateOutlet]="plain" [ngTemplateOutletContext]="{ $implicit: row.before ?? '' }" /></span><span role="cell" [attr.data-quote-source]="quoteSource() ? '' : null" [class.added]="row.kind === 'changed' && row.after !== undefined"><ng-container [ngTemplateOutlet]="textTemplate() ?? plain" [ngTemplateOutletContext]="{ $implicit: row.after ?? '' }" /></span></div>
+        }
+      }
+    </div>
+  }
+  @case ('unified') {
+    <div class="unified-diff" [attr.aria-label]="label()">
+      @for (line of lines(); track $index) {
+        @if (!hideUnchanged() || line.kind !== 'same') {
+          <div class="{{ line.kind }}" [attr.data-quote-source]="quoteSource() && line.kind !== 'removed' ? '' : null"><span aria-hidden="true">{{ line.kind === 'added' ? '+' : line.kind === 'removed' ? '−' : ' ' }}</span><code><ng-container [ngTemplateOutlet]="line.kind === 'removed' ? plain : textTemplate() ?? plain" [ngTemplateOutletContext]="{ $implicit: line.text }" /></code></div>
+        }
+      }
+    </div>
+  }
+  @default {
+    <div class="rendered-diff" [attr.aria-label]="label()">
+      @for (run of renderedRuns(); track $index) {
+        <div class="markdown-block" [attr.data-kind]="run.kind" [attr.aria-label]="run.kind === 'added' ? 'Added' : run.kind === 'removed' ? 'Removed' : null" [attr.data-quote-source]="quoteSource() && run.kind !== 'removed' ? '' : null" [innerHTML]="run.html"></div>
+      }
+    </div>
+  }
+}

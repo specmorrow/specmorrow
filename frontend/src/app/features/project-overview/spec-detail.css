@@ -1,0 +1,71 @@
+.spec-detail-heading { margin: calc(var(--ds-space-4) + 20px) 0 20px; }
+.spec-breadcrumb { display: flex; gap: var(--ds-space-3); color: var(--ds-color-muted); margin-bottom: 20px; font-size: var(--ds-font-size-sm); }
+.spec-title { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ds-space-3); }
+.version-badge { padding: var(--ds-space-1) var(--ds-space-3); border-radius: 999px; background: var(--ds-color-success-soft); color: var(--ds-color-success); font-size: var(--ds-font-size-sm); }
+.spec-provenance, .spec-commit { font-size: var(--ds-font-size-sm); margin: var(--ds-space-2) 0 0; color: var(--ds-color-muted); }
+.spec-provenance code, .spec-commit code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.spec-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: var(--ds-space-2); flex-wrap: wrap; }
+.spec-file-nav { display: flex; gap: var(--ds-space-2); flex-wrap: wrap; margin-bottom: var(--ds-space-4); }
+.spec-detail-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 350px); gap: var(--ds-space-6); align-items: start; }
+.spec-document { min-width: 0; padding: clamp(24px, 1.6vw, 32px); overflow-wrap: anywhere; }
+.spec-document pre { max-height: none; white-space: pre-wrap; }
+.spec-requirements { margin-top: var(--ds-space-8); padding-top: var(--ds-space-6); border-top: 1px solid var(--ds-color-border); }
+.spec-requirements > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--ds-space-4); }
+.spec-requirements > header h2 { font-size: var(--ds-font-size-lg); }
+.spec-requirements > header span { color: var(--ds-color-muted); font-variant-numeric: tabular-nums; }
+.spec-requirement { border-top: 1px solid var(--ds-color-border); }
+.requirement-toggle { display: flex; align-items: baseline; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-4) 0; border: 0; background: transparent; color: var(--ds-color-text); text-align: left; font: inherit; font-size: var(--ds-font-size-md); font-weight: 650; cursor: pointer; }
+.requirement-toggle > span:first-child { width: 1rem; flex: 0 0 auto; color: var(--ds-color-brand); }
+.requirement-toggle code { white-space: nowrap; }
+.requirement-body { padding: 0 0 var(--ds-space-4) var(--ds-space-6); }
+.spec-scenario { margin: var(--ds-space-6) 0; padding-top: var(--ds-space-4); border-top: 1px solid var(--ds-color-border); }
+.spec-scenario h3 { margin: 0 0 var(--ds-space-3); font-size: var(--ds-font-size-body); font-weight: 650; }
+.spec-document-footer { margin-top: var(--ds-space-6); padding-top: var(--ds-space-4); border-top: 1px solid var(--ds-color-border); color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.spec-context { display: grid; gap: var(--ds-space-4); min-width: 0; }
+.context-panel { overflow: hidden; font-size: var(--ds-font-size-sm); }
+.context-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--ds-space-3); padding: var(--ds-space-4); border-bottom: 1px solid var(--ds-color-border); }
+.context-panel > header h2, .context-panel > h2 { margin: 0; font-size: var(--ds-font-size-md); }
+.context-panel > header p, .context-panel > p { margin: var(--ds-space-2) 0 0; color: var(--ds-color-muted); line-height: 1.6; }
+.context-panel > header > span { color: var(--ds-color-muted); font-variant-numeric: tabular-nums; }
+.context-empty { margin: 0; padding: var(--ds-space-4); color: var(--ds-color-muted); line-height: 1.6; }
+.context-row { display: flex; justify-content: space-between; gap: var(--ds-space-3); width: 100%; padding: var(--ds-space-3) var(--ds-space-4); border: 0; border-bottom: 1px solid var(--ds-color-border); background: transparent; color: var(--ds-color-brand); text-align: left; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.context-row:hover, .context-footer:hover { background: var(--ds-color-subtle-surface); }
+.context-footer { width: 100%; padding: var(--ds-space-4); border: 0; background: transparent; color: var(--ds-color-brand); text-align: left; font: inherit; cursor: pointer; }
+.context-panel > h2 { padding: var(--ds-space-4) var(--ds-space-4) 0; }
+.context-panel:has(dl) > h2 { font-size: var(--ds-font-size-xs); text-transform: uppercase; letter-spacing: .08em; color: var(--ds-color-muted); }
+.context-panel dl { margin: 0; padding: var(--ds-space-3) var(--ds-space-4) var(--ds-space-4); }
+.context-panel dl div { display: flex; justify-content: space-between; gap: var(--ds-space-3); padding-block: var(--ds-space-2); }
+.context-panel dt { color: var(--ds-color-muted); }
+.context-panel dd { margin: 0; text-align: right; }
+.context-panel > p { padding: 0 var(--ds-space-4) var(--ds-space-4); }
+@media (max-width: 1050px) { .spec-detail-grid { grid-template-columns: minmax(0, 1fr); } .spec-context { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) { .spec-title-row { align-items: flex-start; flex-direction: column; } .spec-toolbar { justify-content: flex-start; } .spec-context { grid-template-columns: minmax(0, 1fr); } .spec-provenance, .spec-commit { overflow-wrap: anywhere; } }
+/* SP-RV-0031: spec review strip and outcome on every requirement header. */
+.spec-review { display: grid; gap: var(--ds-space-3); margin-top: var(--ds-space-6); padding: var(--ds-space-4); border: 1px solid var(--ds-color-border); border-radius: var(--ds-radius-lg); }
+.spec-review p { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-3); margin: 0; }
+.spec-requirement > header { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--ds-space-4); }
+.spec-requirement > header .requirement-toggle { flex: 1 1 320px; width: auto; }
+/* Fixed-height rows: one-line title, outcome on one line. */
+.spec-requirement > header:has(.requirement-outcome) { flex-wrap: nowrap; min-height: 56px; }
+.spec-requirement > header:has(.requirement-outcome) .requirement-toggle { min-width: 0; padding: var(--ds-space-3) 0; }
+.spec-requirement > header:has(.requirement-outcome) .requirement-toggle > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.requirement-outcome { display: flex; flex: 0 0 auto; align-items: center; gap: var(--ds-space-2); white-space: nowrap; }
+.requirement-outcome small { color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.decision-icon { display: grid; width: 24px; height: 24px; place-items: center; border-radius: var(--ds-radius-sm); color: #fff; font-size: 12px; font-style: normal; font-weight: 800; }
+.decision-icon[data-outcome='APPROVED'] { background: var(--ds-color-success); }
+.decision-icon[data-outcome='APPROVED']::before { content: '✓'; }
+.decision-icon[data-outcome='CHANGES_REQUESTED'] { background: var(--ds-color-warning); }
+.decision-icon[data-outcome='CHANGES_REQUESTED']::before { content: '✎'; }
+.decision-icon[data-outcome='REJECTED'] { background: var(--ds-color-danger); }
+.decision-icon[data-outcome='REJECTED']::before { content: '✗'; }
+.decision-icon[data-outcome='PENDING'] { background: var(--ds-color-subtle-surface); color: var(--ds-color-text); }
+.decision-icon[data-outcome='PENDING']::before { content: '⧗'; }
+.requirement-outcome .decider { padding: 2px var(--ds-space-2); border-radius: var(--ds-radius-sm); background: var(--ds-color-subtle-surface); color: var(--ds-color-text); font-weight: 600; }
+.requirement-outcome[data-outcome='APPROVED'] .decider { background: color-mix(in srgb, var(--ds-color-success) 14%, transparent); color: var(--ds-color-success); }
+.requirement-outcome[data-outcome='CHANGES_REQUESTED'] .decider { background: color-mix(in srgb, var(--ds-color-warning) 14%, transparent); color: var(--ds-color-warning); }
+.requirement-outcome[data-outcome='REJECTED'] .decider { background: color-mix(in srgb, var(--ds-color-danger) 14%, transparent); color: var(--ds-color-danger); }
+@media (max-width: 700px) { .spec-requirement > header:has(.requirement-outcome) { flex-wrap: wrap; padding-bottom: var(--ds-space-2); } }
+.requirement-outcome .earlier-text { color: var(--ds-color-text); font-style: italic; }
+/* Baseline rows open the requirement page (SP-RV-0026): no expand chevron state, the whole title is the link. */
+.requirement-link:hover > span:last-child { color: var(--ds-color-brand); text-decoration: underline; text-underline-offset: 3px; }
+.requirement-version { color: var(--ds-color-muted); font-variant-numeric: tabular-nums; }

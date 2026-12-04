@@ -1,0 +1,26 @@
+:host { display: block; min-width: 0; }
+.panel-heading { padding: 14px 18px; border-bottom: 1px solid var(--ds-color-border); }
+.panel-heading h2 { margin: 0; font-size: var(--ds-font-size-md); }
+.panel-heading p { margin: 6px 0 0; color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); line-height: 1.5; }
+.current-version, .version-entry { position: relative; display: grid; width: 100%; gap: 7px; padding: 17px 17px 17px 46px; border: 0; border-bottom: 1px solid var(--ds-color-border); border-radius: 0; color: var(--ds-color-text); font: inherit; font-size: var(--ds-font-size-sm); text-align: left; text-decoration: none; }
+.current-version { background: var(--ds-color-brand-soft); }
+.current-version strong { color: var(--ds-color-brand); }
+.current-version code, .version-entry code { overflow-wrap: anywhere; font-size: 0.6875rem; }
+.current-version small { color: var(--ds-color-muted); font-size: 0.6875rem; line-height: 1.5; }
+.version-entry { background: transparent; cursor: pointer; }
+.version-entry:hover { background: var(--ds-color-brand-soft); }
+.version-entry:focus-visible, .panel-footer :is(a, button):focus-visible { outline: var(--ds-focus-ring); outline-offset: -3px; }
+.version-dot { position: absolute; top: 20px; left: 23px; width: 10px; height: 10px; border: 2px solid var(--ds-color-muted); border-radius: 50%; background: var(--ds-color-surface); }
+.version-dot::after { position: absolute; top: 14px; left: 2px; width: 2px; height: 50px; background: var(--ds-color-border); content: ''; }
+.current-version .version-dot { border-color: var(--ds-color-brand); background: var(--ds-color-brand); box-shadow: 0 0 0 3px var(--ds-color-brand-soft); }
+.version-heading { display: flex; justify-content: space-between; gap: 8px; }
+.version-heading > span { color: var(--ds-color-brand); font-size: 0.6875rem; }
+.delta-counts { display: flex; flex-wrap: wrap; gap: 6px; }
+.empty { margin: 0; padding: 17px 18px; color: var(--ds-color-muted); font-size: var(--ds-font-size-sm); }
+.panel-footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 11px 16px 13px; font-size: var(--ds-font-size-sm); }
+.panel-footer button { border: 0; padding: 0; background: transparent; font: inherit; cursor: pointer; }
+.panel-footer :is(a, button) { color: var(--ds-color-brand); text-decoration: none; }
+.panel-footer :is(a, button):hover { text-decoration: underline; }
+.version-detail { padding: 0 17px 14px 46px; border-bottom: 1px solid var(--ds-color-border); font-size: var(--ds-font-size-sm); }
+.version-entry:has(+ .version-detail) { border-bottom: 0; }
+.version-skeleton { flex: 1; }

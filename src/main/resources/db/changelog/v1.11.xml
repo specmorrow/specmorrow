@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog logicalFilePath="v1.11.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <!-- The member who entered a change request on someone else's behalf (SP-C-0016); NULL when the requester entered it. -->
+    <changeSet author="mdasberg" id="202610231500-01"><addColumn tableName="change_request_thread"><column name="entered_by" type="VARCHAR(255)"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610231500-02"><addColumn tableName="change_request_thread_audit"><column name="entered_by" type="VARCHAR(255)"/></addColumn></changeSet>
+    <!-- Why a My reviews entry exists: a mention span, or a change requested on the recipient's behalf (SP-C-0016). -->
+    <changeSet author="mdasberg" id="202610231500-03"><addColumn tableName="review_mention"><column name="kind" type="VARCHAR(16)" defaultValue="MENTION"><constraints nullable="false"/></column></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202610231500-04"><addColumn tableName="review_mention_audit"><column name="kind" type="VARCHAR(16)"/></addColumn></changeSet>
+</databaseChangeLog>

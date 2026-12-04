@@ -1,0 +1,18 @@
+type: object
+properties:
+  sourceCommitSha:
+    type: string
+  repositoryId:
+    type: integer
+    format: int64
+  defaultBranch:
+    type: string
+  contentHash:
+    type: string
+  syncedAt:
+    type: string
+    format: date-time
+  fileCount:
+    type: integer
+    minimum: 0
+required: [sourceCommitSha, repositoryId, defaultBranch, contentHash, syncedAt, fileCount]

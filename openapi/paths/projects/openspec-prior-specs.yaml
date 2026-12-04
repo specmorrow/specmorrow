@@ -1,0 +1,44 @@
+get:
+  tags: [OpenSpec]
+  operationId: getOpenSpecPriorSpecs
+  summary: Get the baseline specs an archived change was applied to
+  description: >-
+    Returns, per changed capability, the baseline spec saved with the snapshot as it was at the parent of the
+    commit that first added the archived change's folder. Capabilities without an entry have not been read yet.
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - name: commitSha
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 7
+        maxLength: 64
+    - name: archive
+      in: path
+      required: true
+      description: Archived change folder name, such as 2026-10-14-add-frontend-login.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 255
+        pattern: '^[A-Za-z0-9._-]+$'
+  responses:
+    '200':
+      description: Saved prior baselines of the archived change; empty when none have been read.
+      content:
+        application/json:
+          schema:
+            type: array
+            items:
+              $ref: ../../components/schemas/OpenSpecPriorSpecDto.yaml
+    '400':
+      description: The archive name is invalid.
+    '401':
+      description: Authentication is required.
+    '404':
+      description: Project or snapshot not found or not accessible to the caller.

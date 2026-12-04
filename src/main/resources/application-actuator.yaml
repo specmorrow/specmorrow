@@ -1,0 +1,23 @@
+management:
+  endpoint:
+    info:
+      access: read_only
+    health:
+      probes:
+        enabled: true
+      # Aggregate status (e.g. {"status":"UP"}) stays public; only the per-component
+      # breakdown (db, …) is shown to authorized callers.
+      show-details: when-authorized
+      access: read_only
+    metrics:
+      access: read_only
+  endpoints:
+    access:
+      default: none
+    web:
+      base-path: /
+      exposure:
+        include: info, health
+      path-mapping:
+        health: health
+        info: info

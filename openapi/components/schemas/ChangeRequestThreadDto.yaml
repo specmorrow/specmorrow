@@ -1,0 +1,21 @@
+type: object
+required: [ref, kind, path, requirement, status, outdated, requestedBy, requestedAt, messages, contentVersion]
+properties:
+  ref: {type: string, description: Stable thread reference.}
+  kind: {type: string, enum: [CHANGE_REQUEST, DISCUSSION], description: CHANGE_REQUEST threads are opened by a decision; DISCUSSION threads are started directly.}
+  path: {type: string}
+  requirement: {type: string}
+  contentVersion: {type: integer, format: int32, minimum: 1, description: Number of the requirement content the thread was requested on (SP-RV-0035).}
+  status: {type: string, enum: [OPEN, ADDRESSED, RESOLVED]}
+  outdated: {type: boolean, description: Whether the requirement is missing or its content differs from the content at request time in the requested revision.}
+  quote: {type: string}
+  suggestion: {type: string}
+  requestedText: {type: string, description: The requirement section as it was when the change was requested.}
+  requestedBy: {$ref: ./DecisionActorDto.yaml}
+  requestedAt: {type: string, format: date-time}
+  messages:
+    type: array
+    description: Oldest first.
+    items: {$ref: ./ChangeRequestMessageDto.yaml}
+  # The member who entered a change request on the requester's behalf; absent when the requester entered it (SP-C-0016).
+  enteredBy: {$ref: ./DecisionActorDto.yaml}

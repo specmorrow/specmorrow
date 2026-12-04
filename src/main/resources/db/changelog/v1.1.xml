@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd"
+    logicalFilePath="v1.1.xml">
+
+    <changeSet id="202610132319-01" author="mdasberg">
+        <createSequence sequenceName="specmorrow_seq"
+                        startValue="1"
+                        incrementBy="50"/>
+
+        <rollback>
+            <dropSequence sequenceName="specmorrow_seq"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="202610132319-02" author="mdasberg">
+        <createTable tableName="revision">
+            <column name="id"
+                    type="BIGINT"
+                    autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="revision_timestamp" type="TIMESTAMP(6)"/>
+            <column name="by" type="VARCHAR(255)"/>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="revision"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="202610132319-03" author="mdasberg">
+        <createTable tableName="idempotency_key">
+            <column name="id"
+                    type="BIGINT"
+                    autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="idempotency_key" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="operation" type="VARCHAR(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="content_fingerprint" type="VARCHAR(64)"/>
+            <column name="created_at" type="TIMESTAMP(6) WITH TIME ZONE">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+
+        <rollback>
+            <dropTable tableName="idempotency_key"/>
+        </rollback>
+    </changeSet>
+
+    <changeSet id="202610132319-04" author="mdasberg">
+        <addUniqueConstraint tableName="idempotency_key"
+                             columnNames="idempotency_key, operation"
+                             constraintName="UQ_IDEMPOTENCY_KEY"/>
+
+        <rollback>
+            <dropUniqueConstraint tableName="idempotency_key" constraintName="UQ_IDEMPOTENCY_KEY"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

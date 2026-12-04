@@ -1,0 +1,21 @@
+patch:
+  tags: [Account]
+  operationId: updateAccount
+  summary: Update account details or access
+  security: [{ bearerAuth: [] }]
+  x-security: { mode: enforced, roles: [ADMIN] }
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema: { $ref: ../../components/schemas/UpdateAccountRequest.yaml }
+  responses:
+    '200':
+      description: Account updated.
+      content:
+        application/json:
+          schema: { $ref: ../../components/schemas/AccountDto.yaml }
+    '400': { description: Invalid account details. }
+    '403': { description: Administrator role is required. }
+    '404': { description: Account not found. }
+    '409': { description: An administrator cannot disable their own account. }

@@ -1,0 +1,22 @@
+.ds-input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--ds-space-2) var(--ds-space-3);
+  border: 1px solid var(--ds-color-border);
+  border-radius: var(--ds-radius-sm);
+  background: var(--ds-color-surface);
+  color: var(--ds-color-text);
+  font: inherit;
+  font-size: var(--ds-font-size-md);
+  line-height: 1.4;
+}
+
+.ds-input::placeholder { color: var(--ds-color-muted); }
+.ds-input:focus-visible { border-color: var(--ds-color-focus); outline: var(--ds-focus-ring); outline-offset: 2px; }
+.ds-input[readonly] { background: var(--ds-color-subtle-surface); color: var(--ds-color-muted); }
+.ds-input:disabled { background: var(--ds-color-subtle-surface); opacity: 0.55; cursor: not-allowed; }
+.ds-input[aria-invalid='true'] { border-color: var(--ds-color-danger); }
+textarea.ds-input { resize: vertical; }
+/* Native select chrome ignores the field border and radius; draw our own chevron instead. */
+select.ds-input { appearance: none; padding-right: 2.25rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%2352656b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right var(--ds-space-3) center; background-size: 12px; cursor: pointer; }
+select.ds-input:disabled { cursor: not-allowed; }

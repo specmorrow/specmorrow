@@ -1,0 +1,8 @@
+type: object
+required: [recipients, hasMore]
+properties:
+  recipients:
+    type: array
+    description: Enabled project members whose username starts with the prefix, in username order.
+    items: {$ref: ./MentionRecipientDto.yaml}
+  hasMore: {type: boolean, description: Whether more members match than were returned; a longer prefix narrows the result.}

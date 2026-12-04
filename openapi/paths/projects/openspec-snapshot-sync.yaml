@@ -1,0 +1,30 @@
+post:
+  tags: [OpenSpec]
+  operationId: syncOpenSpecSnapshot
+  summary: Synchronize OpenSpec content from GitHub
+  security:
+    - bearerAuth: []
+  x-security:
+    mode: enforced
+  parameters:
+    - $ref: ../../components/parameters/ProjectRefParam.yaml
+    - $ref: ../../components/parameters/IdempotencyKeyParam.yaml
+  responses:
+    '200':
+      description: Latest successful snapshot.
+      content:
+        application/json:
+          schema:
+            $ref: ../../components/schemas/OpenSpecSnapshotSummaryDto.yaml
+    '400':
+      description: The repository contains no usable OpenSpec content.
+    '401':
+      description: Authentication is required.
+    '403':
+      description: Project management permission is required.
+    '404':
+      description: Project or GitHub connection not found.
+    '409':
+      description: The Idempotency-Key is reused with different content or another request is in progress.
+    '502':
+      description: GitHub could not provide repository content.

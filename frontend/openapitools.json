@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.28.0",
+    "generators": {
+      "specmorrow": {
+        "generatorName": "typescript-fetch",
+        "inputSpec": "../openapi/specmorrow.yaml",
+        "output": "src/app/core/api/generated",
+        "additionalProperties": {
+          "hideGenerationTimestamp": "true"
+        },
+        "globalProperty": "apiDocs=false,modelDocs=false,apiTests=false,modelTests=false"
+      }
+    }
+  }
+}

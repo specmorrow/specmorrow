@@ -1,0 +1,113 @@
+# Production stack: Specmorrow, PostgreSQL and, in the profile "keycloak", Keycloak (ADRs sp-036, sp-037).
+# Copy .env.example to .env next to this file and fill it in. Your own TLS proxy forwards
+# SPECMORROW_URL to port SPECMORROW_PORT and, with the bundled Keycloak, KEYCLOAK_URL to port KEYCLOAK_PORT.
+# Without COMPOSE_PROFILES=keycloak, Specmorrow uses the existing Keycloak at KEYCLOAK_URL.
+# Variables only the bundled Keycloak reads use ${VAR:-}: Compose checks ${VAR:?} in inactive profiles too.
+name: specmorrow-dist
+
+services:
+  postgres:
+    image: postgres:17.11-alpine
+    environment:
+      POSTGRES_DB: specmorrow
+      POSTGRES_USER: specmorrow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U specmorrow -d specmorrow"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak-db:
+    image: postgres:17.11-alpine
+    profiles: [keycloak]
+    environment:
+      POSTGRES_DB: keycloak
+      POSTGRES_USER: keycloak
+      POSTGRES_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
+    volumes:
+      - keycloak-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U keycloak -d keycloak"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3.5
+    profiles: [keycloak]
+    command: ["start", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-}
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://keycloak-db:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-}
+      # Public URL for browsers and token issuers; Specmorrow reaches Keycloak inside the network.
+      KC_HOSTNAME: ${KEYCLOAK_URL:?set KEYCLOAK_URL}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      # Read by the realm import for the app's redirect URIs, web origin and admin client secret.
+      SPECMORROW_URL: ${SPECMORROW_URL:?set SPECMORROW_URL}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET}
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8081}:8080"
+    volumes:
+      - ./keycloak/realm-specmorrow-prod.json:/opt/keycloak/data/import/specmorrow-realm.json:ro
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    restart: unless-stopped
+
+  specmorrow:
+    image: ${SPECMORROW_IMAGE:-specmorrow/specmorrow}:${SPECMORROW_VERSION:?set SPECMORROW_VERSION}
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      # shortcut: migrates on startup, against ADR sp-016's init container; move to a migrate step once the init profile exits by itself.
+      SPRING_LIQUIBASE_ENABLED: "true"
+      SPRING_LIQUIBASE_CONTEXTS: init
+      SPECMORROW_DATASOURCE_URL: jdbc:postgresql://postgres:5432/specmorrow
+      SPECMORROW_DATASOURCE_USERNAME: specmorrow
+      SPECMORROW_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      KEYCLOAK_AUTHORITY: ${KEYCLOAK_URL:?set KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:-specmorrow}
+      KEYCLOAK_ISSUER_URIS: ${KEYCLOAK_ISSUER_URIS:-${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:-specmorrow}}
+      KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-specmorrow-web}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}/realms/${KEYCLOAK_REALM:-specmorrow}/protocol/openid-connect/certs
+      KEYCLOAK_ADMIN_BASE_URL: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}
+      KEYCLOAK_ADMIN_REALM: ${KEYCLOAK_REALM:-specmorrow}
+      KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-specmorrow-admin}
+      KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:?set KEYCLOAK_ADMIN_CLIENT_SECRET}
+      PROJECT_IDEMPOTENCY_PEPPER: ${PROJECT_IDEMPOTENCY_PEPPER:?set PROJECT_IDEMPOTENCY_PEPPER}
+      SPECMORROW_GIT_CACHE_ROOT: /var/cache/specmorrow/git
+      SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE: ${SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE:-2GB}
+      GITHUB_APP_ID: ${GITHUB_APP_ID:-}
+      GITHUB_APP_PRIVATE_KEY: ${GITHUB_APP_PRIVATE_KEY:-}
+    ports:
+      - "127.0.0.1:${SPECMORROW_PORT:-8080}:8080"
+    volumes:
+      - git-cache:/var/cache/specmorrow/git
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+        # Without the profile "keycloak", Specmorrow uses an existing Keycloak.
+        required: false
+    restart: unless-stopped
+
+volumes:
+  postgres:
+  keycloak-postgres:
+  git-cache:

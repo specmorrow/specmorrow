@@ -1,0 +1,15 @@
+type: object
+required: [path, requirement, decision]
+properties:
+  path: {type: string, minLength: 1, maxLength: 1000}
+  requirement: {type: string, minLength: 1, maxLength: 2000}
+  decision: {type: string, enum: [APPROVED, REJECTED, CHANGES_REQUESTED]}
+  reason: {type: string, maxLength: 2000, description: Required for CHANGES_REQUESTED and REJECTED; optional for APPROVED.}
+  quote: {type: string, maxLength: 2000, description: CHANGES_REQUESTED only; a passage that appears verbatim in the requirement text.}
+  suggestion: {type: string, maxLength: 2000, description: CHANGES_REQUESTED only; suggested replacement wording.}
+  mentions:
+    type: array
+    maxItems: 50
+    description: People selected for @username mentions in a CHANGES_REQUESTED reason (SP-C-0014).
+    items: {$ref: ./MentionRequest.yaml}
+  requester: {type: string, minLength: 1, maxLength: 255, description: CHANGES_REQUESTED only; subject of the project member the change is requested on behalf of (SP-C-0016). Defaults to the caller.}

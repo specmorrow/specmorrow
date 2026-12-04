@@ -1,0 +1,46 @@
+# Runs the checks AGENTS.md asks for on every pull request; main.yml calls it on main.
+name: Build
+
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6.4.1
+      # Unit, ArchUnit and integration tests (against infra/dev/compose.yaml), Checkstyle, the OpenAPI checks, and the frontend tests and build.
+      - run: ./gradlew check
+        env:
+          # infra/dev/compose.yaml publishes ports on 127.0.0.1 only; on Linux the compose plugin otherwise probes the network gateway.
+          SERVICES_HOST: 127.0.0.1
+
+  specs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+      - run: npx --yes @fission-ai/openspec@1.5.0 validate --all --no-interactive
+      - run: scripts/check-spec-conventions.sh openspec/specs/*/spec.md
+
+  distribution:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      # Renders infra/dist/compose.yaml with the bundled and with an existing Keycloak; starts no containers.
+      - run: scripts/check-dist-compose.sh
