@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Specmorrow · Review requirements, not just code</title>
+  <meta name="description" content="Specmorrow is an open-source review platform for OpenSpec specifications. Decide on every requirement before the change is merged, with a full audit trail.">
+  <meta property="og:title" content="Specmorrow · Review requirements, not just code">
+  <meta property="og:description" content="An open-source review platform for OpenSpec specifications. Approve, request changes or reject requirement by requirement, then approve the pull request on GitHub.">
+  <meta property="og:type" content="website">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#0f6e7a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f6e7a'/%3E%3Cpath d='M10 9h9l4 4v10H10z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Cpath d='M13 17l2.5 2.5L20 15' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --canvas: #f6f9fa;
+      --surface: #ffffff;
+      --surface-2: #eff5f7;
+      --text: #14262b;
+      --muted: #52656b;
+      --border: #dbe6e9;
+      --brand: #0f6e7a;
+      --brand-strong: #0b5862;
+      --brand-soft: #e6f3f5;
+      --accent: #1a8794;
+      --success: #40815c;
+      --success-soft: #e4f2e8;
+      --danger: #b72d35;
+      --danger-soft: #fbe9ea;
+      --warning: #a26d20;
+      --warning-soft: #f5eee2;
+      --code-bg: #0f1f23;
+      --code-text: #d7e7ea;
+      --shadow: 0 1px 2px rgb(20 38 43 / 6%), 0 12px 40px -12px rgb(20 38 43 / 18%);
+      --radius: 14px;
+      --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+      color-scheme: light;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #0b1517;
+        --surface: #122125;
+        --surface-2: #0f1c1f;
+        --text: #e3eef0;
+        --muted: #93a8ad;
+        --border: #23383d;
+        --brand: #3fb3c0;
+        --brand-strong: #6cc9d3;
+        --brand-soft: #123a40;
+        --accent: #3fb3c0;
+        --success: #6cc08f;
+        --success-soft: #16301f;
+        --danger: #ef7d84;
+        --danger-soft: #3a1a1d;
+        --warning: #e0a856;
+        --warning-soft: #33280f;
+        --code-bg: #071012;
+        --shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 16px 48px -16px rgb(0 0 0 / 60%);
+        color-scheme: dark;
+      }
+      .logo { filter: brightness(0) invert(1); }
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 17px;
+      line-height: 1.6;
+      color: var(--text);
+      background: var(--canvas);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--brand); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+    img { max-width: 100%; display: block; }
+    code { font-family: var(--mono); font-size: 0.88em; }
+    .wrap { width: min(1160px, 100% - 48px); margin-inline: auto; }
+    .skip { position: absolute; left: -999px; }
+    .skip:focus { left: 16px; top: 16px; z-index: 10; background: var(--surface); padding: 8px 12px; }
+
+    /* Nav */
+    header.nav {
+      position: sticky; top: 0; z-index: 5;
+      backdrop-filter: saturate(160%) blur(12px);
+      background: color-mix(in srgb, var(--canvas) 78%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+    }
+    .nav .wrap { display: flex; align-items: center; gap: 32px; height: 68px; }
+    .logo { height: 26px; width: auto; }
+    .nav ul { display: flex; gap: 26px; list-style: none; margin: 0 0 0 auto; padding: 0; font-size: 15px; }
+    .nav ul a { color: var(--muted); text-decoration: none; }
+    .nav ul a:hover { color: var(--text); }
+    @media (max-width: 820px) { .nav ul { display: none; } .nav .btn { margin-left: auto; } }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 9px;
+      padding: 11px 20px; border-radius: 10px;
+      font: inherit; font-size: 15px; font-weight: 600; text-decoration: none;
+      border: 1px solid transparent; cursor: pointer;
+      transition: transform .15s ease, background .15s ease, box-shadow .15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--brand); color: #fff; box-shadow: 0 8px 24px -8px color-mix(in srgb, var(--brand) 70%, transparent); }
+    .btn-primary:hover { background: var(--brand-strong); }
+    @media (prefers-color-scheme: dark) { .btn-primary { color: #06191c; } }
+    .btn-ghost { background: var(--surface); color: var(--text); border-color: var(--border); }
+    .btn-ghost:hover { border-color: var(--brand); }
+    .btn-sm { padding: 8px 14px; font-size: 14px; }
+    .btn svg { width: 18px; height: 18px; flex: none; }
+
+    /* Hero */
+    .hero { position: relative; overflow: hidden; padding: 88px 0 104px; }
+    .hero::before {
+      content: ""; position: absolute; inset: -20% -10% auto; height: 820px; z-index: -1;
+      background:
+        radial-gradient(40% 50% at 78% 30%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
+        radial-gradient(36% 46% at 12% 10%, color-mix(in srgb, var(--success) 16%, transparent), transparent 70%);
+    }
+    .hero::after {
+      content: ""; position: absolute; inset: 0; z-index: -1; opacity: .55;
+      background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(60% 70% at 50% 30%, #000, transparent 75%);
+    }
+    .hero .wrap { display: grid; grid-template-columns: 1.05fr 1fr; gap: 64px; align-items: center; }
+    @media (max-width: 980px) { .hero .wrap { grid-template-columns: 1fr; } .hero { padding-top: 56px; } }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 5px 14px 5px 6px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border);
+      font-size: 14px; color: var(--muted);
+    }
+    .eyebrow b { white-space: nowrap; background: var(--brand-soft); color: var(--brand); padding: 2px 10px; border-radius: 999px; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
+    h1 {
+      font-size: clamp(2.6rem, 6vw, 4.4rem); line-height: 1.02; letter-spacing: -0.035em;
+      margin: 22px 0 22px; font-weight: 800;
+    }
+    h1 em {
+      font-style: normal;
+      background: linear-gradient(100deg, var(--brand), var(--accent) 60%, var(--success));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .lede { font-size: 1.2rem; color: var(--muted); max-width: 34em; margin: 0 0 34px; }
+    .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 34px; font-size: 14px; color: var(--muted); }
+    .hero-meta span { display: inline-flex; align-items: center; gap: 7px; }
+    .hero-meta svg { width: 16px; height: 16px; color: var(--success); }
+
+    /* Review mock */
+    .mock {
+      position: relative;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      box-shadow: var(--shadow); overflow: hidden;
+      transform: perspective(1600px) rotateY(-5deg) rotateX(2deg);
+      transition: transform .6s ease;
+    }
+    .mock:hover { transform: none; }
+    @media (max-width: 980px) { .mock { transform: none; } }
+    .mock-bar { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: var(--surface-2); font-size: 13px; color: var(--muted); }
+    .dots { display: flex; gap: 6px; }
+    .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--border); }
+    .mock-bar .pr { margin-left: 6px; font-family: var(--mono); font-size: 12px; }
+    .mock-body { padding: 20px 20px 18px; }
+    .req-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-weight: 700; letter-spacing: .05em; padding: 3px 8px; border-radius: 6px; text-transform: uppercase; }
+    .badge.mod { background: var(--warning-soft); color: var(--warning); }
+    .badge.add { background: var(--success-soft); color: var(--success); }
+    .req-id { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+    .req-title { font-weight: 700; font-size: 16px; margin: 10px 0 12px; }
+    .diff { font-family: var(--mono); font-size: 12.5px; line-height: 1.7; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .diff div { padding: 3px 12px 3px 30px; position: relative; }
+    .diff div::before { position: absolute; left: 12px; color: var(--muted); }
+    .diff .del { background: var(--danger-soft); }
+    .diff .del::before { content: "−"; color: var(--danger); }
+    .diff .ins { background: var(--success-soft); }
+    .diff .ins::before { content: "+"; color: var(--success); }
+    .diff .ctx::before { content: " "; }
+    .diff mark { background: color-mix(in srgb, var(--success) 26%, transparent); color: inherit; border-radius: 3px; padding: 0 2px; }
+    .diff .del mark { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+    .decisions { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+    .chip { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; border: 1px solid var(--border); color: var(--muted); background: var(--surface); }
+    .chip svg { width: 14px; height: 14px; }
+    .chip.on { background: var(--success); border-color: var(--success); color: #fff; animation: pop 3.6s ease-in-out infinite; }
+    @media (prefers-color-scheme: dark) { .chip.on { color: #06190d; } }
+    .mock-foot { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: 13px; color: var(--muted); }
+    .avatars { display: flex; }
+    .avatars i { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface-2); margin-left: -7px; font-style: normal; font-size: 10px; font-weight: 700; display: grid; place-items: center; }
+    .avatars i:first-child { margin-left: 0; }
+    .progress { flex: 1; height: 7px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress span { display: block; height: 100%; width: 75%; background: linear-gradient(90deg, var(--brand), var(--success)); border-radius: inherit; animation: fill 3.6s ease-in-out infinite; }
+    .floating {
+      position: absolute; right: -18px; bottom: -58px;
+      display: flex; align-items: center; gap: 10px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px 14px; box-shadow: var(--shadow); font-size: 13px;
+      animation: float 6s ease-in-out infinite;
+    }
+    .floating .gh { width: 28px; height: 28px; border-radius: 8px; background: var(--success-soft); color: var(--success); display: grid; place-items: center; }
+    .floating .gh svg { width: 16px; height: 16px; }
+    .floating small { display: block; color: var(--muted); font-size: 12px; }
+    .mock-wrap { position: relative; }
+    @media (max-width: 560px) { .floating { position: relative; right: auto; bottom: auto; margin-top: 14px; width: fit-content; } }
+    @keyframes fill { 0%, 20% { width: 75%; } 45%, 100% { width: 100%; } }
+    @keyframes pop { 0%, 20% { transform: scale(1); } 28% { transform: scale(1.06); } 36%, 100% { transform: scale(1); } }
+    @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .progress span { width: 100%; }
+      html { scroll-behavior: auto; }
+    }
+
+    /* Sections */
+    section { padding: 104px 0; }
+    .kicker, .section-head .kicker { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--brand); margin: 0 0 12px; }
+    h2 { font-size: clamp(2rem, 4vw, 2.9rem); line-height: 1.1; letter-spacing: -0.025em; margin: 0 0 18px; font-weight: 800; }
+    h3 { font-size: 1.1rem; margin: 0 0 8px; letter-spacing: -0.01em; }
+    .section-head { max-width: 720px; margin-bottom: 56px; }
+    .section-head p { color: var(--muted); font-size: 1.12rem; margin: 0; }
+    .center { text-align: center; margin-inline: auto; }
+    .alt { background: var(--surface); border-block: 1px solid var(--border); }
+
+    /* Problem band */
+    .band { padding: 64px 0; }
+    .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 760px) { .compare { grid-template-columns: 1fr; } }
+    .compare > div { padding: 28px 30px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    .compare .after { border-color: color-mix(in srgb, var(--brand) 45%, var(--border)); background: linear-gradient(160deg, var(--brand-soft), var(--surface) 70%); }
+    .compare h3 { display: flex; align-items: center; gap: 10px; }
+    .compare p { margin: 0; color: var(--muted); }
+    .compare .tag { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+    .compare .after .tag { color: var(--brand); }
+
+    /* Steps */
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: step; list-style: none; padding: 0; margin: 0 0 56px; }
+    @media (max-width: 900px) { .steps { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .steps { grid-template-columns: 1fr; } }
+    .steps li { counter-increment: step; padding: 26px; border-radius: var(--radius); background: var(--canvas); border: 1px solid var(--border); position: relative; }
+    .steps li::before {
+      content: counter(step, decimal-leading-zero);
+      display: inline-block; font-family: var(--mono); font-size: 13px; font-weight: 700;
+      color: var(--brand); background: var(--brand-soft); padding: 3px 9px; border-radius: 6px; margin-bottom: 14px;
+    }
+    .steps p { margin: 0; color: var(--muted); font-size: 15.5px; }
+    .figure { border: 1px solid var(--border); border-radius: 18px; background: var(--canvas); padding: clamp(8px, 1.5vw, 14px); box-shadow: var(--shadow); }
+    .figure img { margin-inline: auto; width: 100%; height: auto; border-radius: 10px; }
+    .figure figcaption { text-align: center; color: var(--muted); font-size: 14px; margin-top: 16px; }
+
+    /* Features */
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 900px) { .features { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .features { grid-template-columns: 1fr; } }
+    .card { padding: 28px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--border); transition: border-color .2s ease, transform .2s ease, box-shadow .2s ease; }
+    .card:hover { border-color: color-mix(in srgb, var(--brand) 50%, var(--border)); transform: translateY(-3px); box-shadow: var(--shadow); }
+    .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+    .icon { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); margin-bottom: 18px; }
+    .icon svg { width: 22px; height: 22px; }
+
+    /* Trust */
+    .trust { display: grid; grid-template-columns: 0.9fr 1.1fr; gap: 64px; align-items: center; }
+    @media (max-width: 900px) { .trust { grid-template-columns: 1fr; gap: 40px; } }
+    .trust ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 22px; }
+    .trust li { display: grid; grid-template-columns: 40px 1fr; gap: 16px; }
+    .trust li .icon { margin: 0; width: 40px; height: 40px; }
+    .trust li p { margin: 0; color: var(--muted); font-size: 15.5px; }
+    .audit { font-family: var(--mono); font-size: 13px; background: var(--code-bg); color: var(--code-text); border-radius: 16px; padding: 22px 24px; box-shadow: var(--shadow); line-height: 1.85; overflow-x: auto; }
+    .audit .c { color: #6f8b91; }
+    .audit .k { color: #7fd4de; }
+    .audit .s { color: #a9dc9a; }
+    .audit .w { color: #f0c27a; }
+
+    /* Architecture */
+    .stack { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 32px; }
+    .stack span { font-size: 14px; padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+    .stack b { color: var(--text); font-weight: 600; }
+    .modules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 40px; }
+    @media (max-width: 900px) { .modules { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 520px) { .modules { grid-template-columns: 1fr; } }
+    .modules div { padding: 18px 20px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+    .modules code { color: var(--brand); font-weight: 700; font-size: 14px; }
+    .modules p { margin: 6px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.5; }
+
+    /* Quick start */
+    .tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); margin-bottom: 18px; }
+    .tabs button { font: inherit; font-size: 14px; font-weight: 600; padding: 8px 16px; border: 0; border-radius: 9px; background: transparent; color: var(--muted); cursor: pointer; }
+    .tabs button[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+    .terminal { background: var(--code-bg); color: var(--code-text); border-radius: 16px; box-shadow: var(--shadow); overflow: hidden; }
+    .terminal-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgb(255 255 255 / 8%); font-size: 13px; color: #7d969b; }
+    .terminal-bar .dots i { background: #2a3d42; }
+    .copy { margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; color: #b9d0d5; background: rgb(255 255 255 / 6%); border: 1px solid rgb(255 255 255 / 10%); border-radius: 7px; padding: 5px 10px; cursor: pointer; }
+    .copy:hover { background: rgb(255 255 255 / 12%); }
+    .terminal pre { margin: 0; padding: 22px 24px; font-family: var(--mono); font-size: 14px; line-height: 1.8; overflow-x: auto; }
+    .terminal .c { color: #6f8b91; }
+    .terminal .p { color: #7fd4de; user-select: none; }
+    .qs { display: grid; grid-template-columns: 1.3fr 0.7fr; gap: 40px; align-items: start; }
+    @media (max-width: 900px) { .qs { grid-template-columns: 1fr; } }
+    .qs aside { padding: 26px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface); }
+    .qs aside ul { margin: 0; padding-left: 20px; color: var(--muted); font-size: 15.5px; }
+    .qs aside li + li { margin-top: 8px; }
+    .qs aside a { font-weight: 600; }
+
+    /* Dogfood */
+    .dogfood { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    @media (max-width: 900px) { .dogfood { grid-template-columns: 1fr; } }
+    .dogfood .card code { color: var(--brand); }
+
+    /* Final CTA */
+    .final { padding: 0 0 104px; }
+    .final .box {
+      position: relative; overflow: hidden; text-align: center;
+      padding: clamp(48px, 7vw, 80px) 24px; border-radius: 24px; color: #e8f6f8;
+      background:
+        radial-gradient(60% 90% at 85% 0%, rgb(64 129 92 / 55%), transparent 60%),
+        radial-gradient(60% 90% at 10% 100%, rgb(26 135 148 / 60%), transparent 60%),
+        #0b3c43;
+    }
+    .final h2 { color: #fff; }
+    .final p { color: #b8d8dd; max-width: 36em; margin: 0 auto 32px; font-size: 1.12rem; }
+    .final .cta { justify-content: center; }
+    .final .btn-primary { background: #fff; color: #0b3c43; box-shadow: none; }
+    .final .btn-primary:hover { background: #e6f3f5; }
+    .final .btn-ghost { background: transparent; color: #fff; border-color: rgb(255 255 255 / 30%); }
+    .final .btn-ghost:hover { border-color: #fff; }
+
+    footer { border-top: 1px solid var(--border); padding: 36px 0 48px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; }
+    footer .logo { height: 20px; }
+    footer nav { display: flex; gap: 22px; margin-left: auto; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.53-1.33-1.28-1.69-1.28-1.69-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.19 1.76 1.19 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></g></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></g></symbol>
+    <symbol id="i-threads" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 4h12v8H8l-5 4z"/><path d="M15 9h6v8l-4-3h-6v-2"/></g></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3 3v4.5h4.5"/><path d="M12 7.5V12l3 2"/></g></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20h16"/><path d="M7 16v-5M12 16V6M17 16v-8"/></g></symbol>
+    <symbol id="i-import" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5"/><path d="M4 17v3h16v-3"/></g></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9m-4 4 3 3m-6 0 2 2"/></g></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></g></symbol>
+    <symbol id="i-fingerprint" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 18.5c1-2 1.5-4 1.5-6.5a4.5 4.5 0 0 1 9 0c0 1.5-.2 3-.6 4.4"/><path d="M12 12c0 3-.8 5.8-2.2 8"/><path d="M3.5 14c.3-.7.5-1.4.5-2a8 8 0 0 1 14.4-4.8"/><path d="M20 11.5c0 2.5-.4 4.8-1.2 6.8"/></g></symbol>
+    <symbol id="i-spec" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h9l4 4v14H6z"/><path d="M9.5 13l2 2 3.5-4"/></g></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h14v15H6a2 2 0 0 0-2 2z"/><path d="M4 20a2 2 0 0 0 2 1h14"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="nav">
+  <div class="wrap">
+    <a href="#top" aria-label="Specmorrow home"><img class="logo" src="logo.png" alt="Specmorrow" width="166" height="26"></a>
+    <ul>
+      <li><a href="#how">How it works</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#quick-start">Quick start</a></li>
+    </ul>
+    <a class="btn btn-ghost btn-sm" href="https://github.com/specmorrow/specmorrow"><svg><use href="#i-github"/></svg>GitHub</a>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow"><b>Open source</b> A review platform for OpenSpec</span>
+        <h1>Review requirements, <em>not just code.</em></h1>
+        <p class="lede">Specmorrow imports your OpenSpec specs and change proposals from GitHub and lets your team decide on every requirement before the change is merged. Who approved what, when, and against which exact text is always on record.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#quick-start">Get started <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="https://github.com/specmorrow/specmorrow"><svg><use href="#i-github"/></svg>View on GitHub</a>
+        </div>
+        <div class="hero-meta">
+          <span><svg><use href="#i-check"/></svg>MIT licensed</span>
+          <span><svg><use href="#i-check"/></svg>Self-hosted, one container</span>
+          <span><svg><use href="#i-check"/></svg>Read-only GitHub access</span>
+        </div>
+      </div>
+
+      <div class="mock-wrap" aria-hidden="true">
+        <div class="mock">
+          <div class="mock-bar">
+            <div class="dots"><i></i><i></i><i></i></div>
+            <span class="pr">#142 · add-reviewer-mentions</span>
+          </div>
+          <div class="mock-body">
+            <div class="req-head">
+              <span class="badge mod">Modified</span>
+              <span class="req-id">SP-RV-0002</span>
+            </div>
+            <div class="req-title">Members record decisions against exact requirement content</div>
+            <div class="diff">
+              <div class="ctx">The system SHALL let a reviewer</div>
+              <div class="del">approve or <mark>reject</mark> each requirement.</div>
+              <div class="ins">approve, <mark>request changes on,</mark> or</div>
+              <div class="ins"><mark>reject</mark> each requirement, <mark>with a reason.</mark></div>
+            </div>
+            <div class="decisions">
+              <span class="chip on"><svg><use href="#i-check"/></svg>Approve</span>
+              <span class="chip"><svg><use href="#i-msg"/></svg>Request changes</span>
+              <span class="chip"><svg><use href="#i-x"/></svg>Reject</span>
+            </div>
+          </div>
+          <div class="mock-foot">
+            <div class="avatars">
+              <i style="background:#c9e3f2;color:#1f4a66">AK</i>
+              <i style="background:#cdeec4;color:#2d5a22">JL</i>
+              <i style="background:#ddd3f0;color:#45326e">RS</i>
+            </div>
+            <div class="progress"><span></span></div>
+            <span>4 / 4 approved</span>
+          </div>
+        </div>
+        <div class="floating">
+          <span class="gh"><svg><use href="#i-github"/></svg></span>
+          <div><strong>Pull request approved</strong><small>by the Specmorrow GitHub App</small></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt">
+    <div class="wrap">
+      <div class="compare">
+        <div>
+          <span class="tag">Today</span>
+          <h3>Specs get skimmed inside a code review</h3>
+          <p>The requirement change is buried between implementation files. Approval covers the whole pull request, so nobody can say who agreed to which sentence.</p>
+        </div>
+        <div class="after">
+          <span class="tag">With Specmorrow</span>
+          <h3>Every requirement gets its own decision</h3>
+          <p>Reviewers see each requirement as a diff against the baseline and decide on it alone. The decision is pinned to the exact text they read.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">How it works</p>
+        <h2>From pull request to approved spec in six steps</h2>
+        <p>Specmorrow sits next to your normal GitHub flow. It never merges, dismisses reviews or changes repository settings.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Connect a repository</h3><p>Pick a GitHub App and a repository. The default branch is imported as an immutable baseline, pinned to one commit.</p></li>
+        <li><h3>Discover changes</h3><p>Every 15 minutes, or on demand, Specmorrow finds open pull requests and saves each head revision.</p></li>
+        <li><h3>Compare</h3><p>Every changed requirement is shown before and after: side by side, unified or rendered. Added, modified, removed and renamed.</p></li>
+        <li><h3>Decide</h3><p>Approve, request changes or reject each requirement. A change request or rejection needs a reason and opens a thread.</p></li>
+        <li><h3>Approve on GitHub</h3><p>When every requirement is approved, the GitHub App submits an approving review on the pull request.</p></li>
+        <li><h3>Merge and archive</h3><p>After merge, the archived change becomes part of the next baseline. Its decisions stay readable.</p></li>
+      </ol>
+      <figure class="figure">
+        <img src="review-flow.svg" alt="Specmorrow review flow: a pull request is discovered, compared with the baseline, decided per requirement, and approved on GitHub" loading="lazy" width="796" height="652">
+        <figcaption>The review flow, end to end.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section id="features" class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Features</p>
+        <h2>Built for teams that sign off on behaviour</h2>
+        <p>Everything you need to review specifications with the same care you give to code.</p>
+      </div>
+      <div class="features">
+        <article class="card"><div class="icon"><svg><use href="#i-target"/></svg></div><h3>Requirement-level decisions</h3><p>Each decision is bound to the exact content reviewed, with a full audit trail.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-layers"/></svg></div><h3>Baseline review</h3><p>Decide on the specs you already have, not only on proposed changes.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-threads"/></svg></div><h3>Change-request threads</h3><p>Replies, mentions and resolution status, right next to the requirement.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-history"/></svg></div><h3>Archived change history</h3><p>Comparisons reconstructed from earlier archives, so you can trace who approved what.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-chart"/></svg></div><h3>Analytics</h3><p>Review progress and per-reviewer outcomes across the project.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-import"/></svg></div><h3>Decision import</h3><p>Bring in existing review records, attributed to project members.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="trust">
+    <div class="wrap trust">
+      <div>
+        <p class="kicker">Trust by design</p>
+        <h2>An audit trail you can actually rely on</h2>
+        <p style="color:var(--muted);font-size:1.12rem;margin:0 0 34px">A decision is only as good as the record behind it. Specmorrow keeps the record honest and asks for as little access as possible.</p>
+        <ul>
+          <li><span class="icon"><svg><use href="#i-fingerprint"/></svg></span><div><h3>Pinned to the text</h3><p>Every decision records who made it, when, and the exact requirement text they reviewed.</p></div></li>
+          <li><span class="icon"><svg><use href="#i-eye"/></svg></span><div><h3>Read-only on GitHub</h3><p>The only write is submitting a pull request review. No merges, no dismissals, no settings.</p></div></li>
+          <li><span class="icon"><svg><use href="#i-key"/></svg></span><div><h3>Keys stay in your secret store</h3><p>Use several GitHub Apps per deployment. Private keys never reach the database or the browser.</p></div></li>
+        </ul>
+      </div>
+      <pre class="audit" aria-label="Example decision record"><span class="c"># decision record</span>
+<span class="k">requirement</span>  SP-RV-0002
+<span class="k">change</span>       add-reviewer-mentions <span class="c">· PR #142</span>
+<span class="k">revision</span>     <span class="s">9f3c2e1</span>
+<span class="k">decision</span>     <span class="s">APPROVED</span>
+<span class="k">reviewer</span>     reviewer@example.com
+<span class="k">decided_at</span>   2026-11-18T14:02:11Z
+<span class="k">content</span>      <span class="w">sha256:4be1…a07c</span> <span class="c"># exact text reviewed</span>
+
+<span class="c"># 4 / 4 requirements approved</span>
+<span class="k">github</span>       review submitted <span class="s">APPROVE</span></pre>
+    </div>
+  </section>
+
+  <section id="architecture" class="alt">
+    <div class="wrap">
+      <div class="section-head center">
+        <p class="kicker">Architecture</p>
+        <h2>One container. Your infrastructure.</h2>
+        <p>A modular monolith on Spring Boot and Spring Modulith. One image serves the Angular app and the REST API, with PostgreSQL and Keycloak alongside.</p>
+      </div>
+      <figure class="figure">
+        <img src="architecture.svg" alt="Specmorrow architecture: one container serves the Angular app and the API behind an optional TLS proxy, with Keycloak, PostgreSQL, a local Git cache, and GitHub" loading="lazy" width="1010" height="370">
+      </figure>
+      <div class="modules">
+        <div><code>project</code><p>Projects, membership and member-scoped access.</p></div>
+        <div><code>openspec</code><p>GitHub connections, baselines, pull request discovery, the Git cache.</p></div>
+        <div><code>review</code><p>Comparisons, decisions, threads, analytics and pull request approval.</p></div>
+        <div><code>account</code><p>Managed user accounts through the Keycloak admin API.</p></div>
+      </div>
+      <div class="stack">
+        <span><b>Java 25</b> · Spring Boot</span>
+        <span><b>Angular</b></span>
+        <span><b>PostgreSQL 17</b> · Liquibase</span>
+        <span><b>Keycloak</b> · OIDC + PKCE</span>
+        <span><b>OpenAPI-first</b></span>
+        <span><b>GitHub App</b> tokens</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="quick-start">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Quick start</p>
+        <h2>Running in minutes</h2>
+        <p>The production server only needs Docker with Compose 2.20 or later. No JDK, no Node.</p>
+      </div>
+      <div class="qs">
+        <div>
+          <div class="tabs" role="tablist" aria-label="Setup">
+            <button role="tab" aria-selected="true" aria-controls="tab-prod" id="t-prod">Production</button>
+            <button role="tab" aria-selected="false" aria-controls="tab-dev" id="t-dev" tabindex="-1">Local development</button>
+          </div>
+          <div class="terminal" role="tabpanel" id="tab-prod" aria-labelledby="t-prod">
+            <div class="terminal-bar"><div class="dots"><i></i><i></i><i></i></div>bash<button class="copy" type="button">Copy</button></div>
+<pre><code><span class="p">$ </span>git clone https://github.com/specmorrow/specmorrow.git &amp;&amp; cd specmorrow
+<span class="p">$ </span>cp infra/dist/.env.example infra/dist/.env
+<span class="c"># fill in the values; set SPECMORROW_VERSION to a release tag</span>
+<span class="p">$ </span>docker compose -f infra/dist/compose.yaml up -d</code></pre>
+          </div>
+          <div class="terminal" role="tabpanel" id="tab-dev" aria-labelledby="t-dev" hidden>
+            <div class="terminal-bar"><div class="dots"><i></i><i></i><i></i></div>bash<button class="copy" type="button">Copy</button></div>
+<pre><code><span class="c"># PostgreSQL and Keycloak with the specmorrow realm</span>
+<span class="p">$ </span>docker compose -f infra/dev/compose.yaml up -d
+<span class="c"># backend on http://localhost:5002</span>
+<span class="p">$ </span>./gradlew bootRun -PskipFrontend
+<span class="c"># frontend on http://localhost:5173</span>
+<span class="p">$ </span>cd frontend &amp;&amp; npm ci &amp;&amp; npm run dev</code></pre>
+          </div>
+        </div>
+        <aside>
+          <h3>Good to know</h3>
+          <ul>
+            <li>The database schema is migrated when the app starts.</li>
+            <li>Put your own reverse proxy in front for TLS.</li>
+            <li>Bring your own Keycloak, or use the bundled one.</li>
+            <li>Pin a release tag, so upgrades happen when you choose.</li>
+            <li><a href="https://github.com/specmorrow/specmorrow/blob/main/docs/production.md">Production guide</a> · <a href="https://github.com/specmorrow/specmorrow/blob/main/docs/github-openspec.md">GitHub App setup</a></li>
+          </ul>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">Spec-driven, all the way down</p>
+        <h2>Built the way it asks you to work</h2>
+        <p>Specmorrow is developed with the same discipline it brings to your team.</p>
+      </div>
+      <div class="dogfood">
+        <article class="card"><div class="icon"><svg><use href="#i-spec"/></svg></div><h3>Behaviour in OpenSpec</h3><p>Every requirement has a stable ID, such as <code>SP-RV-0005</code>, in <code>openspec/specs</code>.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-layers"/></svg></div><h3>Changes as proposals</h3><p>A behaviour change starts as a proposal in <code>openspec/changes</code> and is archived after implementation.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-book"/></svg></div><h3>Decisions as ADRs</h3><p>Architecture decisions live in <code>docs/adr</code> and are normative for all code.</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="final" style="padding-top:104px">
+    <div class="wrap">
+      <div class="box">
+        <h2>Make the spec the thing you approve.</h2>
+        <p>Specmorrow is free and open source under the MIT license. Run it on your own infrastructure and start reviewing requirements today.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="#quick-start">Get started <svg><use href="#i-arrow"/></svg></a>
+          <a class="btn btn-ghost" href="https://github.com/specmorrow/specmorrow"><svg><use href="#i-github"/></svg>Star on GitHub</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <img class="logo" src="logo.png" alt="Specmorrow" width="128" height="20">
+    <span>MIT licensed. Built on <a href="https://github.com/Fission-AI/OpenSpec">OpenSpec</a>.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/specmorrow/specmorrow">GitHub</a>
+      <a href="https://github.com/specmorrow/specmorrow/blob/main/docs/production.md">Docs</a>
+      <a href="https://github.com/specmorrow/specmorrow/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/specmorrow/specmorrow/blob/main/LICENSE">License</a>
+    </nav>
+  </div>
+</footer>
+
+<script>
+  // Tabs: click and arrow keys.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const select = (tab) => tabs.forEach((t) => {
+    const on = t === tab;
+    t.setAttribute('aria-selected', on);
+    t.tabIndex = on ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    if (on) t.focus();
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => select(t));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (d) select(tabs[(i + d + tabs.length) % tabs.length]);
+    });
+  });
+
+  // Copy the commands only: no prompts, no comments.
+  document.querySelectorAll('.copy').forEach((b) => b.addEventListener('click', async () => {
+    const lines = b.closest('.terminal').querySelector('code').innerText.split('\n');
+    const text = lines.filter((l) => !l.startsWith('#')).map((l) => l.replace(/^\$ /, '')).join('\n');
+    try { await navigator.clipboard.writeText(text); b.textContent = 'Copied'; }
+    catch { b.textContent = 'Copy failed'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  }));
+</script>
+</body>
+</html>
