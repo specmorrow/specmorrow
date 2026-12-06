@@ -26,3 +26,10 @@
 .thread-row-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .mention { color: var(--ds-color-brand); font-weight: 650; }
 .thread-messages li.focused { margin: -4px; padding: 4px; border-radius: 6px; outline: 2px solid var(--ds-color-brand); }
+.thread-id { display: inline-flex; flex: none; align-items: center; gap: 6px; }
+.thread-id code, .thread-command code { border-radius: 4px; padding: 1px 6px; background: var(--ds-color-subtle-surface); font-size: 11px; }
+.thread-copy { border: 0; padding: 2px 4px; background: none; color: var(--ds-color-brand); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; }
+.thread-copy-notice { margin: 0; min-height: 0; color: var(--ds-color-muted); font-size: 11px; }
+.thread-copy-notice:empty { display: none; }
+.thread-proposals { margin: 0; color: var(--ds-color-muted); font-size: 11px; }
+.thread-command { overflow-wrap: anywhere; }

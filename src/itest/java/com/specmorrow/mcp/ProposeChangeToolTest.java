@@ -3,14 +3,18 @@ package com.specmorrow.mcp;
 import java.util.List;
 import java.util.Map;
 
+import com.specmorrow.CommentApiTestClient;
+import com.specmorrow.ReviewApiTestClient;
 import com.specmorrow.infra.configuration.github.GitHubClientException;
 import com.specmorrow.infra.configuration.github.GitHubInstallationTokenService;
 import com.specmorrow.openspec.PullRequestITestFixture;
+import com.specmorrow.review.CommentITestFixture;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.web.servlet.ResultActions;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.containing;
@@ -33,6 +37,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @DisplayName("ProposeChangeToolTest")
 class ProposeChangeToolTest extends McpIntegrationTest {
@@ -50,6 +56,27 @@ class ProposeChangeToolTest extends McpIntegrationTest {
 
     private ToolResult propose(final McpSyncClient client, final String name, final List<Map<String, Object>> files) {
         return call(client, "propose_change", Map.of("project", ref, "name", name, "files", files));
+    }
+
+    private ToolResult propose(final McpSyncClient client, final String name, final List<Map<String, Object>> files, final String changeRequest) {
+        return call(client, "propose_change", Map.of("project", ref, "name", name, "files", files, "changeRequest", changeRequest));
+    }
+
+    private ReviewApiTestClient reviews() {
+        return new ReviewApiTestClient(mockMvc, this::token);
+    }
+
+    private CommentApiTestClient comments() {
+        return new CommentApiTestClient(mockMvc, this::token);
+    }
+
+    /** Records a change request on the demo change, which becomes the next number of the project. */
+    private void requestChange() throws Exception {
+        reviews().recordRequirementDecision(ref, commit, owner, CommentITestFixture.changeRequest("First", null, null)).andExpect(status().isOk());
+    }
+
+    private ResultActions threads() throws Exception {
+        return comments().listChangeRequestThreads(ref, commit, owner, CommentITestFixture.CHANGE);
     }
 
     /** GitHub answers as for a repository where the name is free and every write succeeds. */
@@ -377,6 +404,128 @@ class ProposeChangeToolTest extends McpIntegrationTest {
 
             // Assert
             assertThat(changes.text()).contains("\"number\":77").contains("MEM-PO-0700").contains("ADDED");
+        }
+    }
+
+    @Nested
+    @DisplayName("propose-change prompt with a change request")
+    class PromptFromChangeRequest {
+        private String prompt(final Map<String, Object> arguments) {
+            return client(subject()).getPrompt(new McpSchema.GetPromptRequest("propose-change", arguments))
+                    .messages().stream().map(message -> ((McpSchema.TextContent) message.content()).text()).reduce("", String::concat);
+        }
+
+        @Test
+        @DisplayName("Should tell the assistant to read the change request first and carry none of its content when a number is given")
+        void startsFromThread() throws Exception {
+            // Act
+            final String text = prompt(Map.of("changeRequest", "cr-42", "idea", "Cap the cover"));
+
+            // Assert
+            assertThat(text).contains("CR-0042").contains("call get_change_request").contains("pass changeRequest CR-0042").contains("Cap the cover");
+        }
+
+        @Test
+        @DisplayName("Should be the plain prompt when no number is given")
+        void withoutNumber() throws Exception {
+            // Act
+            final String text = prompt(Map.of("idea", "Cap the cover"));
+
+            // Assert
+            assertThat(text).doesNotContain("get_change_request").contains("explicit confirmation");
+        }
+
+        @Test
+        @DisplayName("Should refuse a first argument that is not a change request number and say the idea goes second")
+        void refusesNonNumber() throws Exception {
+            // Act / Assert
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> prompt(Map.of("changeRequest", "Cap the cover per member")))
+                    .hasMessageContaining("second argument");
+        }
+    }
+
+    @Nested
+    @DisplayName("propose_change with a change request")
+    class ProposeForChangeRequest {
+        @Test
+        @DisplayName("Should name the change request in the pull request and list the pull request on the thread, which stays open")
+        void links() throws Exception {
+            // Arrange
+            connectWithDemoChange();
+            requestChange();
+            githubAccepts(NAME);
+
+            // Act
+            final ToolResult result = propose(client(owner), NAME, files(ADDED), "CR-0001");
+
+            // Assert
+            assertThat(result.json().path("status").asText()).isEqualTo("OPENED");
+            verify(1, postRequestedFor(urlPathEqualTo(REPO + "/pulls")).withRequestBody(matchingJsonPath("$.body", containing("Answers change request CR-0001."))));
+            threads().andExpect(jsonPath("$[0].number").value("CR-0001")).andExpect(jsonPath("$[0].proposals[0]").value(77))
+                    .andExpect(jsonPath("$[0].proposals.length()").value(1)).andExpect(jsonPath("$[0].status").value("OPEN"));
+        }
+
+        @Test
+        @DisplayName("Should return the same pull request and add none to the thread when the same proposal is sent again")
+        void repeatAddsNothing() throws Exception {
+            // Arrange
+            connectWithDemoChange();
+            requestChange();
+            githubAccepts(NAME);
+            propose(client(owner), NAME, files(ADDED), "CR-0001");
+
+            // Act
+            final ToolResult again = propose(client(owner), NAME, files(ADDED), "cr-1");
+
+            // Assert
+            assertThat(again.json().path("status").asText()).isEqualTo("EXISTING");
+            assertThat(again.json().path("pullRequest").asLong()).isEqualTo(77);
+            verify(1, postRequestedFor(urlPathEqualTo(REPO + "/pulls")));
+            threads().andExpect(jsonPath("$[0].proposals.length()").value(1));
+        }
+
+        @Test
+        @DisplayName("Should refuse the same name and content for another change request as a name already in use")
+        void otherChangeRequestIsNewProposal() throws Exception {
+            // Arrange
+            connectWithDemoChange();
+            requestChange();
+            requestChange();
+            githubAccepts(NAME);
+            propose(client(owner), NAME, files(ADDED), "CR-0001");
+
+            // Act
+            final ToolResult other = propose(client(owner), NAME, files(ADDED), "CR-0002");
+
+            // Assert
+            assertThat(other.error()).isTrue();
+            assertThat(other.text()).contains("already in use");
+            verify(1, postRequestedFor(urlPathEqualTo(REPO + "/pulls")));
+        }
+
+        @Test
+        @DisplayName("Should create nothing and answer as for an unknown project when the number is unknown, a discussion or its thread is resolved")
+        void unusableChangeRequest() throws Exception {
+            // Arrange
+            connectWithDemoChange();
+            requestChange();
+            comments().startDiscussionThread(ref, commit, owner, CommentITestFixture.discussion("Second", "Thoughts?"), null, null).andExpect(status().isOk());
+            final String thread = com.jayway.jsonpath.JsonPath.<java.util.List<String>>read(
+                    threads().andReturn().getResponse().getContentAsString(), "$[?(@.kind=='CHANGE_REQUEST')].ref").get(0);
+            comments().updateChangeRequestThreadStatus(ref, commit, owner, thread, CommentITestFixture.status("RESOLVED"), null, null).andExpect(status().isOk());
+            githubAccepts(NAME);
+            final McpSyncClient client = client(owner);
+
+            // Act
+            final ToolResult unknown = propose(client, NAME, files(ADDED), "CR-0099");
+            final ToolResult resolved = propose(client, NAME, files(ADDED), "CR-0001");
+            final ToolResult malformed = propose(client, NAME, files(ADDED), "not a number");
+
+            // Assert
+            assertThat(unknown.error()).isTrue();
+            assertThat(resolved.text()).isEqualTo(unknown.text());
+            assertThat(malformed.text()).isEqualTo(unknown.text());
+            nothingWritten();
         }
     }
 }

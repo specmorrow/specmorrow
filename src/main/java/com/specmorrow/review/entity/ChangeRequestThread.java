@@ -74,6 +74,10 @@ public class ChangeRequestThread extends AbstractModifyEntity {
     @Column(name = "requested_by", nullable = false, updatable = false)
     private String requestedBy;
 
+    // Per-project number of a change request, null for a discussion (SP-C-0018).
+    @Column(updatable = false)
+    private Integer number;
+
     // Who recorded a change request on the requester's behalf; null when the requester entered it (SP-C-0016).
     @Column(name = "entered_by", updatable = false)
     private String enteredBy;
@@ -111,6 +115,11 @@ public class ChangeRequestThread extends AbstractModifyEntity {
         this.requestedText = requestedText;
         this.status = "OPEN";
         this.requestedBy = startedBy;
+    }
+
+    /** Gives the change request its project number; before the first save only. */
+    public void numbered(final int number) {
+        this.number = number;
     }
 
     /** Names {@code requester} as the requester, keeping the recording member as the one who entered it; before the first save only. */

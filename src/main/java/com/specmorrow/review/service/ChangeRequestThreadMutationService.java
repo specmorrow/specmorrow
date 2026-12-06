@@ -26,7 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Starts, opens, replies to and moves change-request threads through their lifecycle; see openspec/specs/comment/spec.md
- * (SP-C-0001, SP-C-0002, SP-C-0004, SP-C-0005, SP-C-0011).
+ * (SP-C-0001, SP-C-0002, SP-C-0004, SP-C-0005, SP-C-0011, SP-C-0018).
  */
 @Service
 @Transactional
@@ -48,6 +48,7 @@ public class ChangeRequestThreadMutationService {
     private final ChangeRequestThreadRepository threads;
     private final ChangeRequestMessageRepository messages;
     private final MessageMentionWriter mentions;
+    private final ChangeRequestNumbers numbers;
 
     /** Starts a discussion on a requirement without a decision (SP-C-0011). */
     public ChangeRequestThreadDto start(final ChangeRequestTarget target, final StartDiscussionThreadRequest request) {
@@ -115,6 +116,7 @@ public class ChangeRequestThreadMutationService {
         final ChangeRequestThread thread = new ChangeRequestThread(decision, text, quoted, present(suggestion) ? suggestion.strip() : null);
         // The opening message stays the recording member's, as the decision does; only the thread names the requester.
         thread.requestedOnBehalfOf(requester == null ? null : requester.subject());
+        thread.numbered(numbers.next(decision.getProject().getId()));
         threads.save(thread);
         return messages.save(new ChangeRequestMessage(thread, "REQUEST", decision.getReason(), null, decision.getDecidedBy(), null));
     }

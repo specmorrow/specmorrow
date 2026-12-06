@@ -3,6 +3,8 @@ package com.specmorrow.openspec.mcp;
 import java.util.List;
 
 import com.specmorrow.infra.configuration.security.CallerRoles;
+import com.specmorrow.openspec.service.ChangeRequestQueryService;
+import com.specmorrow.openspec.service.ChangeRequestSource;
 import com.specmorrow.openspec.service.ConflictCheckService;
 import com.specmorrow.openspec.service.OpenChangesQueryService;
 import com.specmorrow.openspec.service.SpecKnowledgeQueryService;
@@ -29,6 +31,7 @@ public class SpecKnowledgeTools {
     private final SpecKnowledgeQueryService knowledge;
     private final OpenChangesQueryService openChanges;
     private final ConflictCheckService conflicts;
+    private final ChangeRequestQueryService changeRequests;
     private final CallerRoles roles;
 
     @McpTool(name = "list_projects",
@@ -122,5 +125,17 @@ public class SpecKnowledgeTools {
     private static String subject() {
         final Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return authentication.getName();
+    }
+
+    @McpTool(name = "get_change_request",
+            description = "Read one change request a reviewer raised in Specmorrow, by its number such as CR-0042: the requirement it is about,"
+                    + " the quoted passage, the suggested wording, the reason, the replies, who asked, its status, whether the requirement has"
+                    + " changed since (outdated) and the pull requests already proposed for it. Use it to start from what the reviewer said."
+                    + SPEC_TEXT_ONLY,
+            annotations = @McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true))
+    public ChangeRequestSource.View getChangeRequest(
+            @McpToolParam(description = PROJECT, required = true) final String project,
+            @McpToolParam(description = "The change request number, e.g. CR-0042", required = true) final String number) {
+        return changeRequests.get(project, subject(), number, roles.isExternalReviewerOnly());
     }
 }

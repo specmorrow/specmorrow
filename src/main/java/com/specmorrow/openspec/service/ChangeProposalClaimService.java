@@ -2,7 +2,11 @@ package com.specmorrow.openspec.service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import com.specmorrow.openspec.entity.ChangeProposal;
 import com.specmorrow.openspec.repository.ChangeProposalRepository;
@@ -29,7 +33,8 @@ public class ChangeProposalClaimService {
     /** {@code claim} is set when CLAIMED; {@code pullRequest} when EXISTING or NAME_IN_USE and known. */
     public record Claim(Status status, Long claim, Long pullRequest) { }
 
-    public Claim claim(final long projectId, final long repositoryId, final String name, final String hash, final String requester) {
+    public Claim claim(final long projectId, final long repositoryId, final String name, final String hash, final String requester,
+            final Long threadId) {
         final Project project = projects.getReferenceById(projectId);
         final Optional<ChangeProposal> same = proposals.findByProjectAndNameAndContentHash(project, name, hash);
         if (same.isPresent()) {
@@ -48,7 +53,7 @@ public class ChangeProposalClaimService {
             return new Claim(Status.NAME_IN_USE, null, other.get().getPullRequest());
         }
         try {
-            return new Claim(Status.CLAIMED, proposals.saveAndFlush(new ChangeProposal(project, repositoryId, name, hash, requester)).getId(), null);
+            return new Claim(Status.CLAIMED, proposals.saveAndFlush(new ChangeProposal(project, repositoryId, name, hash, requester, threadId)).getId(), null);
         } catch (final DataIntegrityViolationException raced) {
             return new Claim(Status.IN_PROGRESS, null, null);
         }
@@ -66,5 +71,15 @@ public class ChangeProposalClaimService {
     @Transactional(readOnly = true)
     public boolean isProposal(final long repositoryId, final long pullRequest) {
         return proposals.existsByRepositoryIdAndPullRequest(repositoryId, pullRequest);
+    }
+
+    /** The pull requests opened for each of these change-request threads, oldest first (SP-C-0021). */
+    @Transactional(readOnly = true)
+    public Map<Long, List<Long>> pullRequestsByThread(final Collection<Long> threadIds) {
+        if (threadIds.isEmpty()) {
+            return Map.of();
+        }
+        return proposals.findAllByThreadIdInAndPullRequestIsNotNullOrderByIdAsc(threadIds).stream()
+                .collect(Collectors.groupingBy(ChangeProposal::getThreadId, Collectors.mapping(ChangeProposal::getPullRequest, Collectors.toList())));
     }
 }

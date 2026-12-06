@@ -9,6 +9,7 @@ import com.specmorrow.BaseIntegrationTest;
 import com.specmorrow.infra.configuration.github.GitHubInstallationTokenService;
 import com.specmorrow.openspec.GitHubITestFixture;
 import com.specmorrow.openspec.SpecKnowledgeITestFixture;
+import com.specmorrow.review.ReviewITestFixture;
 import com.specmorrow.security.TestJwks;
 import io.modelcontextprotocol.client.McpClient;
 import io.modelcontextprotocol.client.McpSyncClient;
@@ -57,7 +58,22 @@ public abstract class McpIntegrationTest extends BaseIntegrationTest {
 
     /** Syncs a project from the shared baseline and makes {@code owner} its owner. */
     protected void connect() throws Exception {
-        commit = GitHubITestFixture.stubRepository(SpecKnowledgeITestFixture.baseline());
+        connect(SpecKnowledgeITestFixture.baseline());
+    }
+
+    /** Like {@link #connect()}, with the demo change of the review tests added, so a change request can be recorded on its requirements. */
+    protected void connectWithDemoChange() throws Exception {
+        connect(withDemoChange(ReviewITestFixture.DELTA));
+    }
+
+    protected static Map<String, String> withDemoChange(final String delta) {
+        final Map<String, String> files = new java.util.HashMap<>(SpecKnowledgeITestFixture.baseline());
+        files.put("openspec/" + ReviewITestFixture.PATH, delta);
+        return files;
+    }
+
+    protected void connect(final Map<String, String> files) throws Exception {
+        commit = GitHubITestFixture.stubRepository(files);
         when(tokens.token(eq("test-app"), eq(123L), any(), any())).thenReturn("integration-token");
         owner = subject();
         ref = projects().createOwnedProject(owner);
