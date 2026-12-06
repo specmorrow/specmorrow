@@ -1,13 +1,15 @@
-# Publishes docker.io/specmorrow/specmorrow:<tag> and :<commit sha> when a version tag is pushed (ADR sp-036).
+# Publishes ghcr.io/specmorrow/specmorrow:<commit sha> (plus :main, called from main.yml) and :<tag> for a version tag (ADR sp-036).
 name: Publish
 
 on:
+  workflow_call:
   push:
     tags: ["*"]
   workflow_dispatch:
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   image:
@@ -22,8 +24,9 @@ jobs:
       # Jib reads the credentials this writes to ~/.docker/config.json.
       - uses: docker/login-action@v4.8.0
         with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build the base image
         run: docker build -t specmorrow-base infra/backend-base
       - name: Build and push the image

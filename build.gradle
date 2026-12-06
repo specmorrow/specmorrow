@@ -73,7 +73,7 @@ if (!providers.gradleProperty('skipFrontend').present) {
     tasks.named('check') { dependsOn 'frontendTest', 'frontendLint' }
 }
 
-// Image: ./gradlew jibDockerBuild (local daemon) or ./gradlew jib (push to Docker Hub as specmorrow/specmorrow).
+// Image: ./gradlew jibDockerBuild (local daemon) or ./gradlew jib (push to ghcr.io/specmorrow/specmorrow).
 // Jib cannot install packages, so the base image adds the git CLI that GitSourceCache needs (ADR sp-029);
 // build it from infra/backend-base, or pass -PjibBaseImage=<registry image>.
 // The tags stay lazy: resolving them while configuring would run git on every build.
@@ -83,8 +83,8 @@ def gitSha = providers.exec { commandLine 'git', 'rev-parse', 'HEAD'; ignoreExit
 jib {
     from { image = providers.gradleProperty('jibBaseImage').getOrElse('docker://specmorrow-base') }
     to {
-        image = 'docker.io/specmorrow/specmorrow'
-        // latest, the commit SHA and, when publish.yml runs for a release tag, that tag.
+        image = 'ghcr.io/specmorrow/specmorrow'
+        // the commit SHA and the ref name: `main` from main.yml, or the tag for a release tag.
         tags = gitSha.zip(githubTag.orElse('')) { sha, tag -> ([sha, tag] - ['']) as Set<String> }
     }
     container {
@@ -103,7 +103,7 @@ jib {
     }
 }
 
-// main.yml runs ./gradlew release on main: it stamps CHANGELOG.md, tags the version (which starts publish.yml) and bumps it.
+// Run ./gradlew release locally as a maintainer: it stamps CHANGELOG.md, tags the version (the tag push starts publish.yml) and bumps it.
 release {
     preTagCommitMessage = "Removing SNAPSHOT [skip ci]"
     tagCommitMessage = "Release tag"

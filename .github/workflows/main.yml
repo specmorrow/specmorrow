@@ -11,22 +11,10 @@ jobs:
   build:
     uses: ./.github/workflows/build.yml
 
-  release:
+  # Pushes nothing back to main, so the main ruleset needs no bypass actor and no PAT.
+  publish:
     needs: build
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          # main only takes pull requests: the bot token pushes the release commits and the tag,
-          # and (unlike GITHUB_TOKEN) the tag push starts publish.yml.
-          token: ${{ secrets.CI_BOT_PAT }}
-      - uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-      - uses: gradle/actions/setup-gradle@v6.4.1
-      - run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ./gradlew release -x check -PskipFrontend
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish.yml
