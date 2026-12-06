@@ -24,3 +24,19 @@ Findings:
 - `./gradlew check integrationTest`: build successful (321 integration tests).
 
 One earlier run failed `PullRequestSchedulingTest > Should skip the scheduler proxy when another node owns the JDBC dispatch lock`. The test fails the same way on the commit before this change. Cause: the 15-minute discovery job fires on the quarter hour; a test run that ends while it is running leaves the `github-change-pr-discovery` lock in the shared itest schema held for up to 14 minutes, and the test then cannot take the lock. It passed once the lock expired. This is a pre-existing test-isolation weakness, not part of this change.
+
+## 6.10 Proposal flow in Claude Code
+
+Run against the local production-style stack (`infra/dist`) with Claude Code signed in as a project owner, on the project `brandnewday` and its test repository, after the GitHub App's Contents and Pull requests write permissions were accepted on the installation.
+
+- `check_conflicts` on a one-requirement draft returned no findings.
+- `propose_change` opened pull request 3 from branch `specmorrow/trial-mcp-proposal`. It added only `proposal.md` and `specs/mcp-trial/spec.md` under `openspec/changes/trial-mcp-proposal/`. The description names the requesting member. The App author submitted no review.
+- Sending the same files again returned status `EXISTING` and the same pull request.
+- After the next discovery run, `open_changes` listed the pull request with its requirement `ZZ-MT-0001`.
+- Before the permission was accepted, `propose_change` answered 409 that the repository connection is not set up for proposals, and created nothing.
+
+Two defects found and fixed during this run:
+- The new GitHub calls had no resilience4j time limiter, so they got the 1 second default and failed with 504. This left an orphan branch, and the next try said the name was in use. Every GitHub client method now has a time limiter, a unit test checks this, and the branch is also removed when creating the reference fails.
+- Claude Code does not register itself with Keycloak. It needs `--client-id specmorrow-mcp --callback-port 8765`, and the realm now allows `http://localhost:8765/callback` for that client. The docs say so.
+
+The trial pull request is to be closed without merging.
