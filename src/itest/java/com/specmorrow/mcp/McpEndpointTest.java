@@ -1,46 +1,99 @@
 package com.specmorrow.mcp;
 
-import com.specmorrow.BaseIntegrationTest;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.List;
+
+import com.specmorrow.security.TestJwks;
+import io.modelcontextprotocol.client.McpSyncClient;
+import io.modelcontextprotocol.spec.McpSchema;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
-import org.springframework.http.MediaType;
+import tools.jackson.databind.JsonNode;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DisplayName("McpEndpointTest")
-class McpEndpointTest extends BaseIntegrationTest {
-
-    private static final String INITIALIZE =
-            "{\"jsonrpc\":\"2.0\",\"id\":\"1\",\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2025-06-18\","
-                    + "\"capabilities\":{},\"clientInfo\":{\"name\":\"itest\",\"version\":\"1\"}}}";
+class McpEndpointTest extends McpIntegrationTest {
+    private static final List<String> READ_TOOLS = List.of("list_projects", "catalogue", "search_requirements",
+            "get_requirement", "read_spec", "related", "open_changes", "check_conflicts");
 
     @Nested
-    @DisplayName("initialize")
-    class Initialize {
+    @DisplayName("listTools")
+    class ListTools {
+        @Test
+        @DisplayName("Should list the read tools with strict input schemas that say spec text only")
+        void listsTools() {
+            // Arrange
+            final McpSyncClient client = client(subject());
+
+            // Act
+            final List<McpSchema.Tool> tools = client.listTools().tools();
+
+            // Assert
+            assertThat(tools).extracting(McpSchema.Tool::name).containsAll(READ_TOOLS);
+            assertThat(tools).filteredOn(tool -> READ_TOOLS.contains(tool.name()))
+                    .allSatisfy(tool -> {
+                        assertThat(tool.description()).contains("specification text only");
+                        assertThat(tool.inputSchema()).containsEntry("additionalProperties", false);
+                    });
+        }
+    }
+
+    @Nested
+    @DisplayName("authentication")
+    class Authentication {
+        private final HttpClient http = HttpClient.newHttpClient();
 
         @Test
-        @DisplayName("Should answer an authenticated MCP initialize request on /mcp")
-        void answers() throws Exception {
-            // Act / Assert
-            mockMvc.perform(post("/mcp")
-                            .with(token(subject(), false))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
-                            .content(INITIALIZE))
-                    .andExpect(status().isOk());
+        @DisplayName("Should answer an unauthenticated call with 401 and a pointer to the protected-resource metadata")
+        void challenges() throws Exception {
+            // Act
+            final HttpResponse<String> response = http.send(HttpRequest.newBuilder(base().resolve("/mcp"))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json, text/event-stream")
+                    .POST(HttpRequest.BodyPublishers.ofString("{}")).build(), HttpResponse.BodyHandlers.ofString());
+
+            // Assert
+            assertThat(response.statusCode()).isEqualTo(401);
+            assertThat(response.headers().firstValue("WWW-Authenticate").orElse(""))
+                    .startsWith("Bearer").contains("resource_metadata=").contains("/.well-known/oauth-protected-resource/mcp");
         }
 
         @Test
-        @DisplayName("Should reject an unauthenticated request to /mcp")
-        void rejects() throws Exception {
+        @DisplayName("Should publish the protected-resource metadata without a token, naming the identity provider")
+        void publishesMetadata() throws Exception {
+            // Act
+            final HttpResponse<String> response = http.send(HttpRequest.newBuilder(
+                    base().resolve("/.well-known/oauth-protected-resource")).GET().build(), HttpResponse.BodyHandlers.ofString());
+
+            // Assert
+            assertThat(response.statusCode()).isEqualTo(200);
+            final JsonNode metadata = jsonMapper.readTree(response.body());
+            assertThat(metadata.path("authorization_servers").get(0).asText())
+                    .isEqualTo("https://keycloak.example.com/realms/specmorrow");
+        }
+
+        @Test
+        @DisplayName("Should name the /mcp resource in the metadata the challenge points to")
+        void namesMcpResource() throws Exception {
+            // Act
+            final HttpResponse<String> response = http.send(HttpRequest.newBuilder(
+                    base().resolve("/.well-known/oauth-protected-resource/mcp")).GET().build(), HttpResponse.BodyHandlers.ofString());
+
+            // Assert
+            assertThat(response.statusCode()).isEqualTo(200);
+            assertThat(jsonMapper.readTree(response.body()).path("resource").asText()).isEqualTo(base() + "/mcp");
+        }
+
+        @Test
+        @DisplayName("Should refuse a token issued for another audience")
+        void rejectsOtherAudience() {
             // Act / Assert
-            mockMvc.perform(post("/mcp")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .accept(MediaType.APPLICATION_JSON, MediaType.TEXT_EVENT_STREAM)
-                            .content(INITIALIZE))
-                    .andExpect(status().isUnauthorized());
+            assertThatThrownBy(() -> clientWithToken(TestJwks.token("other-api"))).isInstanceOf(RuntimeException.class);
         }
     }
 }

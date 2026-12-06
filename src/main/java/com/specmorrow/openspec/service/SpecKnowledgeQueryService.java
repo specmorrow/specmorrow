@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.specmorrow.dto.ProjectDto;
 import com.specmorrow.openspec.entity.OpenSpecSnapshot;
 import com.specmorrow.openspec.entity.SpecCapability;
@@ -71,7 +72,10 @@ public class SpecKnowledgeQueryService {
     public record SearchResult(String baselineCommit, List<RequirementView> results) { }
 
     /** Identifies one requirement by ID, or by capability and title. */
-    public record RequirementRef(String id, String capability, String title) { }
+    public record RequirementRef(
+            @JsonProperty(required = false) String id,
+            @JsonProperty(required = false) String capability,
+            @JsonProperty(required = false) String title) { }
 
     public record RequirementsResult(String baselineCommit, List<RequirementView> found, List<String> notFound,
             boolean partial, Integer next) { }
