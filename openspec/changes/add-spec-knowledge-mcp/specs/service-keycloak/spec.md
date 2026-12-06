@@ -4,8 +4,7 @@
 
 The system SHALL run as an OAuth2 Resource Server and validate bearer JWTs issued by the configured Keycloak realm. The issuer and JWK-set locations SHALL be supplied through
 environment/profile configuration rather than embedded in application code. Local development SHALL default to the `specmorrow` realm at the local Keycloak instance, while
-production SHALL require explicitly configured issuer and JWK-set locations. A token SHALL be accepted only when its `aud` claim contains the configured Specmorrow audience,
-which local development SHALL default to `specmorrow-api` and production SHALL require explicitly.
+production SHALL require explicitly configured issuer and JWK-set locations.
 
 #### Scenario: A valid local token is accepted
 
@@ -16,11 +15,6 @@ which local development SHALL default to `specmorrow-api` and production SHALL r
 
 - **WHEN** a request carries a missing, expired, malformed, or unverifiable bearer token
 - **THEN** the request is not authenticated and the protected resource is not executed
-
-#### Scenario: A token issued for another audience is rejected
-
-- **WHEN** a request carries a correctly signed, unexpired JWT from the configured realm whose `aud` claim does not contain the configured Specmorrow audience
-- **THEN** the request is not authenticated and the protected resource is not executed, for both `/api/**` and `/mcp`
 
 ### Requirement: API authentication boundaries are explicit
 
@@ -38,6 +32,11 @@ An unauthenticated `/mcp` request SHALL receive a `WWW-Authenticate` challenge t
 - **WHEN** an unauthenticated caller requests `/health/**`
 - **THEN** the health endpoint is served without a bearer token
 
+#### Scenario: The app shell is public
+
+- **WHEN** an unauthenticated browser requests the app, one of its files, an app route or `/runtime-config.js`
+- **THEN** the response is served without a bearer token
+
 #### Scenario: An unauthenticated MCP request is challenged
 
 - **WHEN** an unauthenticated caller sends a request to `/mcp`
@@ -47,3 +46,14 @@ An unauthenticated `/mcp` request SHALL receive a `WWW-Authenticate` challenge t
 
 - **WHEN** an unauthenticated caller requests `/.well-known/oauth-protected-resource`
 - **THEN** the response names the `/mcp` resource and the configured Keycloak issuer as its authorization server
+
+## ADDED Requirements
+
+### Requirement: Tokens must be issued for Specmorrow
+
+A token SHALL be accepted only when its `aud` claim contains the configured Specmorrow audience. Local development SHALL default the audience to `specmorrow-api` and production SHALL require it explicitly.
+
+#### Scenario: A token issued for another audience is rejected
+
+- **WHEN** a request carries a correctly signed, unexpired JWT from the configured realm whose `aud` claim does not contain the configured Specmorrow audience
+- **THEN** the request is not authenticated and the protected resource is not executed, for both `/api/**` and `/mcp`
