@@ -14,13 +14,15 @@ jobs:
   release:
     needs: build
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: write
     steps:
+      # main only takes pull requests: the github-actions app is a bypass actor on the main ruleset,
+      # so GITHUB_TOKEN pushes the release commits and the tag.
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
-          # main only takes pull requests: the bot token pushes the release commits and the tag,
-          # and (unlike GITHUB_TOKEN) the tag push starts publish.yml.
-          token: ${{ secrets.CI_BOT_PAT }}
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -30,3 +32,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           ./gradlew release -x check -PskipFrontend
+      # A tag pushed with GITHUB_TOKEN starts no workflows, but a workflow_dispatch does.
+      - run: gh workflow run publish.yml --ref "$(git describe --tags --abbrev=0)"
+        env:
+          GH_TOKEN: ${{ github.token }}
