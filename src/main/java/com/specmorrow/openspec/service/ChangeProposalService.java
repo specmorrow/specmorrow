@@ -14,6 +14,7 @@ import java.util.TreeMap;
 import java.util.regex.Pattern;
 
 import com.specmorrow.account.AccountDirectory;
+import com.specmorrow.common.reference.ChangeRequestNumber;
 import com.specmorrow.infra.configuration.github.GitHubChangeProposalWriteService;
 import com.specmorrow.infra.configuration.github.GitHubClientException;
 import com.specmorrow.openspec.entity.GitHubRepositoryBinding;
@@ -21,6 +22,7 @@ import com.specmorrow.openspec.exception.ChangeProposalException;
 import com.specmorrow.openspec.exception.InvalidKnowledgeRequestException;
 import com.specmorrow.openspec.repository.GitHubRepositoryBindingRepository;
 import com.specmorrow.project.entity.Project;
+import com.specmorrow.project.exception.ProjectNotFoundException;
 import com.specmorrow.project.service.ProjectAccessService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,7 +30,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * Turns an agreed draft into a change pull request in the project's repository (SP-K-0013 to SP-K-0017, design D9,
+ * Turns an agreed draft into a change pull request in the project's repository (SP-K-0013 to SP-K-0017, SP-K-0022, design D9,
  * ADR sp-041). It holds no transaction while GitHub is called; the claim row makes a repeat return the same pull
  * request. Draft text is never stored or logged.
  */
@@ -48,6 +50,7 @@ public class ChangeProposalService {
     private final ChangeProposalClaimService claims;
     private final GitHubChangeProposalWriteService github;
     private final AccountDirectory accounts;
+    private final ChangeRequestSource changeRequests;
 
     /** One proposed file: a path inside the change folder and its text. */
     public record ProposedFile(String path, String content) { }
@@ -57,14 +60,18 @@ public class ChangeProposalService {
     /** {@code findings} are the blocking ones when BLOCKED and the advisory ones otherwise. */
     public record Result(Status status, Long pullRequest, String url, List<ConflictCheckService.Finding> findings) { }
 
+    /** {@code changeRequest} is the number of the change request this answers, or null (SP-K-0022). */
     public Result propose(final String ref, final String subject, final boolean externalReviewerOnly, final String name,
-            final List<ProposedFile> files) {
+            final List<ProposedFile> files, final String changeRequest) {
         final Project project = access.requireAccess(ref, subject);
         if (externalReviewerOnly || !access.isMember(project, subject)) {
             throw new ChangeProposalException(HttpStatus.FORBIDDEN,
                     "Only the owner or a member of the project can propose a change, and not as an external reviewer");
         }
         final Map<String, String> valid = validate(name, files);
+        // Resolved before anything is claimed or sent, so an unusable change request creates nothing; it looks like any other unknown project.
+        final Integer number = changeRequest == null ? null : ChangeRequestNumber.parse(changeRequest).orElseThrow(ProjectNotFoundException::new);
+        final Long thread = number == null ? null : changeRequests.openThread(project, number).orElseThrow(ProjectNotFoundException::new);
         final List<ConflictCheckService.Draft> drafts = valid.entrySet().stream()
                 .filter(entry -> entry.getKey().startsWith("specs/"))
                 .map(entry -> new ConflictCheckService.Draft(capability(entry.getKey()), entry.getValue()))
@@ -75,7 +82,7 @@ public class ChangeProposalService {
         }
         final GitHubRepositoryBinding binding = bindings.findByProjectAndDeletedAtAfter(project, Instant.now())
                 .orElseThrow(() -> new ChangeProposalException(HttpStatus.CONFLICT, "The project has no connected repository"));
-        final ChangeProposalClaimService.Claim claim = claims.claim(project.getId(), binding.getRepositoryId(), name, hash(valid), subject);
+        final ChangeProposalClaimService.Claim claim = claims.claim(project.getId(), binding.getRepositoryId(), name, hash(valid, number), subject, thread);
         switch (claim.status()) {
             case EXISTING -> {
                 return new Result(Status.EXISTING, claim.pullRequest(), url(binding, claim.pullRequest()), List.of());
@@ -90,7 +97,7 @@ public class ChangeProposalService {
         try {
             written = github.open(new GitHubChangeProposalWriteService.Request(binding.getAppId(), binding.getInstallationId(),
                     binding.getOwner(), binding.getRepository(), binding.getDefaultBranch(), name, valid,
-                    "Propose change: " + name, body(name, requester(subject), valid.keySet(), advisory)));
+                    "Propose change: " + name, body(name, requester(subject), valid.keySet(), advisory, number)));
         } catch (final RuntimeException failure) {
             claims.release(claim.claim());
             log.warn("Opening the change proposal {} failed: {}", name, failure instanceof GitHubClientException refused
@@ -170,7 +177,8 @@ public class ChangeProposalService {
         return path.substring("specs/".length(), path.length() - "/spec.md".length());
     }
 
-    private static String hash(final Map<String, String> files) {
+    // The number joins the hash only when given, so proposals made without one keep the hash they were claimed under.
+    private static String hash(final Map<String, String> files, final Integer changeRequest) {
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");
             files.forEach((path, content) -> {
@@ -179,6 +187,9 @@ public class ChangeProposalService {
                 digest.update(content.getBytes(StandardCharsets.UTF_8));
                 digest.update((byte) 0);
             });
+            if (changeRequest != null) {
+                digest.update(("change-request:" + changeRequest).getBytes(StandardCharsets.UTF_8));
+            }
             return HexFormat.of().formatHex(digest.digest());
         } catch (final NoSuchAlgorithmException impossible) {
             throw new IllegalStateException(impossible);
@@ -196,8 +207,12 @@ public class ChangeProposalService {
     }
 
     private static String body(final String name, final String requester, final Set<String> paths,
-            final List<ConflictCheckService.Finding> advisory) {
-        final StringBuilder body = new StringBuilder("Proposed in Specmorrow by ").append(requester).append(".\n\n")
+            final List<ConflictCheckService.Finding> advisory, final Integer changeRequest) {
+        final StringBuilder body = new StringBuilder("Proposed in Specmorrow by ").append(requester).append(".\n\n");
+        if (changeRequest != null) {
+            body.append("Answers change request ").append(ChangeRequestNumber.format(changeRequest)).append(".\n\n");
+        }
+        body
                 .append("Adds the change `").append(name).append("` under `openspec/changes/").append(name).append("/`:\n");
         paths.forEach(path -> body.append("- `").append(path).append("`\n"));
         if (!advisory.isEmpty()) {

@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 
 import com.specmorrow.account.AccountDirectory;
 import com.specmorrow.account.AccountDirectory.Person;
+import com.specmorrow.common.reference.ChangeRequestNumber;
 import com.specmorrow.dto.ChangeRequestMessageDto;
 import com.specmorrow.dto.ChangeRequestThreadDto;
 import com.specmorrow.dto.ChangeReviewSummaryDto;
@@ -24,6 +25,7 @@ import com.specmorrow.dto.MessageMentionDto;
 import com.specmorrow.dto.OpenSpecSnapshotDto;
 import com.specmorrow.dto.RequirementReviewDto;
 import com.specmorrow.dto.SearchMentionRecipientsRequest;
+import com.specmorrow.openspec.service.ChangeProposalClaimService;
 import com.specmorrow.project.entity.Project;
 import com.specmorrow.project.entity.ProjectMember;
 import com.specmorrow.project.exception.ProjectNotFoundException;
@@ -41,7 +43,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /**
  * Reads change-request threads in a snapshot's source scope and finds the project members a message can mention; see
- * openspec/specs/comment/spec.md (SP-C-0003, SP-C-0006, SP-C-0013).
+ * openspec/specs/comment/spec.md (SP-C-0003, SP-C-0006, SP-C-0013, SP-C-0018, SP-C-0021).
  */
 @Service
 @Transactional(readOnly = true)
@@ -56,6 +58,7 @@ public class ChangeRequestThreadQueryService {
     private final ReviewActors actors;
     private final ProjectMemberRepository members;
     private final AccountDirectory directory;
+    private final ChangeProposalClaimService proposals;
 
     /** The project, revision and source a thread operation runs against. */
     public record Scope(Project project, OpenSpecSnapshotDto snapshot, Long pullRequest) { }
@@ -139,7 +142,10 @@ public class ChangeRequestThreadQueryService {
                     .status(message.getStatus() == null ? null : ChangeRequestMessageDto.StatusEnum.fromValue(message.getStatus()))
                     .author(names.apply(message.getAuthor())).createdAt(message.getCreatedAt()));
         }
-        return found.stream().map(thread -> new ChangeRequestThreadDto().ref(thread.getInternalRef()).kind(ChangeRequestThreadDto.KindEnum.fromValue(thread.getKind())).path(thread.getPath())
+        final Map<Long, List<Long>> proposed = proposals.pullRequestsByThread(found.stream().map(ChangeRequestThread::getId).toList());
+        return found.stream().map(thread -> new ChangeRequestThreadDto().ref(thread.getInternalRef())
+                .number(thread.getNumber() == null ? null : ChangeRequestNumber.format(thread.getNumber()))
+                .proposals(proposed.getOrDefault(thread.getId(), List.of())).kind(ChangeRequestThreadDto.KindEnum.fromValue(thread.getKind())).path(thread.getPath())
                 .requirement(thread.getRequirement()).contentVersion(versions.of(thread.getPath(), thread.getRequirement(), thread.getContentHash())).status(ChangeRequestThreadDto.StatusEnum.fromValue(thread.getStatus()))
                 .outdated(!thread.getContentHash().equals(current.get(List.of(thread.getPath(), thread.getRequirement()))))
                 .quote(thread.getQuote()).suggestion(thread.getSuggestion()).requestedText(thread.getRequestedText())

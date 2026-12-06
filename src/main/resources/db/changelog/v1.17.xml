@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog logicalFilePath="v1.17.xml" xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.0.xsd">
+    <!-- A short per-project number for each change request, CR-0042 (SP-C-0018). NULL for discussions. -->
+    <changeSet author="mdasberg" id="202612071000-01"><addColumn tableName="change_request_thread"><column name="number" type="INTEGER"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202612071000-02"><addColumn tableName="change_request_thread_audit"><column name="number" type="INTEGER"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202612071000-03"><createTable tableName="project_change_request_counter"><column name="project_id" type="BIGINT"><constraints primaryKey="true" nullable="false"/></column><column name="last_number" type="INTEGER"><constraints nullable="false"/></column></createTable></changeSet>
+    <changeSet author="mdasberg" id="202612071000-04"><addForeignKeyConstraint baseTableName="project_change_request_counter" baseColumnNames="project_id" constraintName="FK_CR_COUNTER_PROJECT" referencedTableName="project" referencedColumnNames="id"/></changeSet>
+    <!-- Existing change requests are numbered per project in the order they were opened, deleted ones included so a number is never reused. -->
+    <changeSet author="mdasberg" id="202612071000-05"><sql>UPDATE change_request_thread t SET number = n.position FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY project_id ORDER BY created_at, id) AS position FROM change_request_thread WHERE kind = 'CHANGE_REQUEST') n WHERE t.id = n.id</sql></changeSet>
+    <changeSet author="mdasberg" id="202612071000-06"><sql>INSERT INTO project_change_request_counter (project_id, last_number) SELECT project_id, MAX(number) FROM change_request_thread WHERE number IS NOT NULL GROUP BY project_id</sql></changeSet>
+    <changeSet author="mdasberg" id="202612071000-07"><addUniqueConstraint tableName="change_request_thread" columnNames="project_id,number" constraintName="UQ_CR_THREAD_NUMBER"/></changeSet>
+    <changeSet author="mdasberg" id="202612071000-08"><sql>ALTER TABLE change_request_thread ADD CONSTRAINT CK_CR_THREAD_NUMBER CHECK ((kind = 'CHANGE_REQUEST') = (number IS NOT NULL))</sql></changeSet>
+    <!-- The change request a proposal answers (SP-K-0022); NULL for a proposal made without one. -->
+    <changeSet author="mdasberg" id="202612071000-09"><addColumn tableName="change_proposal"><column name="thread_id" type="BIGINT"/></addColumn></changeSet>
+    <changeSet author="mdasberg" id="202612071000-10"><addForeignKeyConstraint baseTableName="change_proposal" baseColumnNames="thread_id" constraintName="FK_CHANGE_PROPOSAL_THREAD" referencedTableName="change_request_thread" referencedColumnNames="id"/></changeSet>
+    <changeSet author="mdasberg" id="202612071000-11"><createIndex tableName="change_proposal" indexName="IX_CHANGE_PROPOSAL_THREAD"><column name="thread_id"/></createIndex></changeSet>
+</databaseChangeLog>

@@ -22,4 +22,5 @@
     <include file="v1.14.xml" relativeToChangelogFile="true"/>
     <include file="v1.15.xml" relativeToChangelogFile="true"/>
     <include file="v1.16.xml" relativeToChangelogFile="true"/>
+    <include file="v1.17.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

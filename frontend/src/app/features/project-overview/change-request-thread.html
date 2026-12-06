@@ -12,6 +12,9 @@
     <div class="thread-who"><strong>{{ thread().requestedBy.displayName }} {{ discussion() ? 'started a discussion' : 'requested a change' }}</strong>
       @if (thread().enteredBy; as entered) { <span>entered by {{ entered.displayName }}</span> }
       <span><time [attr.datetime]="thread().requestedAt.toISOString()">{{ thread().requestedAt | date:'medium' }}</time></span></div>
+    @if (thread().number; as id) {
+      <span class="thread-id"><code>{{ id }}</code><button type="button" class="thread-copy" (click)="copy(id)" [attr.aria-label]="'Copy ' + id">Copy</button></span>
+    }
     <span class="thread-chips">
       @if (discussion()) { <ds-badge class="discussion">Discussion</ds-badge> }
       @if (thread().outdated && thread().status !== 'RESOLVED') { <ds-badge class="outdated">Outdated</ds-badge> }
@@ -26,6 +29,9 @@
       @if (thread().quote; as quote) { <div class="removed"><span aria-hidden="true">− </span><span class="ds-visually-hidden">Replace: </span>{{ quote }}</div> }
       <div class="added"><span aria-hidden="true">+ </span><span class="ds-visually-hidden">With: </span>{{ suggestion }}</div>
     </figure>
+  }
+  @if (thread().proposals?.length) {
+    <p class="thread-proposals">Proposed in pull request @for (pr of thread().proposals; track pr; let last = $last) {<strong>#{{ pr }}</strong>{{ last ? '' : ', ' }}}</p>
   }
   @if (replies().length) {
     <ol class="thread-messages">
@@ -45,12 +51,22 @@
       <div class="thread-actions">
         <button dsButton size="sm" type="submit" [disabled]="saving() || !draft().trim()">Reply</button>
         @if (thread().status === 'OPEN' && !discussion()) { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('ADDRESSED')">Mark as addressed</button> }
+        @if (canPropose()) { <button dsButton variant="secondary" size="sm" type="button" (click)="proposing.set(true)">Turn into a change proposal</button> }
         @if (isRequester()) {
           @if (thread().status !== 'RESOLVED') { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('RESOLVED')">Resolve</button> }
           @if (thread().status !== 'OPEN') { <button dsButton variant="secondary" size="sm" [disabled]="saving()" (click)="setStatus('OPEN')">Reopen</button> }
         } @else if (thread().status !== 'RESOLVED') { <small>Only {{ thread().requestedBy.displayName }}@if (thread().enteredBy; as entered) { or {{ entered.displayName }}} can resolve this {{ discussion() ? 'discussion' : 'request' }}</small> }
       </div>
     </form>
+  }
+  <p class="thread-copy-notice" role="status">{{ copyNotice() }}</p>
+  @if (canPropose()) {
+    <ds-dialog size="small" title="Turn into a change proposal" [open]="proposing()" (openChange)="proposing.set($event)">
+      <p>Run this in your AI client connected to Specmorrow. The assistant reads {{ thread().number }} and starts from what was asked.</p>
+      <p class="thread-command"><code>{{ command() }}</code></p>
+      <p><button dsButton size="sm" type="button" (click)="copy(command())">Copy command</button></p>
+      <p>{{ plainRequest() }}</p>
+    </ds-dialog>
   }
 </article>
 }

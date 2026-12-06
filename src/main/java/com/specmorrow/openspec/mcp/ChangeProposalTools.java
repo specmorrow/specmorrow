@@ -2,7 +2,9 @@ package com.specmorrow.openspec.mcp;
 
 import java.util.List;
 
+import com.specmorrow.common.reference.ChangeRequestNumber;
 import com.specmorrow.infra.configuration.security.CallerRoles;
+import com.specmorrow.openspec.exception.InvalidKnowledgeRequestException;
 import com.specmorrow.openspec.service.ChangeProposalService;
 import io.modelcontextprotocol.spec.McpSchema.GetPromptResult;
 import io.modelcontextprotocol.spec.McpSchema.PromptMessage;
@@ -58,6 +60,7 @@ public class ChangeProposalTools {
                     + " the conflict check findings. Files: proposal.md (required), design.md, tasks.md and one or more"
                     + " specs/<capability>/spec.md, at most 256 KB in all. Blocking findings stop the proposal; advisory ones go"
                     + " into the pull request description. Sending the same files again returns the same pull request."
+                    + " When the proposal answers a change request, pass its number so the pull request names it and the request lists the pull request."
                     + " Specification text only: never send health, member, claims or other restricted data.",
             annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = true))
     public ChangeProposalService.Result proposeChange(
@@ -65,18 +68,36 @@ public class ChangeProposalTools {
             @McpToolParam(description = "Change name: lowercase words joined by hyphens, at most 64 characters, e.g. add-cover-limits", required = true)
             final String name,
             @McpToolParam(description = "The files: each has a path inside the change folder and its text", required = true)
-            final List<ChangeProposalService.ProposedFile> files) {
+            final List<ChangeProposalService.ProposedFile> files,
+            @McpToolParam(description = "Number of the change request this proposal answers, e.g. CR-0042; omit when there is none", required = false)
+            final String changeRequest) {
         return proposals.propose(project, SecurityContextHolder.getContext().getAuthentication().getName(),
-                roles.isExternalReviewerOnly(), name, files);
+                roles.isExternalReviewerOnly(), name, files, changeRequest);
     }
 
     @McpPrompt(name = "propose-change",
             description = "Guides you through describing a change, checking it against the baseline and open changes,"
-                    + " and sending it as a pull request once you confirm.")
+                    + " and sending it as a pull request once you confirm. Give a change request number such as CR-0042"
+                    + " to start from what a reviewer raised in Specmorrow.")
     public GetPromptResult proposeChangePrompt(
+            @McpArg(name = "changeRequest", description = "Number of a change request to start from, e.g. CR-0042", required = false) final String changeRequest,
             @McpArg(name = "idea", description = "A first description of the change, if you have one", required = false) final String idea) {
-        final String text = idea == null || idea.isBlank() ? PROMPT : PROMPT + "\n\nThe user's first description of the change:\n" + idea;
-        return GetPromptResult.builder(List.of(new PromptMessage(Role.USER, TextContent.builder(text).build())))
+        final StringBuilder text = new StringBuilder(PROMPT);
+        if (changeRequest != null && !changeRequest.isBlank()) {
+            // The prompt carries only the number: the thread is read by get_change_request, which checks the caller's access (design D6).
+            final String number = ChangeRequestNumber.parse(changeRequest)
+                    .stream().mapToObj(ChangeRequestNumber::format).findFirst()
+                    .orElseThrow(() -> new InvalidKnowledgeRequestException(
+                            "the first argument is a change request number such as CR-0042; give a description of the idea as the second argument"));
+            text.append("\n\nThis change answers change request ").append(number).append(". Before you ask anything, call get_change_request with that number.")
+                    .append(" Start the interview from what it holds and ask only about what is still unclear.")
+                    .append(" If it is marked outdated, or its status is not OPEN, tell the user before going on.")
+                    .append(" When you call propose_change, pass changeRequest ").append(number).append('.');
+        }
+        if (idea != null && !idea.isBlank()) {
+            text.append("\n\nThe user's first description of the change:\n").append(idea);
+        }
+        return GetPromptResult.builder(List.of(new PromptMessage(Role.USER, TextContent.builder(text.toString()).build())))
                 .description("Interview, check and propose a change")
                 .build();
     }

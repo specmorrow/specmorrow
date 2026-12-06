@@ -56,6 +56,8 @@ class ChangeProposalServiceTest {
     @Mock
     private AccountDirectory accounts;
     @Mock
+    private ChangeRequestSource changeRequests;
+    @Mock
     private Project project;
     @Mock
     private GitHubRepositoryBinding binding;
@@ -63,7 +65,7 @@ class ChangeProposalServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ChangeProposalService(access, conflicts, bindings, claims, github, accounts);
+        service = new ChangeProposalService(access, conflicts, bindings, claims, github, accounts, changeRequests);
     }
 
     private void member() {
@@ -93,7 +95,7 @@ class ChangeProposalServiceTest {
             when(access.requireAccess("p", "alice")).thenReturn(project);
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", true, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", true, "add-limits", FILES, null))
                     .isInstanceOf(ChangeProposalException.class).hasMessageContaining("Only the owner or a member");
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -106,7 +108,7 @@ class ChangeProposalServiceTest {
             when(access.isMember(project, "alice")).thenReturn(false);
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, null))
                     .isInstanceOf(ChangeProposalException.class);
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -118,7 +120,7 @@ class ChangeProposalServiceTest {
             when(access.requireAccess("p", "alice")).thenThrow(new ProjectNotFoundException());
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, null))
                     .isInstanceOf(ProjectNotFoundException.class);
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -137,7 +139,7 @@ class ChangeProposalServiceTest {
                     new ChangeProposalService.ProposedFile("../../.github/workflows/ci.yml", "x"));
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", files))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", files, null))
                     .isInstanceOf(InvalidKnowledgeRequestException.class);
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -152,7 +154,7 @@ class ChangeProposalServiceTest {
                     new ChangeProposalService.ProposedFile("specs/mem/spec.md", SPEC));
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", files))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", files, null))
                     .isInstanceOf(InvalidKnowledgeRequestException.class).hasMessageContaining("256 KB");
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -165,7 +167,7 @@ class ChangeProposalServiceTest {
 
             // Act / Assert
             for (final String name : new String[] {"Add-Limits", "add_limits", "../x", "-x", "x-", "a--b", "", "a".repeat(65)}) {
-                assertThatThrownBy(() -> service.propose("p", "alice", false, name, FILES))
+                assertThatThrownBy(() -> service.propose("p", "alice", false, name, FILES, null))
                         .isInstanceOf(InvalidKnowledgeRequestException.class);
             }
             verifyNoInteractions(github, claims, conflicts);
@@ -180,11 +182,11 @@ class ChangeProposalServiceTest {
             final ChangeProposalService.ProposedFile spec = new ChangeProposalService.ProposedFile("specs/mem/spec.md", SPEC);
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(proposal, proposal, spec)))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(proposal, proposal, spec), null))
                     .isInstanceOf(InvalidKnowledgeRequestException.class);
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(spec)))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(spec), null))
                     .isInstanceOf(InvalidKnowledgeRequestException.class);
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(proposal)))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", List.of(proposal), null))
                     .isInstanceOf(InvalidKnowledgeRequestException.class);
             verifyNoInteractions(github, claims, conflicts);
         }
@@ -202,7 +204,7 @@ class ChangeProposalServiceTest {
                     List.of(finding(ConflictCheckService.Kind.UNKNOWN_TARGET), finding(ConflictCheckService.Kind.CONCURRENT_CHANGE))));
 
             // Act
-            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES);
+            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES, null);
 
             // Assert
             assertThat(result.status()).isEqualTo(ChangeProposalService.Status.BLOCKED);
@@ -218,14 +220,14 @@ class ChangeProposalServiceTest {
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc",
                     List.of(finding(ConflictCheckService.Kind.CONCURRENT_CHANGE))));
-            when(claims.claim(eq(7L), eq(1234L), eq("add-limits"), anyString(), eq("alice")))
+            when(claims.claim(eq(7L), eq(1234L), eq("add-limits"), anyString(), eq("alice"), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
             when(accounts.nameOrSubject("alice")).thenReturn("Alice Example");
             when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(
                     GitHubChangeProposalWriteService.Status.OPENED, 12L, "https://github.com/acme/specs/pull/12"));
 
             // Act
-            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES);
+            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES, null);
 
             // Assert
             assertThat(result.status()).isEqualTo(ChangeProposalService.Status.OPENED);
@@ -246,14 +248,14 @@ class ChangeProposalServiceTest {
             member();
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
             when(accounts.nameOrSubject("alice")).thenReturn("alice");
             when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(
                     GitHubChangeProposalWriteService.Status.OPENED, 12L, "u"));
 
             // Act
-            service.propose("p", "alice", false, "add-limits", FILES);
+            service.propose("p", "alice", false, "add-limits", FILES, null);
 
             // Assert
             final ArgumentCaptor<GitHubChangeProposalWriteService.Request> request = ArgumentCaptor.forClass(GitHubChangeProposalWriteService.Request.class);
@@ -268,11 +270,11 @@ class ChangeProposalServiceTest {
             member();
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.EXISTING, null, 12L));
 
             // Act
-            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES);
+            final ChangeProposalService.Result result = service.propose("p", "alice", false, "add-limits", FILES, null);
 
             // Assert
             assertThat(result.status()).isEqualTo(ChangeProposalService.Status.EXISTING);
@@ -287,11 +289,11 @@ class ChangeProposalServiceTest {
             member();
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.NAME_IN_USE, null, 12L));
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, null))
                     .isInstanceOf(ChangeProposalException.class).hasMessageContaining("#12");
             verifyNoInteractions(github);
         }
@@ -303,13 +305,13 @@ class ChangeProposalServiceTest {
             member();
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
             when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(
                     GitHubChangeProposalWriteService.Status.NOT_PERMITTED, 0, null));
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, null))
                     .isInstanceOf(ChangeProposalException.class).hasMessageContaining("not set up for proposals");
             verify(claims).release(55L);
             verify(claims, never()).opened(anyLong(), anyLong());
@@ -322,14 +324,81 @@ class ChangeProposalServiceTest {
             member();
             bound();
             when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                     .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
             when(github.open(any())).thenThrow(new GitHubClientException(422));
 
             // Act / Assert
-            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES))
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, null))
                     .isInstanceOf(ChangeProposalException.class).hasMessageContaining("send the proposal again");
             verify(claims).release(55L);
+        }
+    }
+
+    @Nested
+    @DisplayName("answering a change request (SP-K-0022)")
+    class ForChangeRequest {
+        private void clear() {
+            member();
+            when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
+        }
+
+        @Test
+        @DisplayName("Should name the change request in the description and claim with its thread when the number is usable")
+        void linksThread() {
+            // Arrange
+            clear();
+            bound();
+            when(changeRequests.openThread(project, 1)).thenReturn(Optional.of(5L));
+            when(claims.claim(eq(7L), eq(1234L), eq("add-limits"), anyString(), eq("alice"), eq(5L)))
+                    .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
+            when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(GitHubChangeProposalWriteService.Status.OPENED, 12L, "u"));
+
+            // Act
+            service.propose("p", "alice", false, "add-limits", FILES, "cr-1");
+
+            // Assert
+            final ArgumentCaptor<GitHubChangeProposalWriteService.Request> request = ArgumentCaptor.forClass(GitHubChangeProposalWriteService.Request.class);
+            verify(github).open(request.capture());
+            assertThat(request.getValue().body()).contains("Answers change request CR-0001.");
+        }
+
+        @Test
+        @DisplayName("Should give the same files a different claim hash per change request, whatever way its number is written, and another without one")
+        void hashCountsTheNumber() {
+            // Arrange
+            clear();
+            bound();
+            when(changeRequests.openThread(project, 1)).thenReturn(Optional.of(5L));
+            when(changeRequests.openThread(project, 2)).thenReturn(Optional.of(6L));
+            when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
+                    .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.EXISTING, null, 12L));
+
+            // Act
+            service.propose("p", "alice", false, "add-limits", FILES, null);
+            service.propose("p", "alice", false, "add-limits", FILES, "CR-0001");
+            service.propose("p", "alice", false, "add-limits", FILES, "CR-0002");
+            service.propose("p", "alice", false, "add-limits", FILES, "1");
+
+            // Assert
+            final ArgumentCaptor<String> hashes = ArgumentCaptor.forClass(String.class);
+            verify(claims, org.mockito.Mockito.times(4)).claim(anyLong(), anyLong(), anyString(), hashes.capture(), anyString(), any());
+            final List<String> all = hashes.getAllValues();
+            assertThat(all.get(1)).isEqualTo(all.get(3));
+            assertThat(java.util.Set.of(all.get(0), all.get(1), all.get(2))).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("Should give the unknown-project error and send nothing when the number is unknown, not open or not a number")
+        void unusable() {
+            // Arrange
+            member();
+            when(changeRequests.openThread(project, 99)).thenReturn(Optional.empty());
+
+            // Act / Assert
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, "CR-0099")).isInstanceOf(ProjectNotFoundException.class);
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, "not a number")).isInstanceOf(ProjectNotFoundException.class);
+            verifyNoInteractions(github, claims, conflicts);
         }
     }
 
@@ -340,16 +409,16 @@ class ChangeProposalServiceTest {
         member();
         bound();
         when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
-        when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString()))
+        when(claims.claim(anyLong(), anyLong(), anyString(), anyString(), anyString(), any()))
                 .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.EXISTING, null, 12L));
 
         // Act
-        service.propose("p", "alice", false, "add-limits", FILES);
-        service.propose("p", "alice", false, "add-limits", List.of(FILES.get(1), FILES.get(0)));
+        service.propose("p", "alice", false, "add-limits", FILES, null);
+        service.propose("p", "alice", false, "add-limits", List.of(FILES.get(1), FILES.get(0)), null);
 
         // Assert
         final ArgumentCaptor<String> hashes = ArgumentCaptor.forClass(String.class);
-        verify(claims, org.mockito.Mockito.times(2)).claim(anyLong(), anyLong(), anyString(), hashes.capture(), anyString());
+        verify(claims, org.mockito.Mockito.times(2)).claim(anyLong(), anyLong(), anyString(), hashes.capture(), anyString(), any());
         assertThat(hashes.getAllValues().get(0)).isEqualTo(hashes.getAllValues().get(1));
     }
 }

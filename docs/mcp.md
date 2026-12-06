@@ -17,6 +17,7 @@ The endpoint is `https://<your Specmorrow host>/mcp`. It uses the same Keycloak 
 | `related`             | Requirements that mention, or are mentioned by, one requirement, up to depth 2                                   |
 | `open_changes`        | Open change pull requests and the requirements each touches                                                      |
 | `check_conflicts`     | Structural conflicts of an open pull request or of draft delta text (at most 256 KB)                             |
+| `get_change_request`  | One change request raised in Specmorrow, by its number such as `CR-0042`, with the requirement, quote, suggestion, replies and status |
 
 Every answer comes from the project's latest fully indexed baseline and names its source commit. A response is cut at about 100,000 characters; when it is, it says `partial` and
 gives the position to continue from. People who hold only the external reviewer role get requirement text without scenarios.
@@ -30,6 +31,16 @@ Send specification text only. Do not paste health, member, claims or other restr
 
 One more tool writes: `propose_change` turns an agreed draft into a pull request in the project's repository. The `propose-change` prompt guides the conversation. In Claude Code,
 run `/mcp__specmorrow__propose-change`; in other clients pick the prompt from the prompt list.
+
+### Start from a change request
+
+A reviewer who requested a change in Specmorrow can turn it into a proposal. The thread shows the change request's number, for example `CR-0042`, and Turn into a change proposal shows the command:
+
+```sh
+/mcp__specmorrow__propose-change CR-0042
+```
+
+The first argument of the prompt is the change request number, the second an optional first description of the idea. The prompt carries only the number. The assistant reads the change request itself with `get_change_request`, which checks your access, and starts the interview from what the reviewer wrote. It tells you when the requirement has changed since the request or the request is no longer open. When it calls `propose_change` it passes the number: the pull request description names the change request, and the thread lists the pull request. The thread stays open; a person moves its status. Without a number the prompt works as before. A first argument that is not a change request number is refused.
 
 1. The assistant interviews you about why, scope, affected requirements and open questions, and keeps asking until nothing is unclear.
 2. It finds the affected requirements, drafts `proposal.md`, optionally `design.md` and `tasks.md`, and one delta spec per capability, then runs `check_conflicts`.

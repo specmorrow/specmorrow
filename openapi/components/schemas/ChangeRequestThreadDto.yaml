@@ -2,6 +2,7 @@ type: object
 required: [ref, kind, path, requirement, status, outdated, requestedBy, requestedAt, messages, contentVersion]
 properties:
   ref: {type: string, description: Stable thread reference.}
+  number: {type: string, pattern: '^CR-[0-9]{4,}$', description: 'Short number of a change request, unique within its project (SP-C-0018). Absent on a discussion.'}
   kind: {type: string, enum: [CHANGE_REQUEST, DISCUSSION], description: CHANGE_REQUEST threads are opened by a decision; DISCUSSION threads are started directly.}
   path: {type: string}
   requirement: {type: string}
@@ -13,6 +14,10 @@ properties:
   requestedText: {type: string, description: The requirement section as it was when the change was requested.}
   requestedBy: {$ref: ./DecisionActorDto.yaml}
   requestedAt: {type: string, format: date-time}
+  proposals:
+    type: array
+    description: Pull requests opened for this change request through a change proposal, oldest first (SP-C-0021).
+    items: {type: integer, format: int64}
   messages:
     type: array
     description: Oldest first.

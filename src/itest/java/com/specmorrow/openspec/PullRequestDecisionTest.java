@@ -202,7 +202,7 @@ class PullRequestDecisionTest extends BaseIntegrationTest {
             final String head = openPr(ref, owner, Map.of(DEMO, delta("Profile")));
             // The claim service commits on its own; the pool does not autocommit, so a bare JdbcTemplate insert would roll back.
             final long projectId = jdbc.queryForObject("select id from project where internal_ref = ?", Long.class, ref);
-            final long claim = proposalClaims.claim(projectId, 1234, "demo", UUID.randomUUID().toString().replace("-", ""), owner).claim();
+            final long claim = proposalClaims.claim(projectId, 1234, "demo", UUID.randomUUID().toString().replace("-", ""), owner, null).claim();
             proposalClaims.opened(claim, 1);
             try {
                 // Act

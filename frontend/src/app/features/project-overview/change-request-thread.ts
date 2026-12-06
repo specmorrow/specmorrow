@@ -2,6 +2,7 @@ import { afterRenderEffect, Component, computed, ElementRef, inject, input, outp
 import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import type { ChangeRequestThreadDto, MentionRequest, UpdateChangeRequestThreadStatusRequestStatusEnum } from '@core/api/generated';
 import { DsButton } from '@shared/ui/button/button';
+import { Dialog } from '@shared/ui/dialog/dialog';
 import { Badge } from '@shared/ui/badge/badge';
 import { Avatars } from '@shared/ui/avatars/avatars';
 import { MentionField } from './mention-field';
@@ -16,7 +17,7 @@ let nextId = 0;
 @Component({
   selector: 'app-change-request-thread',
   standalone: true,
-  imports: [DatePipe, NgTemplateOutlet, DsButton, Badge, Avatars, MentionField],
+  imports: [DatePipe, NgTemplateOutlet, DsButton, Dialog, Badge, Avatars, MentionField],
   templateUrl: './change-request-thread.html',
   styleUrl: './change-request-thread.css',
 })
@@ -48,6 +49,12 @@ export class ChangeRequestThread {
   protected readonly replies = computed(() => this.thread().messages.filter(message => message.kind !== 'REQUEST'));
   protected readonly opening = computed(() => this.thread().messages.find(message => message.kind === 'REQUEST'));
   protected readonly reason = computed(() => this.opening()?.body ?? '');
+  // Offered to project members only; the client cannot see the external reviewer role, so propose_change refuses one who is a member (SP-C-0020, SP-K-0014).
+  protected readonly canPropose = computed(() => this.canDiscuss() && !this.discussion() && this.thread().status === 'OPEN' && !!this.thread().number);
+  protected readonly command = computed(() => `/mcp__specmorrow__propose-change ${this.thread().number}`);
+  protected readonly plainRequest = computed(() => `Ask your assistant to use the Specmorrow propose-change prompt for ${this.thread().number}.`);
+  protected readonly proposing = signal(false);
+  protected readonly copyNotice = signal('');
 
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
 
@@ -65,6 +72,16 @@ export class ChangeRequestThread {
     this.reply.emit({ thread: this.thread(), body, mentions: mentionRequests(this.draft(), this.draftMentions()) });
     this.draft.set('');
     this.draftMentions.set([]);
+  }
+
+  /** Puts {@code text} on the clipboard and says so, or says it could not (SP-C-0019, SP-C-0020). */
+  protected async copy(text: string): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(text);
+      this.copyNotice.set(`Copied ${text}`);
+    } catch {
+      this.copyNotice.set('Could not copy. Select the text and copy it.');
+    }
   }
 
   protected setStatus(status: UpdateChangeRequestThreadStatusRequestStatusEnum): void {
