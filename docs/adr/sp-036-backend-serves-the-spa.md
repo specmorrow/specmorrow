@@ -31,7 +31,7 @@ Chosen option: "The backend serves the built app from its jar", because it gives
 2. The backend SHALL serve the app without authentication. A request for a path that is not under `/api` and whose last segment has no dot SHALL receive `index.html`. Static responses SHALL carry `Cache-Control: no-cache`, so browsers revalidate after an upgrade.
 3. `/api/**` SHALL stay authenticated. An unknown API path SHALL return 404, never the app.
 4. The backend SHALL serve `/runtime-config.js` from `specmorrow.keycloak.authority` and `specmorrow.keycloak.client-id`. The app reads it before it starts.
-5. Jib SHALL build the image `specmorrow/specmorrow` on the base image `specmorrow-base` from `infra/backend-base`, which adds the `git` CLI (sp-029). A release workflow SHALL publish it to Docker Hub on a version tag.
+5. Jib SHALL build the image `ghcr.io/specmorrow/specmorrow` on the base image `specmorrow-base` from `infra/backend-base`, which adds the `git` CLI (sp-029). A release workflow SHALL publish it to the GitHub Container Registry on a version tag.
 6. Specmorrow SHALL NOT ship a web server, a TLS setup or a Keycloak proxy. The browser reaches Keycloak at its own public URL.
 
 ### Positive Consequences
