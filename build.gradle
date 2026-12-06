@@ -84,7 +84,7 @@ jib {
     from { image = providers.gradleProperty('jibBaseImage').getOrElse('docker://specmorrow-base') }
     to {
         image = 'ghcr.io/specmorrow/specmorrow'
-        // latest, the commit SHA and, when publish.yml runs for a release tag, that tag.
+        // the commit SHA and the ref name: `main` from main.yml, or the tag for a release tag.
         tags = gitSha.zip(githubTag.orElse('')) { sha, tag -> ([sha, tag] - ['']) as Set<String> }
     }
     container {
@@ -103,7 +103,7 @@ jib {
     }
 }
 
-// main.yml runs ./gradlew release on main: it stamps CHANGELOG.md, tags the version (which starts publish.yml) and bumps it.
+// Run ./gradlew release locally as a maintainer: it stamps CHANGELOG.md, tags the version (the tag push starts publish.yml) and bumps it.
 release {
     preTagCommitMessage = "Removing SNAPSHOT [skip ci]"
     tagCommitMessage = "Release tag"
