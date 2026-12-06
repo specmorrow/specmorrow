@@ -51,10 +51,10 @@ The sign-in uses the public Keycloak client `specmorrow-mcp` (authorization code
 **Claude Code**
 
 ```sh
-claude mcp add --transport http specmorrow https://specmorrow.example.com/mcp
+claude mcp add --transport http --client-id specmorrow-mcp --callback-port 8765 specmorrow https://specmorrow.example.com/mcp
 ```
 
-Run `/mcp` in Claude Code and choose **Authenticate**. If your Claude Code version asks for a client, use `specmorrow-mcp`.
+Claude Code does not register itself with Keycloak, so it needs the client ID and a fixed callback port. Keycloak must allow `http://localhost:8765/callback` on `specmorrow-mcp`; the bundled realm import does. Run `/mcp` in Claude Code and choose **Authenticate**. To use another port, add `http://localhost:<port>/callback` to **Valid redirect URIs** of `specmorrow-mcp` and pass the same port to `--callback-port`.
 
 **Codex**: add `https://specmorrow.example.com/mcp` as a streamable HTTP MCP server in your Codex configuration and sign in when asked.
 
