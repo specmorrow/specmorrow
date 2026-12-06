@@ -37,6 +37,7 @@ public class OpenSpecSnapshotPersistenceService {
     private final GitHubRepositoryBindingRepository bindings;
     private final OpenSpecOperationOutcomeRepository outcomes;
     private final IdempotencyKeyRepository idempotencyKeys;
+    private final BaselineIndexService baselineIndex;
 
     public OpenSpecSnapshot save(
             final Project project,
@@ -75,6 +76,8 @@ public class OpenSpecSnapshotPersistenceService {
                                                     file.archived()))
                             .toList());
         }
+        // Same transaction as the snapshot (design D2); also completes a snapshot saved before the index existed.
+        baselineIndex.indexIfMissing(snapshot, imported);
         // A re-sync of the same commit only adds entries an earlier attempt could not read.
         final Set<String> saved = new HashSet<>();
         priorSpecs.findAllBySnapshot(snapshot).forEach(prior -> saved.add(prior.getArchive() + '\n' + prior.getPath()));
