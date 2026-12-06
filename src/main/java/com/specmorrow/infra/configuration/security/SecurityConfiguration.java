@@ -13,6 +13,7 @@ import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
+import org.springframework.security.config.annotation.web.configurers.oauth2.server.resource.OAuth2ResourceServerConfigurer;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.core.OAuth2TokenValidator;
@@ -20,7 +21,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtClaimNames;
 import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.security.oauth2.server.resource.web.BearerTokenAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 
@@ -29,26 +32,48 @@ import static org.springframework.security.config.http.SessionCreationPolicy.STA
 public class SecurityConfiguration {
 
     @Bean
-    SecurityFilterChain securityFilterChain(final HttpSecurity http) throws Exception {
+    SecurityFilterChain securityFilterChain(
+            final HttpSecurity http, @Value("${specmorrow.keycloak.authority}") final String authority) throws Exception {
         return http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
                 .authorizeHttpRequests(
                         authorizeHttpRequestsConfigurer ->
                                 authorizeHttpRequestsConfigurer
-                                        .requestMatchers("/api/**")
+                                        .requestMatchers("/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/**")
+                                        .permitAll()
+                                        .requestMatchers("/api/**", "/mcp")
                                         .authenticated()
                                         // Health, info, the app shell, its assets and
                                         // runtime-config.js (ADR sp-036). Only info and health
                                         // are exposed as actuator endpoints.
                                         .anyRequest()
                                         .permitAll())
-                .oauth2ResourceServer(
-                        oauth ->
-                                oauth.jwt(
-                                        jwt ->
-                                                jwt.jwtAuthenticationConverter(
-                                                        jwtAuthenticationConverter())))
+                .oauth2ResourceServer(oauth -> resourceServer(oauth, authority))
                 .build();
+    }
+
+    private void resourceServer(final OAuth2ResourceServerConfigurer<HttpSecurity> oauth, final String authority) {
+        oauth.authenticationEntryPoint(bearerChallenge());
+        oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter()));
+        // RFC 9728: MCP clients discover the identity provider here (SP-K-0012).
+        oauth.protectedResourceMetadata(
+                metadata ->
+                        metadata.protectedResourceMetadataCustomizer(
+                                resource ->
+                                        resource.authorizationServer(authority)
+                                                .tlsClientCertificateBoundAccessTokens(false)
+                                                .resourceName("Specmorrow")));
+    }
+
+    /** A 401 points MCP clients at the metadata of the /mcp resource (RFC 9728, SP-K-0012). */
+    private static BearerTokenAuthenticationEntryPoint bearerChallenge() {
+        final BearerTokenAuthenticationEntryPoint entryPoint = new BearerTokenAuthenticationEntryPoint();
+        entryPoint.setResourceMetadataParameterResolver(
+                request ->
+                        ServletUriComponentsBuilder.fromContextPath(request)
+                                .path("/.well-known/oauth-protected-resource/mcp")
+                                .toUriString());
+        return entryPoint;
     }
 
     @Bean
@@ -62,6 +87,18 @@ public class SecurityConfiguration {
     OAuth2TokenValidator<Jwt> trustedIssuerValidator(
             @Value("${specmorrow.keycloak.issuer-uris}") final List<String> issuerUris) {
         return trustedIssuers(issuerUris);
+    }
+
+    /** Accept only tokens issued for Specmorrow (design D5a); Boot adds it to the decoder. */
+    @Bean
+    OAuth2TokenValidator<Jwt> audienceValidator(
+            @Value("${specmorrow.security.audience}") final String audience) {
+        return audience(audience);
+    }
+
+    static OAuth2TokenValidator<Jwt> audience(final String audience) {
+        return new JwtClaimValidator<List<String>>(
+                JwtClaimNames.AUD, audiences -> audiences != null && audiences.contains(audience));
     }
 
     static OAuth2TokenValidator<Jwt> trustedIssuers(final List<String> issuerUris) {

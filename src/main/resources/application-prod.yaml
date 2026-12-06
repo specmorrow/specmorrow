@@ -6,6 +6,8 @@ spring:
           jwk-set-uri: ${KEYCLOAK_JWK_SET_URI}
 
 specmorrow:
+  security:
+    audience: ${KEYCLOAK_AUDIENCE}
   github:
     apps:
       - app-id: ${GITHUB_APP_ID:}

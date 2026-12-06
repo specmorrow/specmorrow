@@ -14,7 +14,7 @@ specmorrow:
         private-key: ${SECONDARY_GITHUB_APP_PRIVATE_KEY}
 ```
 
-Grant each App **Contents: read-only**, **Pull requests: read and write** (see [Pull request approval](#pull-request-approval)), and install it only on repositories that Specmorrow should import. No Vault service is required by this release; use the secret facility already provided by the deployment environment. Configure a separate list entry for every App/key pair.
+Grant each App **Contents: read-only** (read and write if you use [change proposals](#change-proposals)), **Pull requests: read and write** (see [Pull request approval](#pull-request-approval)), and install it only on repositories that Specmorrow should import. No Vault service is required by this release; use the secret facility already provided by the deployment environment. Configure a separate list entry for every App/key pair.
 
 ## Connect a project
 
@@ -54,6 +54,14 @@ Integration tests use the `specmorrow_itest` PostgreSQL schema by default so fix
 When every requirement of a pull request's changes is approved, the App submits one approving review on that head commit ([ADR sp-034](adr/sp-034-github-app-approves-fully-approved-prs.md)). This needs **Pull requests: read and write**; approve the updated permissions on each installation. Until then, the review is refused and logged, and everything else keeps working.
 
 Whether the App's approval counts toward required reviews depends on the repository's branch protection, rulesets and CODEOWNERS. Specmorrow never merges, dismisses reviews or changes repository settings.
+
+## Change proposals
+
+The MCP tool `propose_change` opens a pull request that adds a drafted change under `openspec/changes/<name>/` ([ADR sp-041](adr/sp-041-mcp-tool-contract.md), [Using Specmorrow from Claude or Codex](mcp.md#propose-a-change)). It writes a branch `specmorrow/<name>` with one commit that only adds files, and opens the pull request against the default branch.
+
+This needs **Contents: read and write** and **Pull requests: read and write**. Update the App's permissions, then the owner of each installation must accept the new permissions. Specmorrow requests the write permissions only for this one tool, and only for the connected repository. Until the installation accepts them, proposals for that project are refused as a configuration problem, and reading, discovery and approval keep working. `SPECMORROW_MCP_PROPOSE_ENABLED=false` switches the tool off.
+
+The App cannot approve a pull request it opened, so Specmorrow does not try. A person with write access approves such a pull request on GitHub. Specmorrow adds no merge gate and changes no repository settings. If branch protection counts only the App's approval toward required reviews, require a person's approval for these pull requests.
 
 ## Git source cache
 

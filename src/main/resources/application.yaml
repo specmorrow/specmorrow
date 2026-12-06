@@ -15,6 +15,15 @@ server:
   shutdown: graceful
 
 spring:
+  ai:
+    mcp:
+      server:
+        # Task 1.1 / design D5: one switch, specmorrow.mcp.enabled, turns the whole endpoint off.
+        enabled: ${specmorrow.mcp.enabled}
+        name: specmorrow
+        protocol: STREAMABLE
+        streamable-http:
+          mcp-endpoint: /mcp
   profiles:
     default: dev
   config:
@@ -38,6 +47,14 @@ spring:
       include-stacktrace: never
 
 specmorrow:
+  security:
+    # Design D5a: tokens must carry this audience. Prod sets it explicitly.
+    audience: ${KEYCLOAK_AUDIENCE:specmorrow-api}
+  mcp:
+    enabled: ${SPECMORROW_MCP_ENABLED:true}
+    propose:
+      # Design D9: switches off only the write tool and its prompt; the read tools stay.
+      enabled: ${SPECMORROW_MCP_PROPOSE_ENABLED:true}
   # ADR sp-029: private bare Git source caches. cache-root and max-total-size have no default.
   git:
     cache-root: ${SPECMORROW_GIT_CACHE_ROOT:}

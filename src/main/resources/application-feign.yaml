@@ -33,3 +33,21 @@ resilience4j:
         base-config: github
       GitHubFeignClientlistPullRequestFilesStringStringStringStringStringStringlongintint:
         base-config: github
+      GitHubFeignClientgetProposalBranchStringStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientdeleteProposalBranchStringStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientgetChangeFolderStringStringStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientgetCommitStringStringStringStringStringStringString:
+        base-config: github
+      GitHubFeignClientcreateTreeStringStringStringStringStringStringMap:
+        base-config: github
+      GitHubFeignClientcreateCommitStringStringStringStringStringStringMap:
+        base-config: github
+      GitHubFeignClientcreateRefStringStringStringStringStringStringMap:
+        base-config: github
+      GitHubFeignClientcreatePullRequestStringStringStringStringStringStringMap:
+        base-config: github
+      GitHubFeignClientcreatePullRequestReviewStringStringStringStringStringStringlongMap:
+        base-config: github

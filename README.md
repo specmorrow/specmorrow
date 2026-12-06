@@ -51,7 +51,7 @@ Specmorrow is a **modular monolith** (Spring Boot with Spring Modulith). One con
 | Frontend | Angular 22, `oidc-client-ts`, Vitest |
 | Runtime | One container image built with Jib; PostgreSQL and Keycloak alongside; TLS from your own reverse proxy |
 
-GitHub access is read-only, with one exception: submitting a pull request review. Specmorrow never merges, dismisses reviews, or changes repository settings.
+GitHub access is read-only, with two exceptions: submitting a pull request review, and, when a member asks through the [MCP endpoint](docs/mcp.md), opening a change proposal as a pull request. Specmorrow never merges, dismisses reviews, or changes repository settings.
 
 ## Quick start
 

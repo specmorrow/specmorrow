@@ -39,6 +39,10 @@ public class PagingJacksonHttpMessageConverter extends JacksonJsonHttpMessageCon
 
     @Override
     public boolean canRead(final ResolvableType type, final MediaType mediaType) {
+        // Raw String bodies (the MCP transport reads one) belong to StringHttpMessageConverter.
+        if (String.class.equals(type.resolve())) {
+            return false;
+        }
         // Slice is not a plain bean so the parent would reject it; claim it ourselves and let
         // read() handle it.
         if (Slice.class.isAssignableFrom(type.resolve(Object.class))) {

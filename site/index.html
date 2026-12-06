@@ -363,6 +363,7 @@
     <a href="#top" aria-label="Specmorrow home"><img class="logo" src="logo.png" alt="Specmorrow" width="166" height="26"></a>
     <ul>
       <li><a href="#how">How it works</a></li>
+      <li><a href="#ask">Ask your specs</a></li>
       <li><a href="#features">Features</a></li>
       <li><a href="#architecture">Architecture</a></li>
       <li><a href="#quick-start">Quick start</a></li>
@@ -385,7 +386,7 @@
         <div class="hero-meta">
           <span><svg><use href="#i-check"/></svg>MIT licensed</span>
           <span><svg><use href="#i-check"/></svg>Self-hosted, one container</span>
-          <span><svg><use href="#i-check"/></svg>Read-only GitHub access</span>
+          <span><svg><use href="#i-check"/></svg>Narrow GitHub permissions</span>
         </div>
       </div>
 
@@ -484,6 +485,9 @@
         <article class="card"><div class="icon"><svg><use href="#i-history"/></svg></div><h3>Archived change history</h3><p>Comparisons reconstructed from earlier archives, so you can trace who approved what.</p></article>
         <article class="card"><div class="icon"><svg><use href="#i-chart"/></svg></div><h3>Analytics</h3><p>Review progress and per-reviewer outcomes across the project.</p></article>
         <article class="card"><div class="icon"><svg><use href="#i-import"/></svg></div><h3>Decision import</h3><p>Bring in existing review records, attributed to project members.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-spec"/></svg></div><h3>Ask your specs</h3><p>Search, read and compare requirements from Claude or Codex, with the same access rules as the web app.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-threads"/></svg></div><h3>Propose from a chat</h3><p>Describe a change, settle the open questions and have it arrive as a pull request, ready for review.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-layers"/></svg></div><h3>Conflict checks</h3><p>Compare a draft or an open pull request with the baseline and with other open changes, before anyone reviews it.</p></article>
       </div>
     </div>
   </section>
@@ -496,7 +500,7 @@
         <p style="color:var(--muted);font-size:1.12rem;margin:0 0 34px">A decision is only as good as the record behind it. Specmorrow keeps the record honest and asks for as little access as possible.</p>
         <ul>
           <li><span class="icon"><svg><use href="#i-fingerprint"/></svg></span><div><h3>Pinned to the text</h3><p>Every decision records who made it, when, and the exact requirement text they reviewed.</p></div></li>
-          <li><span class="icon"><svg><use href="#i-eye"/></svg></span><div><h3>Read-only on GitHub</h3><p>The only write is submitting a pull request review. No merges, no dismissals, no settings.</p></div></li>
+          <li><span class="icon"><svg><use href="#i-eye"/></svg></span><div><h3>Narrow writes on GitHub</h3><p>Specmorrow submits review decisions and, only when a member asks, opens a change proposal as a pull request. It never merges, dismisses reviews or changes settings. A person approves a proposed change on GitHub.</p></div></li>
           <li><span class="icon"><svg><use href="#i-key"/></svg></span><div><h3>Keys stay in your secret store</h3><p>Use several GitHub Apps per deployment. Private keys never reach the database or the browser.</p></div></li>
         </ul>
       </div>
@@ -514,7 +518,35 @@
     </div>
   </section>
 
-  <section id="architecture" class="alt">
+  <section id="ask" class="alt">
+    <div class="wrap trust">
+      <div>
+        <p class="kicker">Ask your specs</p>
+        <h2>Talk to the baseline from your own AI client</h2>
+        <p style="color:var(--muted);font-size:1.12rem;margin:0 0 34px">Specmorrow serves your requirements over the Model Context Protocol. Use Claude or Codex with your own sign-in. Specmorrow calls no language model and keeps no conversation.</p>
+        <ul>
+          <li><span class="icon"><svg><use href="#i-spec"/></svg></span><div><h3>Precise slices, not the whole repository</h3><p>Search, read one capability, follow references and list open changes. Long answers arrive in parts, so a large baseline stays usable.</p></div></li>
+          <li><span class="icon"><svg><use href="#i-target"/></svg></span><div><h3>Conflicts found before review</h3><p>Check a draft against the baseline and other open changes: missing targets, duplicates, dangling references and requirements that depend on yours.</p></div></li>
+          <li><span class="icon"><svg><use href="#i-threads"/></svg></span><div><h3>From idea to pull request</h3><p>A guided interview ends in a proposal pull request, opened only after you confirm. Project members propose; a person approves on GitHub.</p></div></li>
+        </ul>
+      </div>
+      <pre class="audit" aria-label="Example MCP setup"><span class="c"># connect Claude Code</span>
+claude mcp add --transport http \
+  --client-id specmorrow-mcp --callback-port 8765 \
+  specmorrow https://specmorrow.example.com/mcp
+
+<span class="c"># then, in the chat</span>
+<span class="k">/mcp__specmorrow__propose-change</span> <span class="s">add reviewer mentions</span>
+
+<span class="c"># read tools</span>
+catalogue · search_requirements · get_requirement
+read_spec · related · open_changes · check_conflicts
+<span class="c"># the one write tool</span>
+propose_change <span class="c">· only after you confirm</span></pre>
+    </div>
+  </section>
+
+  <section id="architecture">
     <div class="wrap">
       <div class="section-head center">
         <p class="kicker">Architecture</p>
@@ -541,7 +573,7 @@
     </div>
   </section>
 
-  <section id="quick-start">
+  <section id="quick-start" class="alt">
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">Quick start</p>
@@ -585,7 +617,7 @@
     </div>
   </section>
 
-  <section class="alt">
+  <section>
     <div class="wrap">
       <div class="section-head">
         <p class="kicker">Spec-driven, all the way down</p>

@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -86,4 +87,70 @@ public interface GitHubFeignClient {
             @RequestHeader("X-GitHub-Api-Version") String apiVersion,
             @PathVariable String owner, @PathVariable String repository,
             @PathVariable long number, @RequestParam("per_page") int pageSize, @RequestParam int page);
+
+    // The branch is always specmorrow/<name>; a fixed prefix keeps the slash out of the encoded path variable.
+    @GetMapping("/repos/{owner}/{repository}/git/ref/heads/specmorrow/{name}")
+    Map<String, Object> getProposalBranch(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @PathVariable String name);
+
+    @DeleteMapping("/repos/{owner}/{repository}/git/refs/heads/specmorrow/{name}")
+    void deleteProposalBranch(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @PathVariable String name);
+
+    @GetMapping("/repos/{owner}/{repository}/contents/openspec/changes/{name}")
+    Object getChangeFolder(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @PathVariable String name,
+            @RequestParam("ref") String ref);
+
+    @GetMapping("/repos/{owner}/{repository}/git/commits/{sha}")
+    Map<String, Object> getCommit(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @PathVariable String sha);
+
+    @PostMapping("/repos/{owner}/{repository}/git/trees")
+    Map<String, Object> createTree(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @RequestBody Map<String, Object> request);
+
+    @PostMapping("/repos/{owner}/{repository}/git/commits")
+    Map<String, Object> createCommit(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @RequestBody Map<String, Object> request);
+
+    @PostMapping("/repos/{owner}/{repository}/git/refs")
+    Map<String, Object> createRef(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @RequestBody Map<String, Object> request);
+
+    @PostMapping("/repos/{owner}/{repository}/pulls")
+    Map<String, Object> createPullRequest(
+            @RequestHeader("Authorization") String authorization,
+            @RequestHeader("Accept") String accept,
+            @RequestHeader("User-Agent") String userAgent,
+            @RequestHeader("X-GitHub-Api-Version") String apiVersion,
+            @PathVariable String owner, @PathVariable String repository, @RequestBody Map<String, Object> request);
 }

@@ -48,3 +48,4 @@ Projects need read-only access to repository OpenSpec content, while a deploymen
 * [sp-018: Spring application conventions](sp-018-spring-application-conventions.md)
 * [sp-019: API access and identifiers](sp-019-api-access-and-identifiers.md)
 * [sp-020: Soft deletion and entity history](sp-020-soft-deletion-and-entity-history.md)
+* Amended by [sp-041](sp-041-mcp-tool-contract.md) (rule 3: change pull request creation)
