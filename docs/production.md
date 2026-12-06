@@ -45,12 +45,14 @@ Remove `COMPOSE_PROFILES=keycloak` from `.env`. Only PostgreSQL and Specmorrow s
 | `KEYCLOAK_INTERNAL_URL` | The URL Specmorrow's container reaches Keycloak at. Often the same as `KEYCLOAK_URL` |
 | `KEYCLOAK_REALM` | The realm, if it is not `specmorrow` |
 | `KEYCLOAK_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_ID` | The client IDs, if they are not `specmorrow-web` and `specmorrow-admin` |
+| `KEYCLOAK_AUDIENCE` | The audience your mapper adds, if it is not `specmorrow-api` |
 | `KEYCLOAK_ADMIN_CLIENT_SECRET` | The admin client's secret, from its **Credentials** tab |
 
 The realm needs:
 - The realm roles `USER`, `REVIEWER`, `EXTERNAL_REVIEWER` and `ADMIN`.
 - A public OpenID Connect client (`specmorrow-web`) with the standard flow and PKCE method `S256`. Set `SPECMORROW_URL/*` as redirect URI and post-logout redirect URI, and `SPECMORROW_URL` as web origin.
 - Realm roles in access tokens as `realm_access.roles`. Keycloak's default `roles` client scope adds this claim.
+- An **Audience** mapper on `specmorrow-web` that adds the included custom audience `specmorrow-api` to the access token. Specmorrow rejects tokens without it.
 - A confidential client (`specmorrow-admin`) with client authentication and **Service account roles** on, and every other flow off. Give its service account the `realm-management` client roles `view-users`, `manage-users` and `view-realm`, and nothing else.
 
 `infra/dist/keycloak/realm-specmorrow-prod.json` contains both clients and the roles. You can import it as a new realm, after replacing `${SPECMORROW_URL}` and `${KEYCLOAK_ADMIN_CLIENT_SECRET}` in it.
@@ -74,6 +76,7 @@ The Compose file sets everything the app needs from `.env`:
 | `PROJECT_IDEMPOTENCY_PEPPER` | A stable random secret. Changing it invalidates stored idempotency keys |
 | `SPECMORROW_GIT_CACHE_MAX_TOTAL_SIZE` | Size limit of the Git source cache (default `2GB`) |
 | `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY` | Optional GitHub App for importing repositories. See [GitHub OpenSpec connections](github-openspec.md) |
+| `KEYCLOAK_AUDIENCE` | Optional. The audience every access token must carry (default `specmorrow-api`). Add the matching Audience mapper to each client first |
 | `KEYCLOAK_ISSUER_URIS` | Optional. Comma-separated trusted token issuers, when browsers also reach Keycloak under another host name. Defaults to `KEYCLOAK_URL/realms/KEYCLOAK_REALM` |
 
 The app reads its sign-in settings from `/runtime-config.js`, which the backend serves from `KEYCLOAK_URL`. The browser goes to Keycloak directly. The backend reaches PostgreSQL inside the Compose network, and Keycloak at `KEYCLOAK_INTERNAL_URL` (by default the bundled Keycloak inside the network).
@@ -90,6 +93,8 @@ docker compose -f infra/dist/compose.yaml up -d
 ```
 
 If your stack ran a build from before the `specmorrow-admin` client existed, its realm was imported without the client. Add the client as described in [Use an existing Keycloak](#use-an-existing-keycloak) and set `KEYCLOAK_ADMIN_CLIENT_SECRET`, or remove the `keycloak-postgres` volume to import the realm again. Removing the volume deletes every Keycloak user.
+
+**Token audience.** Releases that validate the audience reject every token without it, in the web app and for `/mcp`. A realm imported before this release lacks the mapper, because the import runs only once. Before you upgrade, add an **Audience** mapper (included custom audience `specmorrow-api`, added to the access token) to `specmorrow-web`. For `/mcp`, also create the public client `specmorrow-mcp` (standard flow, PKCE `S256`, loopback redirect URIs) with the same mapper; `infra/dist/keycloak/realm-specmorrow-prod.json` shows both. Then upgrade. Users sign in again to get a token with the audience.
 
 Schema changes are additive, so you can roll back by setting the previous version and running the same two commands. Browsers revalidate the app on every load, so they pick up the new version at once.
 

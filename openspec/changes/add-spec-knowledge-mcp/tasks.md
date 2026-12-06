@@ -8,9 +8,9 @@
 
 ## 2. Token audience
 
-- [ ] 2.1 Add an `oidc-audience-mapper` (`specmorrow-api`, access token) to `specmorrow-web` in `infra/dev/keycloak/realm-specmorrow.json`, and add the `specmorrow-mcp` public client (PKCE, loopback redirect URIs, same mapper). Verify that a fresh local login yields an access token whose `aud` contains `specmorrow-api`.
-- [ ] 2.2 Add the `aud` validator to the JWT decoder with `specmorrow.security.audience`, read from `KEYCLOAK_AUDIENCE` (required in prod, default `specmorrow-api` in dev), and update the itest token fixtures to carry the audience (design D5a). Verify with an itest that a token for another audience gets 401 on `/api/**`, and that the existing itests pass with audience-bearing tokens.
-- [ ] 2.3 Document the `KEYCLOAK_AUDIENCE` setting and the mapper-before-deploy ordering in the deployment docs and the `.env` example. Verify that the documented steps match Migration Plan step 3.
+- [x] 2.1 Add an `oidc-audience-mapper` (`specmorrow-api`, access token) to `specmorrow-web` in `infra/dev/keycloak/realm-specmorrow.json`, and add the `specmorrow-mcp` public client (PKCE, loopback redirect URIs, same mapper). Verify that a fresh local login yields an access token whose `aud` contains `specmorrow-api`.
+- [x] 2.2 Add the `aud` validator to the JWT decoder with `specmorrow.security.audience`, read from `KEYCLOAK_AUDIENCE` (required in prod, default `specmorrow-api` in dev), and update the itest token fixtures to carry the audience (design D5a). Verify with an itest that a token for another audience gets 401 on `/api/**`, and that the existing itests pass with audience-bearing tokens.
+- [x] 2.3 Document the `KEYCLOAK_AUDIENCE` setting and the mapper-before-deploy ordering in the deployment docs and the `.env` example. Verify that the documented steps match Migration Plan step 3.
 
 ## 3. Parsing
 
