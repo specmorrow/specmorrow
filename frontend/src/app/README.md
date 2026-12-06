@@ -6,7 +6,7 @@ The app is split into four layers plus the root:
 - `shared/`: reusable presentation-only building blocks. `ui/` is the design system: standalone components with the `ds-` prefix
 - `features/`: one folder per page area
 - `shell/`: the signed-in workspace, which composes the feature pages
-- `app.*`: the root, which picks the landing page, the design-system page or the workspace
+- `app.*`: the root, which picks the landing page or the workspace
 
 ## Dependency rules
 
