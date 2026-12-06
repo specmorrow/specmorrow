@@ -42,4 +42,4 @@ Chosen option: "MCP tools as a documented contract; the GitHub App opens the pul
 * Amends [sp-034](sp-034-github-app-approves-fully-approved-prs.md) rules 1 and 5
 * Exception to [sp-015](sp-015-openapi-source-of-truth.md)
 * [sp-017](sp-017-keycloak-resource-server.md), [sp-019](sp-019-api-access-and-identifiers.md), [sp-027](sp-027-admin-role-grants-project-access.md)
-* [Change proposal](../../openspec/changes/add-spec-knowledge-mcp/proposal.md)
+* [Change proposal](../../openspec/changes/archive/2026-12-06-add-spec-knowledge-mcp/proposal.md)
