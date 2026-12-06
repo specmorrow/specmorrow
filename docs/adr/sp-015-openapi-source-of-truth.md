@@ -41,3 +41,7 @@ The root contract references operations under `paths/`, models under `components
 ### Negative Consequences
 
 * Every frontend build and test run needs Java and regenerates the client; a generator upgrade changes the client without a reviewable diff.
+
+## Links
+
+* Exception: [sp-041](sp-041-mcp-tool-contract.md) records MCP tool schemas as a contract outside OpenAPI

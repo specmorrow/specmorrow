@@ -35,7 +35,7 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(
                         authorizeHttpRequestsConfigurer ->
                                 authorizeHttpRequestsConfigurer
-                                        .requestMatchers("/api/**")
+                                        .requestMatchers("/api/**", "/mcp")
                                         .authenticated()
                                         // Health, info, the app shell, its assets and
                                         // runtime-config.js (ADR sp-036). Only info and health

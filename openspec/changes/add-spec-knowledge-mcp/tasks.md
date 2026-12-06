@@ -2,9 +2,9 @@
 
 ## 1. Decisions and dependency
 
-- [ ] 1.1 Pin an MCP server library compatible with Spring Boot 4.2.0: Spring AI MCP server WebMVC at an exact version, else the MCP Java SDK (design D5). Verify `./gradlew build` succeeds and a smoke test starts the app with `/mcp` responding.
-- [ ] 1.2 Write `docs/adr/sp-041-mcp-tool-contract.md` (sp-030 is taken). It records that MCP tool schemas are a contract outside OpenAPI (an exception to sp-015), that each tool needs an endpoint-level itest, that sp-017/sp-019/sp-027 access rules apply, and the one write: a change PR created by the GitHub App with `Contents: write` and `Pull requests: write`. Mark sp-025 rule 3 and sp-034 rules 1 and 5 as amended, and link it from sp-015, sp-025 and sp-034. Verify the ADR follows `docs/adr/template.md`.
-- [ ] 1.3 Register `spec-knowledge=SP-K` in `openspec/spec-prefixes.conf` and the sp-009 table. Verify `scripts/check-spec-conventions.sh openspec/changes/add-spec-knowledge-mcp/specs/spec-knowledge/spec.md` passes.
+- [x] 1.1 Pin an MCP server library compatible with Spring Boot 4.2.0: Spring AI MCP server WebMVC at an exact version, else the MCP Java SDK (design D5). Verify `./gradlew build` succeeds and a smoke test starts the app with `/mcp` responding.
+- [x] 1.2 Write `docs/adr/sp-041-mcp-tool-contract.md` (sp-030 is taken). It records that MCP tool schemas are a contract outside OpenAPI (an exception to sp-015), that each tool needs an endpoint-level itest, that sp-017/sp-019/sp-027 access rules apply, and the one write: a change PR created by the GitHub App with `Contents: write` and `Pull requests: write`. Mark sp-025 rule 3 and sp-034 rules 1 and 5 as amended, and link it from sp-015, sp-025 and sp-034. Verify the ADR follows `docs/adr/template.md`.
+- [x] 1.3 Register `spec-knowledge=SP-K` in `openspec/spec-prefixes.conf` and the sp-009 table. Verify `scripts/check-spec-conventions.sh openspec/changes/add-spec-knowledge-mcp/specs/spec-knowledge/spec.md` passes.
 
 ## 2. Token audience
 
