@@ -43,6 +43,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class PullRequestDecisionTest extends BaseIntegrationTest {
     @MockitoBean GitHubInstallationTokenService tokens;
     @Autowired JdbcTemplate jdbc;
+    @Autowired com.specmorrow.openspec.service.ChangeProposalClaimService proposalClaims;
     @Autowired IncompleteEventPublications publications;
     static final String DELTA = "## ADDED Requirements\n### Requirement: Profile\nThe system SHALL save.\n#### Scenario: Private scenario\n- **THEN** secret steps\n";
     static final String BODY = "{\"path\":\"changes/demo/specs/account/spec.md\",\"requirement\":\"Profile\",\"decision\":\"APPROVED\"}";
@@ -190,6 +191,32 @@ class PullRequestDecisionTest extends BaseIntegrationTest {
                     .withRequestBody(matchingJsonPath("$.body", containing("- Export: approved by Jane Doe")))
                     .withRequestBody(notContaining(owner)));
             assertThat(outcome(head)).isEqualTo("SUBMITTED");
+        }
+
+        @Test
+        @DisplayName("Should submit no review and report no outcome when every requirement of a proposal pull request is approved (SP-K-0019)")
+        void skipsProposalPullRequest() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connected(owner);
+            final String head = openPr(ref, owner, Map.of(DEMO, delta("Profile")));
+            // The claim service commits on its own; the pool does not autocommit, so a bare JdbcTemplate insert would roll back.
+            final long projectId = jdbc.queryForObject("select id from project where internal_ref = ?", Long.class, ref);
+            final long claim = proposalClaims.claim(projectId, 1234, "demo", UUID.randomUUID().toString().replace("-", ""), owner).claim();
+            proposalClaims.opened(claim, 1);
+            try {
+                // Act
+                final ResultActions recorded = reviews().recordPullRequestDecision(ref, head, owner, 1, approve("demo", "Profile"));
+                // Assert
+                recorded.andExpect(status().isOk()).andExpect(jsonPath("$.status").value("APPROVED"));
+                awaitDeliveries();
+                verify(0, postRequestedFor(urlPathEqualTo(REVIEWS)));
+                assertThat(outcome(head)).isNull();
+                reviews().getPullRequestApproval(ref, head, owner, 1).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("NONE"));
+            } finally {
+                // Every test here is PR 1 of repository 1234, so the row must not outlive this one.
+                proposalClaims.release(claim);
+            }
         }
 
         @Test

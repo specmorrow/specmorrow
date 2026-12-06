@@ -84,6 +84,7 @@ services:
       KEYCLOAK_AUTHORITY: ${KEYCLOAK_URL:?set KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:-specmorrow}
       KEYCLOAK_ISSUER_URIS: ${KEYCLOAK_ISSUER_URIS:-${KEYCLOAK_URL}/realms/${KEYCLOAK_REALM:-specmorrow}}
       KEYCLOAK_CLIENT_ID: ${KEYCLOAK_CLIENT_ID:-specmorrow-web}
+      KEYCLOAK_AUDIENCE: ${KEYCLOAK_AUDIENCE:-specmorrow-api}
       KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}/realms/${KEYCLOAK_REALM:-specmorrow}/protocol/openid-connect/certs
       KEYCLOAK_ADMIN_BASE_URL: ${KEYCLOAK_INTERNAL_URL:-http://keycloak:8080}
       KEYCLOAK_ADMIN_REALM: ${KEYCLOAK_REALM:-specmorrow}

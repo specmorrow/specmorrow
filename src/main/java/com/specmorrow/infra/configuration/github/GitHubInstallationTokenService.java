@@ -33,7 +33,9 @@ public class GitHubInstallationTokenService {
     public enum Purpose {
         READ_CONTENTS(Map.of("contents", "read")),
         READ_PULL_REQUESTS(Map.of("pull_requests", "read")),
-        REVIEW_PULL_REQUESTS(Map.of("pull_requests", "write"));
+        REVIEW_PULL_REQUESTS(Map.of("pull_requests", "write")),
+        /** Branch, commit and pull request of a change proposal (SP-K-0013, ADR sp-041). */
+        PROPOSE_CHANGE(Map.of("contents", "write", "pull_requests", "write"));
 
         private final Map<String, String> permissions;
 
