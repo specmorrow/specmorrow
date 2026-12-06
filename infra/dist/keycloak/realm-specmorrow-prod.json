@@ -80,7 +80,7 @@
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
-      "redirectUris": ["http://127.0.0.1/*", "http://localhost/*"],
+      "redirectUris": ["http://127.0.0.1/*", "http://localhost/*", "http://localhost:8765/callback"],
       "protocolMappers": [
         {
           "name": "realm roles",
