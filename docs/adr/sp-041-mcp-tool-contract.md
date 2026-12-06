@@ -1,0 +1,45 @@
+# ADR sp-041: MCP tools are a tool contract outside OpenAPI, with one write: a change pull request
+
+* Status: accepted
+* Deciders: @mdasberg
+* Date: 2026-12-06
+
+## Context and Problem Statement
+
+People discuss changes from their own Claude or Codex client. Specmorrow serves spec knowledge to that client over the Model Context Protocol (MCP) at `/mcp`, and can turn an agreed draft into a change pull request. MCP tool schemas are not REST operations, so sp-015 (OpenAPI as the contract) does not describe them. sp-025 rule 3 keeps GitHub access read-only, and sp-034 rules 1 and 5 allow only a review submission. A pull request needs more.
+
+## Decision Drivers
+
+* Tool schemas need one reviewed contract and tests, like REST endpoints.
+* The same access rules apply to every entry point (sp-017, sp-019, sp-027).
+* No user GitHub credential in Specmorrow (sp-025).
+* A person, not the App, decides whether a proposed change merges.
+
+## Considered Options
+
+* MCP tools as a documented contract with endpoint-level tests; the project's GitHub App opens the pull request.
+* Generate an OpenAPI description of the tools.
+* Each user links a GitHub account and the pull request is opened as that person.
+
+## Decision Outcome
+
+Chosen option: "MCP tools as a documented contract; the GitHub App opens the pull request", because it needs no new credential model and keeps one access path.
+
+1. MCP tool and prompt schemas are a contract outside OpenAPI. This is an exception to sp-015. Each tool and prompt SHALL have an endpoint-level integration test under `src/itest`, run through an MCP client against the running app.
+2. Every tool SHALL enforce the access rules of sp-017, sp-019 and sp-027, including external-reviewer redaction. `list_projects` is the only tool that takes no project reference. Tokens SHALL carry the configured Specmorrow audience.
+3. `propose_change` is the only write. It SHALL use an installation token with `Contents: write` and `Pull requests: write` for the project's bound repository only, obtained through its own `GitHubInstallationTokenService.Purpose`. This amends sp-025 rule 3 and sp-034 rules 1 and 5: GitHub access stays read-only except for submitting a review (sp-034) and opening a change pull request.
+4. Only an owner or active non-external-reviewer member of the project may propose. Specmorrow SHALL write only under `openspec/changes/<name>/` on a new branch and SHALL NOT merge, delete other branches or change repository settings.
+5. The App SHALL NOT approve a pull request it opened through `propose_change`; a person with write access approves on GitHub.
+
+### Negative Consequences
+
+* Tool schemas can drift from clients' expectations without a generated contract; tests are the guard.
+* Each GitHub App installation must accept the new permissions.
+
+## Links
+
+* Amends [sp-025](sp-025-github-app-project-source-snapshots.md) rule 3
+* Amends [sp-034](sp-034-github-app-approves-fully-approved-prs.md) rules 1 and 5
+* Exception to [sp-015](sp-015-openapi-source-of-truth.md)
+* [sp-017](sp-017-keycloak-resource-server.md), [sp-019](sp-019-api-access-and-identifiers.md), [sp-027](sp-027-admin-role-grants-project-access.md)
+* [Change proposal](../../openspec/changes/add-spec-knowledge-mcp/proposal.md)

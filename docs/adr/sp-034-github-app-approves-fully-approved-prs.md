@@ -48,3 +48,4 @@ Chosen option: "the project's GitHub App submits the review", because it reuses 
 * Amended by [sp-035](sp-035-approve-specs-before-implementation.md) (rule 1)
 * [sp-032](sp-032-actor-names-resolved-from-keycloak.md)
 * [Change proposal](../../openspec/changes/approve-pr-when-change-approved/proposal.md)
+* Amended by [sp-041](sp-041-mcp-tool-contract.md) (rules 1 and 5: change pull request creation; no approval of proposal pull requests)
