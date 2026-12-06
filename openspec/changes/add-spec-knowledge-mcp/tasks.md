@@ -21,9 +21,9 @@
 
 ## 4. Index persistence
 
-- [ ] 4.1 Add the Liquibase changeset `v1.7.xml` for `spec_capability`, `spec_requirement` (with the GIN tsvector index) and `spec_requirement_ref`, plus the completeness marker. Verify with `./gradlew integrationTest` migration startup.
-- [ ] 4.2 Add the entities and repositories, and `BaselineIndexService`, called within `OpenSpecSnapshotPersistenceService`'s transaction (design D2). Verify with an itest that saving a snapshot makes its index queryable, and that a forced parser failure leaves the previous baseline served (SP-K-0001 scenarios).
-- [ ] 4.3 Add the idempotent backfill of each project's latest snapshot. Verify with an itest that a pre-existing snapshot is indexed once on startup and skipped on a second run.
+- [x] 4.1 Add the Liquibase changeset `v1.15.xml` for `spec_capability`, `spec_requirement` (with the GIN tsvector index) and `spec_requirement_ref`, plus the completeness marker. Verify with `./gradlew integrationTest` migration startup.
+- [x] 4.2 Add the entities and repositories, and `BaselineIndexService`, called within `OpenSpecSnapshotPersistenceService`'s transaction (design D2). Verify with an itest that saving a snapshot makes its index queryable, and that a forced parser failure leaves the previous baseline served (SP-K-0001 scenarios).
+- [x] 4.3 Add the idempotent backfill of each project's latest snapshot. Verify with an itest that a pre-existing snapshot is indexed once on startup and skipped on a second run.
 
 ## 5. Knowledge services
 
