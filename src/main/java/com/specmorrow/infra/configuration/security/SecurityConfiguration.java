@@ -64,6 +64,18 @@ public class SecurityConfiguration {
         return trustedIssuers(issuerUris);
     }
 
+    /** Accept only tokens issued for Specmorrow (design D5a); Boot adds it to the decoder. */
+    @Bean
+    OAuth2TokenValidator<Jwt> audienceValidator(
+            @Value("${specmorrow.security.audience}") final String audience) {
+        return audience(audience);
+    }
+
+    static OAuth2TokenValidator<Jwt> audience(final String audience) {
+        return new JwtClaimValidator<List<String>>(
+                JwtClaimNames.AUD, audiences -> audiences != null && audiences.contains(audience));
+    }
+
     static OAuth2TokenValidator<Jwt> trustedIssuers(final List<String> issuerUris) {
         return new JwtClaimValidator<Object>(
                 JwtClaimNames.ISS, issuer -> issuer != null && issuerUris.contains(issuer.toString()));

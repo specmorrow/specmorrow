@@ -47,6 +47,9 @@ spring:
       include-stacktrace: never
 
 specmorrow:
+  security:
+    # Design D5a: tokens must carry this audience. Prod sets it explicitly.
+    audience: ${KEYCLOAK_AUDIENCE:specmorrow-api}
   mcp:
     enabled: ${SPECMORROW_MCP_ENABLED:true}
   # ADR sp-029: private bare Git source caches. cache-root and max-total-size have no default.
