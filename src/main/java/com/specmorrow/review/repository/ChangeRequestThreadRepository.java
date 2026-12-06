@@ -16,4 +16,6 @@ public interface ChangeRequestThreadRepository extends JpaRepository<ChangeReque
     List<ChangeRequestThread> findAllByProjectAndDeletedAtAfter(Project project, Instant now);
 
     Optional<ChangeRequestThread> findByInternalRefAndDeletedAtAfter(String internalRef, Instant now);
+
+    Optional<ChangeRequestThread> findByProjectAndNumberAndDeletedAtAfter(Project project, Integer number, Instant now);
 }

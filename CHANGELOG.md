@@ -5,14 +5,182 @@ All notable changes to Specmorrow are recorded here. The format follows [Keep a 
 
 ## Unreleased
 
-## 1.0.0 - 2026-12-06
+### Added
+
+- Change requests link to the proposals that created them (`link-change-requests-to-proposals`, work in progress).
+
+## 1.7.1 - 2026-12-06
+
+### Fixed
+
+- Proposal calls to GitHub got the default 1 second time limit and failed with a 504 against a real repository. They now have their own time limiters, and a branch left behind by a failed `createRef` is removed.
+
+## 1.7.0 - 2026-12-06
 
 ### Added
 
-- Projects and their members. Administrators create and remove projects and manage membership; owners and administrators rename them.
-- Workspace accounts managed through Keycloak.
-- GitHub App connections that import OpenSpec snapshots from connected repositories, and discovery of change pull requests every 15 minutes.
-- Requirement reviews with decisions, discussion threads and decision imports.
-- Approval of fully approved pull requests on GitHub, with a confirmation step and the approval's GitHub status.
-- The Angular review workspace.
+- The `propose_change` MCP tool and prompt. They open a change pull request under `openspec/changes/<name>/` with the project's GitHub App and block on conflicting drafts.
+
+## 1.6.0 - 2026-12-06
+
+### Added
+
+- Spec knowledge MCP tools, protected-resource metadata and client documentation.
+
+## 1.5.0 - 2026-12-06
+
+### Added
+
+- Knowledge query, open changes and conflict check services.
+
+## 1.4.0 - 2026-12-06
+
+### Added
+
+- An index of every saved baseline by requirement, with its references, and a backfill for existing baselines.
+
+## 1.3.0 - 2026-12-06
+
+### Added
+
+- Parsing of main specs, references and deltas for the spec knowledge index.
+
+## 1.2.0 - 2026-12-06
+
+### Changed
+
+- Tokens must carry the Specmorrow audience.
+
+### Added
+
+- The `specmorrow-mcp` Keycloak client.
+
+## 1.1.0 - 2026-12-06
+
+### Added
+
+- The MCP server dependency and the `/mcp` endpoint, with ADR sp-041 and the `SP-K` requirement prefix.
+
+## 1.0.2 - 2026-12-06
+
+### Fixed
+
+- The browser tab title is now Specmorrow.
+
+### Changed
+
+- The design system moved to Storybook; the `/design-system` page and its landing-page link are gone.
+
+## 1.0.1 - 2026-12-06
+
+### Changed
+
+- Every push to main publishes the image as `:sha` and `:main`. Releases are cut locally with `./gradlew release`, and the tag push adds the `:tag` image.
+
+## 1.0.0 - 2026-12-06
+
+### Changed
+
+- The image is published to ghcr.io instead of Docker Hub.
+
+## 0.15.2 - 2026-12-03
+
+### Fixed
+
+- The local Keycloak admin has a complete profile, so sign-in works.
+
+## 0.15.1 - 2026-12-03
+
+### Fixed
+
+- A failing pull request no longer blocks the others during discovery, closed pull requests are settled, and the sync honours the configured limits.
+
+## 0.15.0 - 2026-12-03
+
+### Added
+
 - One container image that serves the app and the API, with a bundled Keycloak or an existing one.
+
+## 0.14.0 - 2026-11-17
+
+### Added
+
+- Administrators can remove a project and its data.
+
+## 0.13.0 - 2026-11-14
+
+### Added
+
+- A confirmation step before a pull request is approved, and the approval's GitHub status.
+
+## 0.12.0 - 2026-11-09
+
+### Added
+
+- Approval of a fully approved pull request on GitHub.
+
+## 0.11.0 - 2026-11-09
+
+### Added
+
+- Tokens from several Keycloak issuers are trusted.
+
+## 0.10.0 - 2026-10-25
+
+### Added
+
+- The Angular review workspace.
+
+## 0.9.0 - 2026-10-25
+
+### Added
+
+- Requirement reviews with decisions, discussion threads and decision imports.
+
+## 0.8.0 - 2026-10-16
+
+### Added
+
+- Discovery of change pull requests every 15 minutes.
+
+## 0.7.0 - 2026-10-16
+
+### Added
+
+- GitHub App connections that import OpenSpec snapshots from connected repositories.
+
+## 0.6.0 - 2026-10-16
+
+### Added
+
+- Workspace accounts managed through Keycloak.
+
+## 0.5.0 - 2026-10-16
+
+### Added
+
+- Projects and their members. Administrators create projects and manage membership; owners and administrators rename them.
+
+## 0.4.0 - 2026-10-13
+
+### Added
+
+- Server and client code generated from an OpenAPI-first contract.
+
+## 0.3.0 - 2026-10-13
+
+### Added
+
+- The API as a Keycloak resource server.
+
+## 0.2.0 - 2026-10-13
+
+### Added
+
+- PostgreSQL persistence with auditing and idempotency keys.
+
+## 0.1.0 - 2026-10-13
+
+### Added
+
+- Health and info endpoints with JSON logging.

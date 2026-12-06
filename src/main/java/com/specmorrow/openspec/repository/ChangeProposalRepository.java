@@ -1,5 +1,7 @@
 package com.specmorrow.openspec.repository;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 import com.specmorrow.openspec.entity.ChangeProposal;
@@ -14,4 +16,6 @@ public interface ChangeProposalRepository extends JpaRepository<ChangeProposal, 
     Optional<ChangeProposal> findFirstByProjectAndNameOrderByIdAsc(Project project, String name);
 
     Optional<ChangeProposal> findByProjectAndNameAndContentHash(Project project, String name, String contentHash);
+
+    List<ChangeProposal> findAllByThreadIdInAndPullRequestIsNotNullOrderByIdAsc(Collection<Long> threadIds);
 }

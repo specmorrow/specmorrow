@@ -33,6 +33,60 @@ class ListChangeRequestThreadsTest extends BaseIntegrationTest {
     private GitHubInstallationTokenService tokens;
 
     @Nested
+    @DisplayName("change request numbers (SP-C-0018, SP-C-0021)")
+    class Numbers {
+        @Test
+        @DisplayName("Should give each change request the next number of its project and list no proposals when none were made")
+        void numbersInOrder() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connectedProject(owner);
+            reviews().recordRequirementDecision(ref, SHA, owner, changeRequest("First", null, null)).andExpect(status().isOk());
+            reviews().recordRequirementDecision(ref, SHA, owner, changeRequest("Second", null, null)).andExpect(status().isOk());
+
+            // Act
+            final ResultActions response = comments().listChangeRequestThreads(ref, SHA, owner, CHANGE);
+
+            // Assert
+            response.andExpect(status().isOk()).andExpect(jsonPath("$[0].number").value("CR-0002")).andExpect(jsonPath("$[1].number").value("CR-0001"))
+                    .andExpect(jsonPath("$[0].proposals.length()").value(0)).andExpect(jsonPath("$[0].ref").isString());
+        }
+
+        @Test
+        @DisplayName("Should start every project at CR-0001")
+        void numbersPerProject() throws Exception {
+            // Arrange
+            final String firstOwner = subject();
+            final String secondOwner = subject();
+            final String first = connectedProject(firstOwner);
+            final String second = connectedProject(secondOwner);
+            reviews().recordRequirementDecision(first, SHA, firstOwner, changeRequest("First", null, null)).andExpect(status().isOk());
+            reviews().recordRequirementDecision(second, SHA, secondOwner, changeRequest("First", null, null)).andExpect(status().isOk());
+
+            // Act / Assert
+            comments().listChangeRequestThreads(first, SHA, firstOwner, CHANGE).andExpect(jsonPath("$[0].number").value("CR-0001"));
+            comments().listChangeRequestThreads(second, SHA, secondOwner, CHANGE).andExpect(jsonPath("$[0].number").value("CR-0001"));
+        }
+
+        @Test
+        @DisplayName("Should return no number for a discussion and not count it")
+        void discussionHasNoNumber() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connectedProject(owner);
+            comments().startDiscussionThread(ref, SHA, owner, CommentITestFixture.discussion("First", "Thoughts?"), null, null).andExpect(status().isOk());
+            reviews().recordRequirementDecision(ref, SHA, owner, changeRequest("First", null, null)).andExpect(status().isOk());
+
+            // Act
+            final ResultActions response = comments().listChangeRequestThreads(ref, SHA, owner, CHANGE);
+
+            // Assert
+            response.andExpect(jsonPath("$[?(@.kind=='DISCUSSION')].number").isEmpty())
+                    .andExpect(jsonPath("$[?(@.kind=='CHANGE_REQUEST')].number").value("CR-0001"));
+        }
+    }
+
+    @Nested
     @DisplayName("listChangeRequestThreads")
     class ListThreads {
         @Test

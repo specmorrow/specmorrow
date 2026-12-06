@@ -45,14 +45,19 @@ public class ChangeProposal extends AbstractCreateEntity {
     @Column(name = "pull_request")
     private Long pullRequest;
 
+    // The change request this proposal answers (SP-K-0022); null when none.
+    @Column(name = "thread_id", updatable = false)
+    private Long threadId;
+
     public ChangeProposal(final Project project, final long repositoryId, final String name, final String contentHash,
-            final String requester) {
+            final String requester, final Long threadId) {
         setCreatedAt(Instant.now().truncatedTo(ChronoUnit.MICROS));
         this.project = project;
         this.repositoryId = repositoryId;
         this.name = name;
         this.contentHash = contentHash;
         this.requester = requester;
+        this.threadId = threadId;
     }
 
     public void opened(final long number) {

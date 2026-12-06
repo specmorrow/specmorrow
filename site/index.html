@@ -486,7 +486,7 @@
         <article class="card"><div class="icon"><svg><use href="#i-chart"/></svg></div><h3>Analytics</h3><p>Review progress and per-reviewer outcomes across the project.</p></article>
         <article class="card"><div class="icon"><svg><use href="#i-import"/></svg></div><h3>Decision import</h3><p>Bring in existing review records, attributed to project members.</p></article>
         <article class="card"><div class="icon"><svg><use href="#i-spec"/></svg></div><h3>Ask your specs</h3><p>Search, read and compare requirements from Claude or Codex, with the same access rules as the web app.</p></article>
-        <article class="card"><div class="icon"><svg><use href="#i-threads"/></svg></div><h3>Propose from a chat</h3><p>Describe a change, settle the open questions and have it arrive as a pull request, ready for review.</p></article>
+        <article class="card"><div class="icon"><svg><use href="#i-threads"/></svg></div><h3>Propose from a chat</h3><p>Describe a change, or start from a change request a reviewer raised, settle the open questions and have it arrive as a pull request, ready for review.</p></article>
         <article class="card"><div class="icon"><svg><use href="#i-layers"/></svg></div><h3>Conflict checks</h3><p>Compare a draft or an open pull request with the baseline and with other open changes, before anyone reviews it.</p></article>
       </div>
     </div>
@@ -536,11 +536,11 @@ claude mcp add --transport http \
   specmorrow https://specmorrow.example.com/mcp
 
 <span class="c"># then, in the chat</span>
-<span class="k">/mcp__specmorrow__propose-change</span> <span class="s">add reviewer mentions</span>
+<span class="k">/mcp__specmorrow__propose-change</span> <span class="s">CR-0042</span>
 
 <span class="c"># read tools</span>
 catalogue · search_requirements · get_requirement
-read_spec · related · open_changes · check_conflicts
+read_spec · related · open_changes · check_conflicts · get_change_request
 <span class="c"># the one write tool</span>
 propose_change <span class="c">· only after you confirm</span></pre>
     </div>
