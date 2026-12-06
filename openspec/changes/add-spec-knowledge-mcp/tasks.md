@@ -27,10 +27,10 @@
 
 ## 5. Knowledge services
 
-- [ ] 5.1 Add `ResponseBudget` with partial and continuation results (design D6). Verify with unit tests at, below and over the limit (SP-K-0011).
-- [ ] 5.2 Implement the project list, catalogue, search, get-requirements, read-spec and related read services, with the access gate and external-reviewer redaction (design D4, D8). Verify with service tests for SP-K-0003 through SP-K-0008 and SP-K-0018, including the depth-3 rejection and an exact-ID result ranked first.
-- [ ] 5.3 Implement the open-changes service from saved PR revisions, including the requirement filter and "not yet analysable" PRs. Verify with service tests for SP-K-0009.
-- [ ] 5.4 Implement the conflict-check service with all six finding kinds and deterministic ordering (design D7). Verify with service tests for every SP-K-0010 scenario, plus a jqwik property that the same input gives identical findings.
+- [x] 5.1 Add `ResponseBudget` with partial and continuation results (design D6). Verify with unit tests at, below and over the limit (SP-K-0011).
+- [x] 5.2 Implement the project list, catalogue, search, get-requirements, read-spec and related read services, with the access gate and external-reviewer redaction (design D4, D8). Verify with service tests for SP-K-0003 through SP-K-0008 and SP-K-0018, including the depth-3 rejection and an exact-ID result ranked first.
+- [x] 5.3 Implement the open-changes service from saved PR revisions, including the requirement filter and "not yet analysable" PRs. Verify with service tests for SP-K-0009.
+- [x] 5.4 Implement the conflict-check service with all six finding kinds and deterministic ordering (design D7). Verify with service tests for every SP-K-0010 scenario, plus a jqwik property that the same input gives identical findings.
 
 ## 6. MCP endpoint
 
