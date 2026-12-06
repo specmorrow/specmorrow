@@ -35,11 +35,15 @@ The frontend SHALL provide a reusable Button with primary, secondary, and danger
 - **THEN** it is visibly disabled and cannot activate its action
 
 ### Requirement: Visible design-system reference
-The frontend SHALL provide a runnable reference page showing the initial tokens and Button variants, sizes, and states, with contributor guidance for adding further components.
+The frontend SHALL provide a runnable Storybook showing the initial tokens and Button variants, sizes, and states, with contributor guidance for adding further components. The product SHALL NOT serve a design-system page.
 
 #### Scenario: Review the initial system
-- **WHEN** a contributor starts the frontend development server
-- **THEN** the reference page displays the token samples and Button examples without signing in
+- **WHEN** a contributor runs `npm run storybook`
+- **THEN** Storybook displays the token samples and Button examples without signing in
+
+#### Scenario: No design-system page in the product
+- **WHEN** a user opens `/design-system` or the landing page
+- **THEN** no design-system page or link to one is shown, and the browser tab title is "Specmorrow"
 
 ### Requirement: Standalone component structure
 Each frontend component or directive SHALL be standalone and SHALL keep its implementation and focused tests in its own folder.
@@ -114,8 +118,8 @@ The frontend SHALL provide global design-system classes `ds-visually-hidden` and
 - **THEN** the label uses the brand color token, the extra-small font size token, bold uppercase letters, and no margin unless the screen adds its own spacing
 
 #### Scenario: Review the utilities
-- **WHEN** a contributor opens the design-system reference page
-- **THEN** it shows a text utilities section with an eyebrow example and visually hidden text
+- **WHEN** a contributor opens Storybook
+- **THEN** it shows a text utilities story with an eyebrow example and visually hidden text
 
 #### Scenario: No screen copies
 - **WHEN** a contributor searches the screen styles for screen-reader-only or eyebrow rules
@@ -160,7 +164,7 @@ The frontend SHALL provide a standalone stat tile that shows a caller supplied v
 - **THEN** the grid shows four columns on wide screens, two at 900px or narrower, and one at 400px or narrower
 
 #### Scenario: Reference example
-- **WHEN** a contributor opens the design-system reference page
+- **WHEN** a contributor opens the Stat story in Storybook
 - **THEN** it shows stacked tiles and inline tiles with each tone
 
 ### Requirement: Shared text field style
@@ -275,4 +279,3 @@ A loading component SHALL set `aria-busy`. Placeholders SHALL be hidden from ass
 #### Scenario: Screen region loads
 - **WHEN** the workspace project list is loading
 - **THEN** it shows the "Your projects" data collection with `aria-busy` and placeholder rows, and the popup shows "Loading projects…"
-

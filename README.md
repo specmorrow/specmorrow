@@ -80,7 +80,7 @@ To import real repositories, register a GitHub App and set `GITHUB_APP_ID` and `
 
 ## Running in production
 
-Specmorrow ships as one container image that serves the app and the API, published on Docker Hub as `specmorrow/specmorrow`. The production server only pulls that image. It needs Docker with Compose 2.20 or later, not a JDK or Node. The Compose file runs the image together with PostgreSQL and, unless you use a Keycloak you already run, its own Keycloak:
+Specmorrow ships as one container image that serves the app and the API, published on the GitHub Container Registry as `ghcr.io/specmorrow/specmorrow`. The production server only pulls that image. It needs Docker with Compose 2.20 or later, not a JDK or Node. The Compose file runs the image together with PostgreSQL and, unless you use a Keycloak you already run, its own Keycloak:
 
 ```sh
 git clone https://github.com/<owner>/specmorrow.git && cd specmorrow
@@ -108,16 +108,16 @@ The image is built with [Jib](https://github.com/GoogleContainerTools/jib), with
 ```sh
 docker build -t specmorrow-base infra/backend-base
 
-# build into the local Docker daemon as specmorrow/specmorrow:latest and :<commit sha>
+# build into the local Docker daemon as ghcr.io/specmorrow/specmorrow:latest and :<commit sha>
 ./gradlew jibDockerBuild
 
-# or build and push to Docker Hub (after docker login)
+# or build and push to ghcr.io (after docker login ghcr.io)
 ./gradlew jib
 ```
 
 To run your own build, set `SPECMORROW_VERSION=latest` in `.env`.
 
-Releases are cut by the `release` job in `.github/workflows/main.yml` on every push to `main`. It moves the `[Unreleased]` section of `CHANGELOG.md` under the version, tags it (which starts `publish.yml`), and bumps the version in `gradle.properties`. It needs a `CI_BOT_PAT` secret that can push to `main`, and `publish.yml` needs `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN`.
+Every push to `main` publishes `ghcr.io/specmorrow/specmorrow:<commit sha>` and `:main` through `publish.yml` (called from `.github/workflows/main.yml`, with the built-in `GITHUB_TOKEN`). Cut a release by running `./gradlew release` locally as a maintainer who may push to `main`: it moves `[Unreleased]` in `CHANGELOG.md` under the version, tags it (the tag push adds the `:<tag>` image) and bumps the version in `gradle.properties`. After the first publish, set the package visibility to public.
 
 ## Testing
 

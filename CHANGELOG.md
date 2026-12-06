@@ -3,7 +3,9 @@
 All notable changes to Specmorrow are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The version is `version` in `gradle.properties`.
 
-## [Unreleased]
+## Unreleased
+
+## 1.0.0 - 2026-12-06
 
 ### Added
 

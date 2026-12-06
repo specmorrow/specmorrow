@@ -72,7 +72,7 @@ services:
     restart: unless-stopped
 
   specmorrow:
-    image: ${SPECMORROW_IMAGE:-specmorrow/specmorrow}:${SPECMORROW_VERSION:?set SPECMORROW_VERSION}
+    image: ${SPECMORROW_IMAGE:-ghcr.io/specmorrow/specmorrow}:${SPECMORROW_VERSION:?set SPECMORROW_VERSION}
     environment:
       SPRING_PROFILES_ACTIVE: prod
       # shortcut: migrates on startup, against ADR sp-016's init container; move to a migrate step once the init profile exits by itself.
