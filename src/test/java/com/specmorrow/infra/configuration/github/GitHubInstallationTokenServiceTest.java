@@ -93,6 +93,22 @@ class GitHubInstallationTokenServiceTest {
         }
 
         @Test
+        @DisplayName("Should request contents and pull request write for the proposal purpose, for one repository only")
+        void scopesProposalToolToWrite() {
+            // Arrange
+            when(client.createInstallationToken(anyString(), anyString(), anyString(), anyString(), eq(37L), anyMap()))
+                    .thenReturn(Map.of("token", "installation-token"));
+
+            // Act
+            service.token("111", 37L, "specs", GitHubInstallationTokenService.Purpose.PROPOSE_CHANGE);
+
+            // Assert
+            verify(client).createInstallationToken(anyString(), anyString(), anyString(), anyString(), eq(37L),
+                    eq(Map.of("repositories", List.of("specs"),
+                            "permissions", Map.of("contents", "write", "pull_requests", "write"))));
+        }
+
+        @Test
         @DisplayName("Should reject an app that is not configured")
         void rejectsUnknownApp() {
             // Arrange
