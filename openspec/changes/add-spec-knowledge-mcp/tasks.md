@@ -50,8 +50,8 @@
 
 ## 7. Integration verification
 
-- [ ] 7.1 Index a copy of the target requirements repository's baseline in a local project. Verify that the count is about 1,500 ID'd requirements, that `related` on `SE-AC-0004` at depth 2 stays within budget, and that the largest capability reads in parts. Record timings in `verification.md`.
-- [ ] 7.2 Run `openspec validate add-spec-knowledge-mcp --strict`, `./gradlew check` and `./gradlew integrationTest`. Verify that all pass and record the results in `verification.md`.
+- [x] 7.1 Index a copy of the target requirements repository's baseline in a local project. Verify that the count is about 1,500 ID'd requirements, that `related` on `SE-AC-0004` at depth 2 stays within budget, and that the largest capability reads in parts. Record timings in `verification.md`.
+- [x] 7.2 Run `openspec validate add-spec-knowledge-mcp --strict`, `./gradlew check` and `./gradlew integrationTest`. Verify that all pass and record the results in `verification.md`.
 
 ## Workflow follow-up
 
