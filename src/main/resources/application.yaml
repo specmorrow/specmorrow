@@ -52,6 +52,9 @@ specmorrow:
     audience: ${KEYCLOAK_AUDIENCE:specmorrow-api}
   mcp:
     enabled: ${SPECMORROW_MCP_ENABLED:true}
+    propose:
+      # Design D9: switches off only the write tool and its prompt; the read tools stay.
+      enabled: ${SPECMORROW_MCP_PROPOSE_ENABLED:true}
   # ADR sp-029: private bare Git source caches. cache-root and max-total-size have no default.
   git:
     cache-root: ${SPECMORROW_GIT_CACHE_ROOT:}

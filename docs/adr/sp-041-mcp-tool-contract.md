@@ -29,7 +29,7 @@ Chosen option: "MCP tools as a documented contract; the GitHub App opens the pul
 2. Every tool SHALL enforce the access rules of sp-017, sp-019 and sp-027, including external-reviewer redaction. `list_projects` is the only tool that takes no project reference. Tokens SHALL carry the configured Specmorrow audience.
 3. `propose_change` is the only write. It SHALL use an installation token with `Contents: write` and `Pull requests: write` for the project's bound repository only, obtained through its own `GitHubInstallationTokenService.Purpose`. This amends sp-025 rule 3 and sp-034 rules 1 and 5: GitHub access stays read-only except for submitting a review (sp-034) and opening a change pull request.
 4. Only an owner or active non-external-reviewer member of the project may propose. Specmorrow SHALL write only under `openspec/changes/<name>/` on a new branch and SHALL NOT merge, delete other branches or change repository settings.
-5. The App SHALL NOT approve a pull request it opened through `propose_change`; a person with write access approves on GitHub.
+5. The App SHALL NOT approve a pull request it opened through `propose_change`; a person with write access approves on GitHub. The sp-034 listener SHALL skip the approval when a `change_proposal` row exists for the pull request, before it claims a `pull_request_approval` row, so the outcome stays `NONE` and never shows as refused (SP-K-0019). Specmorrow adds no merge gate of its own.
 
 ### Negative Consequences
 

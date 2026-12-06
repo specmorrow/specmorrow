@@ -34,7 +34,7 @@ class McpEndpointTest extends McpIntegrationTest {
             final List<McpSchema.Tool> tools = client.listTools().tools();
 
             // Assert
-            assertThat(tools).extracting(McpSchema.Tool::name).containsAll(READ_TOOLS);
+            assertThat(tools).extracting(McpSchema.Tool::name).containsAll(READ_TOOLS).contains("propose_change");
             assertThat(tools).filteredOn(tool -> READ_TOOLS.contains(tool.name()))
                     .allSatisfy(tool -> {
                         assertThat(tool.description()).contains("specification text only");

@@ -4,6 +4,7 @@ import java.util.function.Function;
 
 import com.specmorrow.dto.DecisionActorDto;
 import com.specmorrow.infra.configuration.github.GitHubPullRequestReviewWriteService.Result;
+import com.specmorrow.openspec.service.ChangeProposalClaimService;
 import com.specmorrow.openspec.service.PullRequestApprovalSubmitService;
 import com.specmorrow.project.entity.Project;
 import com.specmorrow.project.repository.ProjectRepository;
@@ -28,10 +29,15 @@ public class PullRequestApprovalListener {
     private final ProjectRepository projects;
     private final PullRequestApprovalSubmitService github;
     private final ReviewActors actors;
+    private final ChangeProposalClaimService proposals;
 
     @ApplicationModuleListener
     public void approve(final PullRequestChangesApproved event) {
         if (approvals.existsByRepositoryIdAndPullRequestAndHeadSha(event.repositoryId(), event.pullRequest(), event.headSha())) {
+            return;
+        }
+        // GitHub does not let the App approve a pull request it opened; a person approves it (SP-K-0019, ADR sp-041).
+        if (proposals.isProposal(event.repositoryId(), event.pullRequest())) {
             return;
         }
         final Project project = projects.getReferenceById(event.projectId());

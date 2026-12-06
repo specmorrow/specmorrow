@@ -23,6 +23,27 @@ Every answer comes from the project's latest fully indexed baseline and names it
 
 Send specification text only. Do not paste health, member, claims or other restricted data into a conversation with these tools.
 
+## Propose a change
+
+One more tool writes: `propose_change` turns an agreed draft into a pull request in the project's repository. The `propose-change` prompt guides the conversation. In Claude Code, run `/mcp__specmorrow__propose-change`; in other clients pick the prompt from the prompt list.
+
+1. The assistant interviews you about why, scope, affected requirements and open questions, and keeps asking until nothing is unclear.
+2. It finds the affected requirements, drafts `proposal.md`, optionally `design.md` and `tasks.md`, and one delta spec per capability, then runs `check_conflicts`.
+3. It shows you the change name, the files and the findings, and asks you to confirm.
+4. After you confirm it calls `propose_change`. Specmorrow opens a pull request against the default branch that adds only `openspec/changes/<name>/`. Its description names you by display name and lists the advisory findings. Specmorrow never merges.
+
+The change name is lowercase words joined by hyphens, at most 64 characters. The files are `proposal.md` (required), `design.md`, `tasks.md` and at least one `specs/<capability>/spec.md`, at most 256 KB in all. Any other path is refused.
+
+- A blocking finding (`UNKNOWN_TARGET`, `ALREADY_EXISTS`, `DUPLICATE_ID`, `DANGLING_REFERENCE`) stops the proposal. Fix the draft and send it again. Advisory findings go into the pull request.
+- Sending the same files again returns the same pull request. A name already used by another proposal, or by a branch or change folder in the repository, is refused: choose another name.
+- If GitHub fails after the branch was made, Specmorrow deletes the branch and says the proposal can be sent again.
+- Only the project's owner or a member may propose. An administrator who has not joined the project, and anyone who holds only the external reviewer role, may not.
+- The pull request is opened by the project's GitHub App, so GitHub does not let the App approve it. A person with write access approves it on GitHub, under the repository's branch protection. Specmorrow still shows and records the decisions on its requirements.
+
+The files must contain specification text only: no health, member, claims or other restricted data, credentials or personal details.
+
+**GitHub App permission.** Before the first proposal in a repository, the owner of the App installation must accept **Contents: read and write** and **Pull requests: read and write** (see [GitHub OpenSpec connections](github-openspec.md#change-proposals)). Until then `propose_change` answers that the repository connection is not set up for proposals, and nothing is created. The read tools keep working.
+
 ## Connect a client
 
 The sign-in uses the public Keycloak client `specmorrow-mcp` (authorization code with PKCE). Keycloak must have it, with the `specmorrow-api` audience mapper: the bundled realm import creates both, and [Running Specmorrow in production](production.md#upgrade-and-roll-back) says how to add them to an existing realm.
@@ -46,10 +67,12 @@ The client commands above follow the clients' documentation and have not been ch
 1. Ask the assistant to list your projects. You should see every project you own or joined, with a baseline commit.
 2. Ask for the catalogue of one of them.
 3. Ask it to check a small draft, for example one that modifies a requirement ID that does not exist. It should report `UNKNOWN_TARGET`.
+4. Optional, against a test repository: start the `propose-change` prompt, describe a small change, confirm, and check that the pull request appears in the repository and, after the next discovery, in Specmorrow.
 
 ## Settings
 
 | Variable | Effect |
 | --- | --- |
 | `SPECMORROW_MCP_ENABLED` | `false` turns the endpoint off. Default `true` |
+| `SPECMORROW_MCP_PROPOSE_ENABLED` | `false` turns off only `propose_change` and its prompt. The read tools stay. Default `true` |
 | `KEYCLOAK_AUDIENCE` | The audience tokens must carry. Default `specmorrow-api` |

@@ -96,6 +96,8 @@ If your stack ran a build from before the `specmorrow-admin` client existed, its
 
 **Token audience.** Releases that validate the audience reject every token without it, in the web app and for `/mcp`. A realm imported before this release lacks the mapper, because the import runs only once. Before you upgrade, add an **Audience** mapper (included custom audience `specmorrow-api`, added to the access token) to `specmorrow-web`. For `/mcp`, also create the public client `specmorrow-mcp` (standard flow, PKCE `S256`, loopback redirect URIs) with the same mapper; `infra/dist/keycloak/realm-specmorrow-prod.json` shows both. Then upgrade. Users sign in again to get a token with the audience.
 
+**Change proposals.** The `propose_change` MCP tool opens pull requests through the project's GitHub App. Update the App's permissions to **Contents: read and write** and **Pull requests: read and write**, and have the owner of each installation accept them. Until then proposals for that project are refused and everything else works. See [GitHub OpenSpec connections](github-openspec.md#change-proposals).
+
 Schema changes are additive, so you can roll back by setting the previous version and running the same two commands. Browsers revalidate the app on every load, so they pick up the new version at once.
 
 ## Back up
