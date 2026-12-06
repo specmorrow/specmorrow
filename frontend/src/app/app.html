@@ -1,6 +1,4 @@
-@if (isDesignSystem) {
-  <app-design-system-page />
-} @else if (auth.isLoading() || !auth.user()) {
+@if (auth.isLoading() || !auth.user()) {
   <app-landing-page />
 } @else {
   <app-workspace-page />

@@ -9,6 +9,6 @@ describe('application pages', () => {
     expect(fixture.nativeElement.querySelector('#page-title')?.textContent).toContain('Make the change');
     expect(fixture.nativeElement.querySelector('.auth-intro')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('.auth-footer')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('a[href="/design-system"]')?.textContent).toContain('Design system');
+    expect(fixture.nativeElement.querySelector('a[href="/design-system"]')).toBeNull();
   });
 });

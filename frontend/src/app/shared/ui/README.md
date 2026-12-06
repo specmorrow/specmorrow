@@ -1,6 +1,6 @@
 # Design-system workflow
 
-Use the reference page at `/design-system`, or Storybook (`npm run storybook`, <http://localhost:4400>), to review shared choices before a product screen adopts them. The frontend root is the product landing page.
+Use Storybook (`npm run storybook`, <http://localhost:4400>), to review shared choices before a product screen adopts them. The frontend root is the product landing page.
 
 ## Authentication
 
