@@ -34,7 +34,7 @@ The index SHALL record a directed reference from one baseline requirement to ano
 
 ### Requirement: `SP-K-0003` Knowledge tools answer from the latest indexed baseline of an accessible project
 
-Every knowledge tool SHALL take a project reference and SHALL answer only from that project's latest fully indexed baseline. Each response SHALL include the baseline's source commit. Access SHALL follow the project's existing rules. An inaccessible or missing project SHALL produce the same non-disclosing error.
+Every knowledge tool except the project list SHALL take a project reference and SHALL answer only from that project's latest fully indexed baseline. Each response SHALL include the baseline's source commit. Access SHALL follow the project's existing rules. An inaccessible or missing project SHALL produce the same non-disclosing error.
 
 #### Scenario: A member queries their project
 - **WHEN** a project member calls a knowledge tool for their project
@@ -55,6 +55,26 @@ For a caller who holds only the external reviewer role, every knowledge tool res
 #### Scenario: External reviewer reads a requirement
 - **WHEN** an external reviewer with project access requests a requirement that has scenarios
 - **THEN** the response contains its ID, title and requirement text, and contains no scenario content
+
+### Requirement: `SP-K-0018` The project list shows which projects a caller can ask about
+
+The project list tool SHALL take no project reference and SHALL return every project the caller can access under the existing project access rules, each with its reference, name, whether the caller is a member, and its latest indexed baseline's source commit or a note that none exists. It SHALL NOT return a project the caller cannot access. The list SHALL be in name order.
+
+#### Scenario: A member lists their projects
+- **WHEN** a member who has joined two projects calls the project list
+- **THEN** exactly those two are returned in name order, each marked as joined and with its baseline commit
+
+#### Scenario: A project without an indexed baseline is still listed
+- **WHEN** a member's project has no indexed baseline yet
+- **THEN** it is listed with a note that no baseline is available
+
+#### Scenario: An administrator sees every project
+- **WHEN** an administrator who has joined none of the projects calls the project list
+- **THEN** every non-deleted project is returned, each marked as not joined
+
+#### Scenario: Inaccessible projects are not revealed
+- **WHEN** a caller with access to one project calls the project list while other projects exist
+- **THEN** only the accessible project is returned and nothing indicates that others exist
 
 ### Requirement: `SP-K-0005` The capability catalogue lists every capability compactly
 
@@ -150,7 +170,7 @@ Each knowledge tool response SHALL stay within a fixed size limit. When results 
 
 ### Requirement: `SP-K-0012` Knowledge tools are available to AI clients over authenticated MCP
 
-The system SHALL expose the knowledge tools as Model Context Protocol tools over HTTP. Callers SHALL present a valid identity-provider token, and the system SHALL publish OAuth protected-resource metadata that names the identity provider. The tools SHALL be read-only and SHALL NOT call any language model.
+The system SHALL expose the knowledge tools as Model Context Protocol tools over HTTP. Callers SHALL present a valid identity-provider token, and the system SHALL publish OAuth protected-resource metadata that names the identity provider. Every tool except the change proposal tool SHALL be read-only. No tool SHALL call a language model.
 
 #### Scenario: Client discovers how to authenticate
 - **WHEN** an MCP client calls the endpoint without a token
@@ -158,4 +178,96 @@ The system SHALL expose the knowledge tools as Model Context Protocol tools over
 
 #### Scenario: Authenticated client lists tools
 - **WHEN** an MCP client with a valid token lists tools
-- **THEN** it receives the catalogue, search, read, related, open-changes and conflict-check tools with their input schemas
+- **THEN** it receives the project list, catalogue, search, read, related, open-changes, conflict-check and change-proposal tools with their input schemas
+
+### Requirement: `SP-K-0013` An agreed draft becomes a change pull request
+
+The change proposal tool SHALL open one pull request that adds the drafted change files under `openspec/changes/<name>/`, against the default branch. It SHALL NOT merge, and its description SHALL name the requester by display name only. It SHALL create nothing when the conflict check finds an unknown target, an existing requirement being added, a duplicate ID or a dangling reference. Other findings SHALL be listed in the description.
+
+#### Scenario: A clear draft opens a pull request
+- **WHEN** a member proposes a change named `add-cover-limits` with a proposal and one delta spec that raises no blocking finding
+- **THEN** a pull request adding exactly those files under `openspec/changes/add-cover-limits/` is opened against the default branch, and the response gives its number and link
+
+#### Scenario: Blocking finding stops the proposal
+- **WHEN** a member proposes a delta that modifies a requirement the baseline does not define
+- **THEN** no pull request is created and the response lists the finding
+
+#### Scenario: Advisory findings travel with the pull request
+- **WHEN** a member proposes a change that another open pull request also modifies
+- **THEN** the pull request is opened and its description names the other pull request
+
+#### Scenario: The change name is already in use
+- **WHEN** the repository already has a change folder, or an open proposal branch, with the requested name and different content
+- **THEN** the request is rejected, names the existing pull request when there is one, and creates nothing
+
+#### Scenario: Repeating a proposal does not duplicate it
+- **WHEN** a member sends the same project, name and content again after the pull request was opened
+- **THEN** the response returns the pull request that already exists and no second one is opened
+
+#### Scenario: The pull request appears in Specmorrow
+- **WHEN** the next discovery of open change pull requests runs after a proposal
+- **THEN** the pull request is listed as an open change of the project
+
+### Requirement: `SP-K-0017` Proposed files are limited to one change folder
+
+The change name SHALL be lowercase words joined by hyphens. The files SHALL be `proposal.md`, optionally `design.md` and `tasks.md`, and at least one `specs/<capability>/spec.md`. Any other path SHALL be rejected, and so SHALL a total size above 256 KB.
+
+#### Scenario: Files outside the change folder are refused
+- **WHEN** a member proposes a file whose path leaves `openspec/changes/<name>/`
+- **THEN** the request is rejected as invalid and nothing is created in the repository
+
+#### Scenario: Oversized proposal is refused
+- **WHEN** a member proposes files whose total size is above 256 KB
+- **THEN** the request is rejected as invalid and nothing is created in the repository
+
+### Requirement: `SP-K-0014` Only project members may propose
+
+The change proposal tool SHALL be available only to the project's owner or an active member who does not hold only the external reviewer role. An administrator who has not joined the project SHALL NOT propose. A caller who cannot access the project SHALL receive the same non-disclosing error as for the knowledge tools. A caller who can access the project but may not propose SHALL be told so and nothing SHALL be created.
+
+#### Scenario: External reviewer cannot propose
+- **WHEN** a caller who holds only the external reviewer role proposes a change for a project they can access
+- **THEN** the request is refused as not permitted and nothing is created
+
+#### Scenario: Administrator who has not joined cannot propose
+- **WHEN** an administrator who is not the owner or a member of a project proposes a change for it
+- **THEN** the request is refused as not permitted and nothing is created
+
+#### Scenario: Non-member is not told the project exists
+- **WHEN** a caller who cannot access a project proposes a change for it
+- **THEN** the error is identical to the one for a project reference that does not exist
+
+### Requirement: `SP-K-0015` The assistant is guided to clarify before proposing
+
+The system SHALL offer an MCP prompt that instructs the assistant to interview the requester until the purpose, scope, affected requirements and open questions are settled, to check the draft for conflicts, to show the requester the files and findings, and to propose only after the requester confirms. The prompt SHALL state that drafts must contain specification text only and no restricted data.
+
+#### Scenario: Client lists the guided prompt
+- **WHEN** an authenticated MCP client lists prompts
+- **THEN** the change proposal prompt is listed with a description of what it guides
+
+#### Scenario: The prompt requires confirmation
+- **WHEN** a client fetches the change proposal prompt
+- **THEN** its text tells the assistant to ask for confirmation before calling the change proposal tool
+
+### Requirement: `SP-K-0016` A failed proposal leaves no half-made change
+
+When opening the pull request fails after the branch exists, the system SHALL remove the branch it created and SHALL report the failure so the member can try again. A refusal by GitHub for a missing permission SHALL be reported as a configuration problem, not as a problem with the draft.
+
+#### Scenario: Pull request creation fails
+- **WHEN** the branch and commit are made but GitHub refuses to open the pull request
+- **THEN** the branch is deleted, no pull request exists, and the response says the proposal can be sent again
+
+#### Scenario: The App lacks write permission
+- **WHEN** the project's GitHub App installation has not accepted the write permissions
+- **THEN** the response says the repository connection is not set up for proposals, and nothing is created
+
+### Requirement: `SP-K-0019` The GitHub App does not approve a pull request it opened
+
+GitHub does not let an author approve its own pull request. The system SHALL therefore NOT attempt the GitHub approval of `SP-RV-0057` for a pull request that it opened for a proposal. The approval outcome of such a pull request SHALL be reported as not attempted, never as refused. Decisions on its requirements SHALL be saved and shown as for any other pull request.
+
+#### Scenario: A fully approved proposal gets no App approval
+- **WHEN** every requirement of a pull request that Specmorrow opened for a proposal is approved
+- **THEN** no GitHub review is submitted, the approval outcome is not attempted, and the page does not say that GitHub refused the approval
+
+#### Scenario: Other pull requests are unchanged
+- **WHEN** every requirement of a pull request that a person opened is approved
+- **THEN** the approval of `SP-RV-0057` is submitted as before
