@@ -15,6 +15,7 @@ import java.util.regex.Pattern;
 
 import com.specmorrow.account.AccountDirectory;
 import com.specmorrow.infra.configuration.github.GitHubChangeProposalWriteService;
+import com.specmorrow.infra.configuration.github.GitHubClientException;
 import com.specmorrow.openspec.entity.GitHubRepositoryBinding;
 import com.specmorrow.openspec.exception.ChangeProposalException;
 import com.specmorrow.openspec.exception.InvalidKnowledgeRequestException;
@@ -92,7 +93,8 @@ public class ChangeProposalService {
                     "Propose change: " + name, body(name, requester(subject), valid.keySet(), advisory)));
         } catch (final RuntimeException failure) {
             claims.release(claim.claim());
-            log.warn("Opening the change proposal {} failed: {}", name, failure.getClass().getSimpleName());
+            log.warn("Opening the change proposal {} failed: {}", name, failure instanceof GitHubClientException refused
+                    ? "GitHub answered " + refused.statusCode() : failure.getClass().getSimpleName());
             throw new ChangeProposalException(HttpStatus.BAD_GATEWAY,
                     "The pull request could not be opened and nothing was left behind; send the proposal again");
         }

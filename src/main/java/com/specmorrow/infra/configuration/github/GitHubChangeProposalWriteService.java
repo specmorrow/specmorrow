@@ -76,9 +76,10 @@ public class GitHubChangeProposalWriteService {
                     owner, repository, Map.of("base_tree", baseTree, "tree", entries))), "sha");
             final String commit = string(outbound.execute(() -> client.createCommit(authorization, ACCEPT, USER_AGENT, API_VERSION,
                     owner, repository, Map.of("message", "Propose change " + name, "tree", tree, "parents", List.of(head)))), "sha");
-            outbound.execute(() -> client.createRef(authorization, ACCEPT, USER_AGENT, API_VERSION, owner, repository,
-                    Map.of("ref", "refs/heads/specmorrow/" + name, "sha", commit)));
+            // A timeout on createRef can still have created the branch, so the cleanup covers it as well.
             try {
+                outbound.execute(() -> client.createRef(authorization, ACCEPT, USER_AGENT, API_VERSION, owner, repository,
+                        Map.of("ref", "refs/heads/specmorrow/" + name, "sha", commit)));
                 final Map<String, Object> pr = outbound.execute(() -> client.createPullRequest(authorization, ACCEPT, USER_AGENT,
                         API_VERSION, owner, repository, Map.of("title", request.title(), "head", "specmorrow/" + name,
                                 "base", request.defaultBranch(), "body", request.body(), "draft", false)));
