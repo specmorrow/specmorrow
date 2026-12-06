@@ -117,7 +117,7 @@ docker build -t specmorrow-base infra/backend-base
 
 To run your own build, set `SPECMORROW_VERSION=latest` in `.env`.
 
-Every push to `main` publishes `ghcr.io/specmorrow/specmorrow:<commit sha>` and `:main` through `publish.yml` (called from `.github/workflows/main.yml`, with the built-in `GITHUB_TOKEN`). Cut a release by running `./gradlew release` locally as a maintainer who may push to `main`: it moves `[Unreleased]` in `CHANGELOG.md` under the version, tags it (the tag push adds the `:<tag>` image) and bumps the version in `gradle.properties`. After the first publish, set the package visibility to public.
+Every successful merge to `main` builds and publishes `ghcr.io/specmorrow/specmorrow:<commit sha>` and `:main`. CI then tags that tested commit with the version in `gradle.properties`, publishes the `:<version>` image and creates a GitHub Release after the image succeeds. Pull requests must carry a `CHANGELOG.md` section for that version; after it is tagged, the next pull request must bump the version. The build checks both. CI uses the built-in `GITHUB_TOKEN` and does not push commits to protected `main`. Maintainers can still run `./gradlew release` locally when needed. After the first publish, set the package visibility to public.
 
 ## Testing
 

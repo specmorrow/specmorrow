@@ -3,10 +3,16 @@
 All notable changes to Specmorrow are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/). The version is `version` in `gradle.properties`.
 
+Write your entries under `## Unreleased`, in the pull request, grouped as `### Added`, `### Changed` or `### Fixed`. The Version workflow moves them under the
+next version when the pull request title changes or the branch is pushed, and leaves `## Unreleased` empty. A pull request without entries gets one line from its title.
+
 ## Unreleased
+
+## 1.8.0 - 2026-12-07
 
 ### Added
 
+- Successful main builds now cut a version tag, publish the tagged image, and create a GitHub Release.
 - Change requests link to the proposals that created them (`link-change-requests-to-proposals`, work in progress).
 
 ## 1.7.1 - 2026-12-06
