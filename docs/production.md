@@ -101,7 +101,7 @@ Back up the `postgres` volume and, with the bundled Keycloak, the `keycloak-post
 
 ```sh
 docker build -t specmorrow-base infra/backend-base
-./gradlew jibDockerBuild   # specmorrow/specmorrow:latest and :<commit sha> in the local Docker daemon
+./gradlew jibDockerBuild   # ghcr.io/specmorrow/specmorrow:latest and :<commit sha> in the local Docker daemon
 ```
 
 Then set `SPECMORROW_VERSION=latest` in `.env`. The build needs JDK 25; the Gradle build downloads Node itself.
