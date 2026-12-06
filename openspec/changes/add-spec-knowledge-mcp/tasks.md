@@ -14,10 +14,10 @@
 
 ## 3. Parsing
 
-- [ ] 3.1 Extract the fence-aware line scanning from `RequirementAnchors` into the `openspec` module and make `RequirementAnchors` use it. Verify the existing review unit tests and itests still pass unchanged.
-- [ ] 3.2 Implement `SpecRequirementParser` for main specs (design D3): ID, title, body, scenarios, ordinal, purpose and sidebar label. Verify with unit tests covering an ID and no ID, fenced headings ignored, and a missing Purpose. Add a jqwik property test proving that fenced content never yields requirements (SP-K-0001).
-- [ ] 3.3 Implement reference extraction: ID mentions resolve to defined IDs, with no self-mentions and no unknown IDs. Verify with unit tests for SP-K-0002 scenarios.
-- [ ] 3.4 Move delta parsing (ADDED/MODIFIED/REMOVED/RENAMED into operations) so the conflict checks can use it from `openspec`. Verify with unit tests for each operation, including RENAMED FROM/TO.
+- [x] 3.1 Extract the fence-aware line scanning from `RequirementAnchors` into the `openspec` module and make `RequirementAnchors` use it. Verify the existing review unit tests and itests still pass unchanged.
+- [x] 3.2 Implement `SpecRequirementParser` for main specs (design D3): ID, title, body, scenarios, ordinal, purpose and sidebar label. Verify with unit tests covering an ID and no ID, fenced headings ignored, and a missing Purpose. Add a jqwik property test proving that fenced content never yields requirements (SP-K-0001).
+- [x] 3.3 Implement reference extraction: ID mentions resolve to defined IDs, with no self-mentions and no unknown IDs. Verify with unit tests for SP-K-0002 scenarios.
+- [x] 3.4 Move delta parsing (ADDED/MODIFIED/REMOVED/RENAMED into operations) so the conflict checks can use it from `openspec`. Verify with unit tests for each operation, including RENAMED FROM/TO.
 
 ## 4. Index persistence
 

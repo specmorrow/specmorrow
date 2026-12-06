@@ -10,9 +10,9 @@ import java.util.regex.Pattern;
 
 import com.specmorrow.common.fingerprint.ContentFingerprint;
 import com.specmorrow.dto.OpenSpecSnapshotFileDto;
+import com.specmorrow.openspec.service.FencedLines;
 
 public final class RequirementAnchors {
-    private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})(.*)$");
     private static final Pattern SECTION = Pattern.compile("^ {0,3}##\\s+(ADDED|MODIFIED|REMOVED|RENAMED)\\b.*", Pattern.CASE_INSENSITIVE);
     private static final Pattern REQUIREMENT = Pattern.compile("^ {0,3}###\\s+Requirement:\\s*(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
 
@@ -40,26 +40,17 @@ public final class RequirementAnchors {
         final Map<String, Anchor> anchors = new LinkedHashMap<>();
         boolean operation = baseline;
         String sectionName = null;
-        char fence = 0;
-        int fenceLength = 0;
         String heading = null;
         final List<String> section = new ArrayList<>();
-        for (final String line : file.getContent().split("\\R", -1)) {
-            final Matcher delimiter = FENCE.matcher(line);
-            if (fence != 0) {
+        for (final FencedLines.Line scanned : FencedLines.scan(file.getContent())) {
+            final String line = scanned.text();
+            if (scanned.code()) {
                 if (heading != null) {
                     section.add(line);
                 }
-                if (delimiter.matches() && delimiter.group(1).charAt(0) == fence
-                        && delimiter.group(1).length() >= fenceLength && delimiter.group(2).isBlank()) {
-                    fence = 0;
-                }
                 continue;
             }
-            if (delimiter.matches() && !(delimiter.group(1).charAt(0) == '`' && delimiter.group(2).contains("`"))) {
-                fence = delimiter.group(1).charAt(0);
-                fenceLength = delimiter.group(1).length();
-            } else if (line.matches("^ {0,3}##\\s+.*")) {
+            if (line.matches("^ {0,3}##\\s+.*")) {
                 save(anchors, file.getPath(), heading, section, sectionName);
                 heading = null;
                 section.clear();
