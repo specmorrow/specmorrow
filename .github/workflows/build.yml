@@ -4,6 +4,8 @@ name: Build
 on:
   pull_request:
   workflow_call:
+  # version.yml dispatches this for the commit it pushes: a GITHUB_TOKEN push starts no pull_request run.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,11 +34,16 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7.2.0
         with:
           node-version-file: frontend/.nvmrc
       - run: npx --yes @fission-ai/openspec@1.5.0 validate --all --no-interactive
       - run: scripts/check-spec-conventions.sh openspec/specs/*/spec.md
+      - name: Check release version and changelog
+        if: github.event_name == 'pull_request'
+        run: scripts/check-release-version.sh
 
   distribution:
     runs-on: ubuntu-24.04

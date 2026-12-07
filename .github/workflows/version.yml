@@ -1,0 +1,49 @@
+# Bumps the version from the pull request's Conventional Commits title and stamps the entries the author wrote under
+# `## Unreleased` in CHANGELOG.md into that version's section (scripts/bump-version.sh). main.yml then tags the merge commit. Needs no token beyond GITHUB_TOKEN, so main needs no bypass actor.
+# A push by GITHUB_TOKEN does not start other workflows, so this dispatches the build for the new commit itself.
+name: Version
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: version-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  bump:
+    # Forks cannot be pushed to with GITHUB_TOKEN.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+          fetch-depth: 0
+      - name: Bump the version and the changelog
+        env:
+          # The title is untrusted input: pass it through the environment, never into the script text.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: scripts/bump-version.sh "$TITLE"
+      - name: Commit and push
+        id: push
+        env:
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          if git diff --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore: bump version to $(sed -n 's/^version=//p' gradle.properties)"
+          git push origin "HEAD:$BRANCH"
+          echo "pushed=true" >>"$GITHUB_OUTPUT"
+      - name: Run the build for the new commit
+        if: steps.push.outputs.pushed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: gh workflow run build.yml --ref "$BRANCH"

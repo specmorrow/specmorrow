@@ -77,7 +77,7 @@ if (!providers.gradleProperty('skipFrontend').present) {
 // Jib cannot install packages, so the base image adds the git CLI that GitSourceCache needs (ADR sp-029);
 // build it from infra/backend-base, or pass -PjibBaseImage=<registry image>.
 // The tags stay lazy: resolving them while configuring would run git on every build.
-def githubTag = providers.environmentVariable('GITHUB_REF_NAME')
+def githubTag = providers.environmentVariable('SPECMORROW_IMAGE_TAG').orElse(providers.environmentVariable('GITHUB_REF_NAME'))
 def gitSha = providers.exec { commandLine 'git', 'rev-parse', 'HEAD'; ignoreExitValue = true }.standardOutput.asText.map { it.trim() }
 
 jib {
@@ -103,7 +103,7 @@ jib {
     }
 }
 
-// Run ./gradlew release locally as a maintainer: it stamps CHANGELOG.md, tags the version (the tag push starts publish.yml) and bumps it.
+// Maintainers can still run ./gradlew release locally; CI tags versions committed through PRs.
 release {
     preTagCommitMessage = "Removing SNAPSHOT [skip ci]"
     tagCommitMessage = "Release tag"
