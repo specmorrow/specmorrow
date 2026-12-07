@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.specmorrow.account.configuration.KeycloakAdminProperties;
 import com.specmorrow.account.exception.AccountNotFoundException;
+import lombok.RequiredArgsConstructor;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -12,6 +13,7 @@ import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.web.client.RestClient;
 
 @Component
+@RequiredArgsConstructor
 public class KeycloakAdminClient {
     private static final ParameterizedTypeReference<List<Map<String, Object>>> USER_LIST =
             new ParameterizedTypeReference<>() { };
@@ -19,11 +21,6 @@ public class KeycloakAdminClient {
             new ParameterizedTypeReference<>() { };
     private final KeycloakAdminProperties properties;
     private final RestClient client;
-
-    public KeycloakAdminClient(final KeycloakAdminProperties properties) {
-        this.properties = properties;
-        this.client = RestClient.builder().baseUrl(properties.baseUrl()).build();
-    }
 
     public List<Map<String, Object>> users() {
         return client.get()
