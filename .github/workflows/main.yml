@@ -13,8 +13,9 @@ jobs:
 
   publish:
     needs: build
+    # publish.yml's tag-only release job asks for contents: write; the caller must allow it even though that job is skipped on main.
     permissions:
-      contents: read
+      contents: write
       packages: write
     uses: ./.github/workflows/publish.yml
 

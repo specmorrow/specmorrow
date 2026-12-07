@@ -8,6 +8,10 @@ next version when the pull request title changes or the branch is pushed, and le
 
 ## Unreleased
 
+### Fixed
+
+- The main workflow is valid again: the publish call allows the `contents: write` its release job requests.
+
 ## 1.7.2 - 2026-12-07
 
 ### Added
