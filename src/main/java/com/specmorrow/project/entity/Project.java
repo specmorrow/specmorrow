@@ -3,7 +3,7 @@ package com.specmorrow.project.entity;
 import java.time.Instant;
 
 import com.specmorrow.common.entity.AbstractModifyEntity;
-import com.specmorrow.common.reference.GeneratedInternalRef;
+import com.specmorrow.common.reference.HasInternalRef;
 import com.specmorrow.common.reference.ReferenceType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -26,11 +26,20 @@ import static lombok.AccessLevel.PROTECTED;
                 @UniqueConstraint(name = "UQ_PROJECTS_INTERNAL_REF", columnNames = "internal_ref"))
 @Getter
 @NoArgsConstructor(access = PROTECTED)
-public class Project extends AbstractModifyEntity {
+public class Project extends AbstractModifyEntity implements HasInternalRef {
     @NaturalId
-    @GeneratedInternalRef(referenceType = ReferenceType.PROJECT)
     @Column(name = "internal_ref", nullable = false, length = 64, updatable = false)
     private String internalRef;
+
+    @Override
+    public ReferenceType referenceType() {
+        return ReferenceType.PROJECT;
+    }
+
+    @Override
+    public void internalRef(final String internalRef) {
+        this.internalRef = internalRef;
+    }
 
     @Column(nullable = false, length = 255)
     private String name;

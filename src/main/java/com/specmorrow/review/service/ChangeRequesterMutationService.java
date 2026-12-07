@@ -73,6 +73,7 @@ public class ChangeRequesterMutationService {
         final Instant now = Instant.now();
         requesters.findByProjectAndChangeNameAndDeletedAtAfter(project, change, now).ifPresent(previous -> {
             previous.delete(now);
+            // sp-046: flush so the soft-delete reaches the database before the insert below; Hibernate would run the insert first.
             requesters.saveAndFlush(previous);
         });
         return reads.dto(requesters.saveAndFlush(new ChangeRequester(project, change, requester, subject, claim.claimedId())));

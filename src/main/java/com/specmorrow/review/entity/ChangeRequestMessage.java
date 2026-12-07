@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 
 import com.specmorrow.common.entity.AbstractModifyEntity;
-import com.specmorrow.common.reference.GeneratedInternalRef;
+import com.specmorrow.common.reference.HasInternalRef;
 import com.specmorrow.common.reference.ReferenceType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -25,11 +25,20 @@ import static lombok.AccessLevel.PROTECTED;
 @Table(name = "change_request_message")
 @Getter
 @NoArgsConstructor(access = PROTECTED)
-public class ChangeRequestMessage extends AbstractModifyEntity {
+public class ChangeRequestMessage extends AbstractModifyEntity implements HasInternalRef {
     // Null on messages saved before message references existed.
-    @GeneratedInternalRef(referenceType = ReferenceType.COMMENT)
     @Column(name = "internal_ref", length = 64, updatable = false)
     private String internalRef;
+
+    @Override
+    public ReferenceType referenceType() {
+        return ReferenceType.COMMENT;
+    }
+
+    @Override
+    public void internalRef(final String internalRef) {
+        this.internalRef = internalRef;
+    }
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "thread_id", nullable = false, updatable = false)

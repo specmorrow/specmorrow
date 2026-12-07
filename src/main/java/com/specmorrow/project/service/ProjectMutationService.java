@@ -79,8 +79,8 @@ public class ProjectMutationService {
         if (normalizedName.isBlank() || normalizedName.length() > 255) {
             throw new InvalidProjectNameException();
         }
-        final Project project = projects.saveAndFlush(new Project(normalizedName, ownerSubject));
-        final ProjectMember owner = members.saveAndFlush(new ProjectMember(project, ownerSubject));
+        final Project project = projects.save(new Project(normalizedName, ownerSubject));
+        final ProjectMember owner = members.save(new ProjectMember(project, ownerSubject));
         if (claim.claimedId() != null) {
             outcomes.save(new ProjectOperationOutcome(claim.claimedId(), project, owner));
         }
@@ -145,7 +145,7 @@ public class ProjectMutationService {
                                 project, memberSubject, Instant.now())
                         .orElseGet(
                                 () ->
-                                        members.saveAndFlush(
+                                        members.save(
                                                 new ProjectMember(project, memberSubject)));
         if (claim.claimedId() != null) {
             outcomes.save(new ProjectOperationOutcome(claim.claimedId(), project, member));

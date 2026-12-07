@@ -2,13 +2,11 @@ package com.specmorrow.common.entity;
 
 import java.time.Instant;
 
+import com.specmorrow.common.reference.SequencedId;
 import jakarta.persistence.Column;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.MappedSuperclass;
-import jakarta.persistence.SequenceGenerator;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,10 +19,10 @@ import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 /**
- * A database sequence assigns the id before insert so {@code GeneratedInternalRef} can use it in
- * the same insert statement (see openspec/specs/service-internal-reference/spec.md). The PostgreSQL
- * sequence {@code specmorrow_seq} is created in {@code v1.1.xml}; its increment matches the
- * allocation size below.
+ * A database sequence assigns the id at {@code persist()} so {@code SequencedId} can mint the
+ * {@code internalRef} from it in the same step (see openspec/specs/service-internal-reference/spec.md).
+ * The PostgreSQL sequence {@code specmorrow_seq} is created in {@code v1.1.xml}; its increment
+ * matches the generator's allocation size.
  *
  * <p>Entity equality is based on persisted identity. Unsaved entities compare equal only to
  * themselves, and the constant hash code remains stable when persistence assigns an id (see
@@ -39,11 +37,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @EntityListeners(AuditingEntityListener.class)
 public abstract class AbstractCreateEntity {
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "specmorrow_seq")
-    @SequenceGenerator(
-            name = "specmorrow_seq",
-            sequenceName = "specmorrow_seq",
-            allocationSize = 50)
+    @SequencedId
     @Column(columnDefinition = "BIGINT")
     private Long id;
 
