@@ -2,7 +2,7 @@
 
 ## Context
 
-The Gradle release plugin and JetBrains changelog plugin are already configured. `preTagCommit` stamps the `Unreleased` changelog section, the release plugin tags the version in `gradle.properties`, then commits the next version. `main.yml` currently builds and publishes the moving image. `publish.yml` publishes a versioned image on tag pushes. This repository has no bot PAT, and its main ruleset requires pull requests, so Carepool's post-merge Gradle release lifecycle cannot run here unchanged.
+The Gradle release plugin and JetBrains changelog plugin are already configured. `preTagCommit` stamps the `Unreleased` changelog section, the release plugin tags the version in `gradle.properties`, then commits the next version. `main.yml` currently builds and publishes the moving image. `publish.yml` publishes a versioned image on tag pushes. This repository has no bot PAT, and its main ruleset requires pull requests, so a post-merge Gradle release lifecycle cannot run here unchanged.
 
 ## Goals / Non-Goals
 
