@@ -8,6 +8,8 @@ next version when the pull request title changes or the branch is pushed, and le
 
 ## Unreleased
 
+## 1.7.3 - 2026-12-07
+
 ### Fixed
 
 - The main workflow is valid again: the publish call allows the `contents: write` its release job requests.
@@ -19,11 +21,13 @@ next version when the pull request title changes or the branch is pushed, and le
 - Successful main builds now cut a version tag, publish the tagged image, and create a GitHub Release.
 - Change requests link to the proposals that created them (`link-change-requests-to-proposals`, work in progress).
 
+
 ## 1.7.1 - 2026-12-06
 
 ### Fixed
 
 - Proposal calls to GitHub got the default 1 second time limit and failed with a 504 against a real repository. They now have their own time limiters, and a branch left behind by a failed `createRef` is removed.
+
 
 
 
@@ -35,11 +39,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 1.6.0 - 2026-12-06
 
 ### Added
 
 - Spec knowledge MCP tools, protected-resource metadata and client documentation.
+
 
 
 
@@ -51,6 +57,7 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 1.4.0 - 2026-12-06
 
 ### Added
@@ -59,11 +66,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 1.3.0 - 2026-12-06
 
 ### Added
 
 - Parsing of main specs, references and deltas for the spec knowledge index.
+
 
 
 
@@ -79,11 +88,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 1.1.0 - 2026-12-06
 
 ### Added
 
 - The MCP server dependency and the `/mcp` endpoint, with ADR sp-041 and the `SP-K` requirement prefix.
+
 
 
 
@@ -99,11 +110,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 1.0.1 - 2026-12-06
 
 ### Changed
 
 - Every push to main publishes the image as `:sha` and `:main`. Releases are cut locally with `./gradlew release`, and the tag push adds the `:tag` image.
+
 
 
 
@@ -115,11 +128,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.15.2 - 2026-12-03
 
 ### Fixed
 
 - The local Keycloak admin has a complete profile, so sign-in works.
+
 
 
 
@@ -131,11 +146,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.15.0 - 2026-12-03
 
 ### Added
 
 - One container image that serves the app and the API, with a bundled Keycloak or an existing one.
+
 
 
 
@@ -147,11 +164,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.13.0 - 2026-11-14
 
 ### Added
 
 - A confirmation step before a pull request is approved, and the approval's GitHub status.
+
 
 
 
@@ -163,11 +182,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.11.0 - 2026-11-09
 
 ### Added
 
 - Tokens from several Keycloak issuers are trusted.
+
 
 
 
@@ -179,11 +200,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.9.0 - 2026-10-25
 
 ### Added
 
 - Requirement reviews with decisions, discussion threads and decision imports.
+
 
 
 
@@ -195,11 +218,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.7.0 - 2026-10-16
 
 ### Added
 
 - GitHub App connections that import OpenSpec snapshots from connected repositories.
+
 
 
 
@@ -211,11 +236,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.5.0 - 2026-10-16
 
 ### Added
 
 - Projects and their members. Administrators create projects and manage membership; owners and administrators rename them.
+
 
 
 
@@ -227,6 +254,7 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.3.0 - 2026-10-13
 
 ### Added
@@ -235,11 +263,13 @@ next version when the pull request title changes or the branch is pushed, and le
 
 
 
+
 ## 0.2.0 - 2026-10-13
 
 ### Added
 
 - PostgreSQL persistence with auditing and idempotency keys.
+
 
 
 
