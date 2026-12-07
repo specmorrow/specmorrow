@@ -29,12 +29,15 @@ Specmorrow modules SHALL use the N-tier package structure: `api`, `entity`, `rep
 * Handwritten `@RequestMapping` declarations SHALL only appear on `@RestController` or `@FeignClient` types. Method-level mappings generated on the OpenAPI `*Api` interfaces are an allowed generator output and SHALL be implemented by a concrete `*Controller` annotated with `@RestController`.
 * Exceptions crossing application boundaries SHALL be specific exception types named `*Exception`; generic `Exception` SHALL NOT be thrown.
 
-An injection style is not decided here: it does not specify an injection style, and Specmorrow's current instructions on field injection and `@RequiredArgsConstructor` require a separate clarification.
+* A transaction SHALL be declared with `@Transactional`. A service SHALL NOT manage one with `TransactionTemplate`, except where an operation must commit a transaction of its own that no annotated method can give (for example a service that holds no transaction while it calls GitHub, and commits per step).
+
+Amended 2026-12-08: dependencies SHALL be injected through the constructor. A Spring bean (a service, component, controller, or a bean of the integration tests) declares them as `private final` fields and gets its constructor from Lombok's `@RequiredArgsConstructor` (`lombok.config` copies `@Qualifier` and `@Value` onto the constructor parameter). It SHALL NOT use `@Autowired` on a field of a bean in `src/main`, and SHALL NOT write a constructor that only assigns its parameters. A handwritten constructor is for one that does more than assign (it builds a value from its parameters, or passes an argument to `super`). A test class gets its beans with `@Autowired` fields, as JUnit instantiates it. This replaces the earlier note that no injection style was decided. The code in `src/main` already follows it: no field injection, and the two handwritten constructors (`RuntimeConfigController`, `GitSourceCache`) do more than assign.
 
 ## Consequences
 
 * New and touched modules follow one Spring structure while retaining the selected Specmorrow package names.
 * Some existing project code needs incremental alignment, including explicit repository annotations and MapStruct mapping.
+* `PullRequestMutationService` and `BaselineIndexBackfill` use `TransactionTemplate`; each should state why in a comment, or move to `@Transactional`, when next touched.
 * These conventions are adopted for Specmorrow; other organizations' proposals are not treated as Specmorrow decisions.
 
 ## Links
