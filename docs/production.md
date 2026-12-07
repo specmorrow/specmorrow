@@ -81,7 +81,7 @@ The Compose file sets everything the app needs from `.env`:
 
 The app reads its sign-in settings from `/runtime-config.js`, which the backend serves from `KEYCLOAK_URL`. The browser goes to Keycloak directly. The backend reaches PostgreSQL inside the Compose network, and Keycloak at `KEYCLOAK_INTERNAL_URL` (by default the bundled Keycloak inside the network).
 
-The container runs as user `10001`. The Git source cache lives in the `git-cache` volume.
+The container runs as user `10001` on a distroless Java 25 runtime: it has no shell or package manager, so `docker exec ... sh` does not work. Use the logs, or run a separate debug image, to investigate. Native Git is included for repository imports. The Git source cache lives in the `git-cache` volume.
 
 ## Upgrade and roll back
 
@@ -110,5 +110,7 @@ Back up the `postgres` volume and, with the bundled Keycloak, the `keycloak-post
 docker build -t specmorrow-base infra/backend-base
 ./gradlew jibDockerBuild   # ghcr.io/specmorrow/specmorrow:latest and :<commit sha> in the local Docker daemon
 ```
+
+The base image is a multi-stage build: Git comes from a pinned Debian 13 builder, and the runtime stage is a digest-pinned distroless image. To check the result, run `infra/backend-base/smoke-test.sh ghcr.io/specmorrow/specmorrow:latest`; CI runs the same check before it publishes.
 
 Then set `SPECMORROW_VERSION=latest` in `.env`. The build needs JDK 25; the Gradle build downloads Node itself.

@@ -29,6 +29,10 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build the base image
         run: docker build -t specmorrow-base infra/backend-base
+      - name: Smoke-test the image
+        run: |
+          ./gradlew jibDockerBuild
+          infra/backend-base/smoke-test.sh "ghcr.io/specmorrow/specmorrow:$GITHUB_SHA"
       - name: Build and push the image
         run: ./gradlew jib
 
