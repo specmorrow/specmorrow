@@ -1,6 +1,7 @@
 plugins {
     id 'java'
     id 'checkstyle'
+    id 'jacoco'
     alias(libs.plugins.spring.boot)
     alias(libs.plugins.openapi.generator)
     alias(libs.plugins.itest)
@@ -9,6 +10,7 @@ plugins {
     alias(libs.plugins.jib)
     alias(libs.plugins.release)
     alias(libs.plugins.changelog)
+    alias(libs.plugins.sonarqube)
 }
 
 checkstyle {
@@ -192,6 +194,29 @@ test {
 
 tasks.withType(Test).configureEach {
     useJUnitPlatform()
+}
+
+jacoco {
+    toolVersion = '0.8.14'
+}
+
+// Merges the unit and integration test coverage for SonarCloud.
+tasks.named('jacocoTestReport') {
+    executionData.setFrom(fileTree(layout.buildDirectory).include('jacoco/*.exec'))
+    reports.xml.required = true
+}
+
+sonar {
+    properties {
+        property 'sonar.host.url', 'https://sonarcloud.io'
+        property 'sonar.organization', 'specmorrow'
+        property 'sonar.projectKey', 'specmorrow_specmorrow'
+        property 'sonar.sources', 'src/main/java,frontend/src/app'
+        property 'sonar.tests', 'src/test/java,src/itest/java'
+        property 'sonar.test.inclusions', '**/*.spec.ts,**/*.stories.ts'
+        property 'sonar.exclusions', '**/generated/**,**/*.spec.ts,**/*.stories.ts'
+        property 'sonar.javascript.lcov.reportPaths', 'frontend/coverage/specmorrow-frontend/lcov.info'
+    }
 }
 
 dockerCompose {
