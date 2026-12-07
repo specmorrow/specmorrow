@@ -71,7 +71,7 @@ for line in "\n".join(entries).splitlines():
 body = "\n\n".join((f"{name}\n\n" if name else "") + "\n".join(lines) for name, lines in groups.items() if lines)
 if not body:
     body = f"### {os.environ['GROUP']}\n\n- {os.environ['TEXT']} {MARK}"
-out = f"{preamble}## Unreleased\n\n## {os.environ['NEXT']} - {date}\n\n{body}\n\n" + "\n".join(kept)
+out = f"{preamble}## Unreleased\n\n## {os.environ['NEXT']} - {date}\n\n{body}\n\n" + "".join(kept)
 open("CHANGELOG.md", "w").write(out.rstrip("\n") + "\n")
 PY
 sed -i.bak "s/^version=.*/version=$next/" gradle.properties && rm gradle.properties.bak

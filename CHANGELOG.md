@@ -8,6 +8,12 @@ next version when the pull request title changes or the branch is pushed, and le
 
 ## Unreleased
 
+## 1.8.0 - 2026-12-07
+
+### Changed
+
+- The published image runs on a distroless Java 25 runtime without a shell or package manager. Native Git, HTTPS trust and the writable Git cache for UID 10001 are kept, and CI smoke-tests the final image before it publishes.
+
 ## 1.7.3 - 2026-12-07
 
 ### Fixed
