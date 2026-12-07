@@ -18,6 +18,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static java.util.stream.Collectors.toSet;
+
 @Service
 @Transactional
 @RequiredArgsConstructor
@@ -28,34 +30,24 @@ public class AccountMutationService {
     @PreAuthorize("hasRole('ADMIN')")
     public AccountDto create(final CreateAccountRequest request) {
         if (keycloak.users().stream()
-                .anyMatch(
-                        user ->
-                                request.getUsername()
-                                        .equalsIgnoreCase((String) user.get("username")))) {
+                .anyMatch(user -> request.getUsername().equalsIgnoreCase((String) user.get("username")))) {
             throw new DuplicateAccountUsernameException();
         }
-        final Map<String, Object> user =
-                new HashMap<>(
-                        Map.of(
-                                "username",
-                                request.getUsername(),
-                                "email",
-                                request.getEmail(),
-                                "firstName",
-                                request.getFirstName(),
-                                "lastName",
-                                request.getLastName(),
-                                "enabled",
-                                false,
-                                "emailVerified",
-                                false));
+        final Map<String, Object> user = new HashMap<>(Map.of(
+                "username", request.getUsername(),
+                "email", request.getEmail(),
+                "firstName", request.getFirstName(),
+                "lastName", request.getLastName(),
+                "enabled", false,
+                "emailVerified", false
+        ));
+
         final String id = keycloak.create(user);
         keycloak.setPassword(id, request.getPassword());
-        addRoles(
-                id,
-                request.getRoles().stream()
-                        .map(Enum::name)
-                        .collect(java.util.stream.Collectors.toSet()));
+
+        addRoles(id, request.getRoles().stream()
+                .map(Enum::name)
+                .collect(toSet()));
         user.put("enabled", true);
         keycloak.update(id, user);
         return accounts.get(id);
@@ -71,17 +63,16 @@ public class AccountMutationService {
         if (id.equals(currentAccountId) && Boolean.FALSE.equals(request.getEnabled())) {
             throw new AccountSelfDisableException();
         }
+
         final Map<String, Object> user = keycloak.user(id);
         user.put("email", request.getEmail());
         user.put("firstName", request.getFirstName());
         user.put("lastName", request.getLastName());
         user.put("enabled", request.getEnabled());
         keycloak.update(id, user);
-        replaceRoles(
-                id,
-                request.getRoles().stream()
-                        .map(Enum::name)
-                        .collect(java.util.stream.Collectors.toSet()));
+        replaceRoles(id, request.getRoles().stream()
+                .map(Enum::name)
+                .collect(toSet()));
         if (request.getPassword() != null && !request.getPassword().isBlank()) {
             keycloak.setPassword(id, request.getPassword());
         }
@@ -89,10 +80,9 @@ public class AccountMutationService {
     }
 
     private void replaceRoles(final String id, final Set<String> requested) {
-        final List<Map<String, Object>> managed =
-                keycloak.roleMappings(id).stream()
-                        .filter(role -> AccountQueryService.MANAGED.contains(role.get("name")))
-                        .toList();
+        final List<Map<String, Object>> managed = keycloak.roleMappings(id).stream()
+                .filter(role -> AccountQueryService.MANAGED.contains(role.get("name")))
+                .toList();
         keycloak.removeRoles(id, managed);
         keycloak.addRoles(id, desired(requested));
     }
