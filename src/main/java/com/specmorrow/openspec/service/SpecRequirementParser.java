@@ -10,11 +10,11 @@ import com.specmorrow.common.fingerprint.ContentFingerprint;
 
 /** Parses a main spec into its requirements, scenarios, purpose and sidebar label (design D3). */
 public final class SpecRequirementParser {
-    private static final Pattern HEADING = Pattern.compile("^ {0,3}(#{1,6})\\s+(.*?)\\s*$");
-    private static final Pattern REQUIREMENT = Pattern.compile("^Requirement:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern SCENARIO = Pattern.compile("^Scenario:\\s*(.*)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern HEADING = Pattern.compile("^ {0,3}(#{1,6})(?:\\s++|$)(.*)$");
+    private static final Pattern REQUIREMENT = Pattern.compile("^Requirement:\\s*+(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCENARIO = Pattern.compile("^Scenario:\\s*+(.*)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern LEADING_ID = Pattern.compile("^`(" + SpecReferences.ID + ")`\\s*(.*)$");
-    private static final Pattern SIDEBAR_LABEL = Pattern.compile("^sidebar_label:\\s*(.+?)\\s*$");
+    private static final Pattern SIDEBAR_LABEL = Pattern.compile("^sidebar_label:\\s*+(.+)$");
 
     private SpecRequirementParser() { }
 
@@ -36,7 +36,7 @@ public final class SpecRequirementParser {
         List<String> block = null;
         for (int i = bodyStart; i <= lines.size(); i++) {
             final FencedLines.Line line = i < lines.size() ? lines.get(i) : null;
-            final Matcher heading = line != null && !line.code() ? HEADING.matcher(line.text()) : null;
+            final Matcher heading = line != null && !line.code() ? HEADING.matcher(line.text().stripTrailing()) : null;
             final boolean isHeading = heading != null && heading.matches();
             if (line == null || (isHeading && heading.group(1).length() <= 3)) {
                 if (block != null) {
@@ -74,7 +74,7 @@ public final class SpecRequirementParser {
     }
 
     private static Requirement requirement(final String path, final List<String> block, final int ordinal) {
-        final Matcher heading = HEADING.matcher(block.getFirst());
+        final Matcher heading = HEADING.matcher(block.getFirst().stripTrailing());
         heading.matches();
         final String headingText = REQUIREMENT.matcher(heading.group(2)).replaceFirst("$1").strip();
         final Heading parsed = heading(DeltaParser.capability(path), headingText);
@@ -88,7 +88,7 @@ public final class SpecRequirementParser {
         final List<String> scenarioText = new ArrayList<>();
         boolean fenced = false;
         for (final String line : block.subList(1, block.size())) {
-            final Matcher h = fenced ? null : HEADING.matcher(line);
+            final Matcher h = fenced ? null : HEADING.matcher(line.stripTrailing());
             if (h != null && h.matches() && h.group(1).length() == 4) {
                 if (scenarioName != null) {
                     scenarios.add(new Scenario(scenarioName, String.join("\n", scenarioText).strip()));
@@ -130,11 +130,17 @@ public final class SpecRequirementParser {
         return 0;
     }
 
+    private static String unquote(final String value) {
+        final int start = value.startsWith("\"") || value.startsWith("'") ? 1 : 0;
+        final int end = value.length() > start && (value.endsWith("\"") || value.endsWith("'")) ? value.length() - 1 : value.length();
+        return value.substring(start, end);
+    }
+
     private static String sidebarLabel(final List<FencedLines.Line> lines, final int bodyStart) {
         for (int i = 1; i < bodyStart - 1; i++) {
-            final Matcher label = SIDEBAR_LABEL.matcher(lines.get(i).text());
+            final Matcher label = SIDEBAR_LABEL.matcher(lines.get(i).text().stripTrailing());
             if (label.matches()) {
-                return label.group(1).replaceAll("(?:^[\"'])|(?:[\"']$)", "");
+                return unquote(label.group(1));
             }
         }
         return null;

@@ -14,26 +14,26 @@ public class SpecRequirementSearchRepository {
 
     public record Hit(long id, String capabilityPath, String requirementId, String title, String body) { }
 
+    // Static SQL: every value is a bound parameter, nothing is concatenated.
+    private static final String SQL = """
+            select r.id, r.capability_path, r.requirement_id, r.title, r.body from spec_requirement r
+            where r.snapshot_id = :snapshot
+            and (cast(:prefix as text) is null or r.capability_path like cast(:prefix as text) escape '\\')
+            and (r.requirement_id = :query or r.search @@ websearch_to_tsquery('english', :query))
+            order by (r.requirement_id = :query) desc,
+            ts_rank_cd(r.search, websearch_to_tsquery('english', :query)) desc,
+            r.capability_path, r.ordinal limit :limit
+            """;
+
     /** An exact requirement ID ranks first, then text relevance, then document order. */
     public List<Hit> search(final long snapshotId, final String query, final String capabilityPrefix, final int limit) {
-        final String prefix = capabilityPrefix == null ? "" : capabilityPrefix;
-        final String prefixFilter = prefix.isBlank()
-                ? ""
-                : " and r.capability_path like :prefix escape '\\'";
-        final String sql = "select r.id, r.capability_path, r.requirement_id, r.title, r.body from spec_requirement r"
-                + " where r.snapshot_id = :snapshot" + prefixFilter
-                + " and (r.requirement_id = :query or r.search @@ websearch_to_tsquery('english', :query))"
-                + " order by (r.requirement_id = :query) desc,"
-                + " ts_rank_cd(r.search, websearch_to_tsquery('english', :query)) desc,"
-                + " r.capability_path, r.ordinal limit :limit";
-        JdbcClient.StatementSpec statement = jdbc.sql(sql)
+        final String prefix = capabilityPrefix == null || capabilityPrefix.isBlank()
+                ? null : escapeLike(capabilityPrefix) + "%";
+        return jdbc.sql(SQL)
                 .param("snapshot", snapshotId)
                 .param("query", query.strip())
-                .param("limit", limit);
-        if (!prefixFilter.isEmpty()) {
-            statement = statement.param("prefix", escapeLike(prefix) + "%");
-        }
-        return statement
+                .param("prefix", prefix)
+                .param("limit", limit)
                 .query((rs, row) -> new Hit(rs.getLong("id"), rs.getString("capability_path"),
                         rs.getString("requirement_id"), rs.getString("title"), rs.getString("body")))
                 .list();

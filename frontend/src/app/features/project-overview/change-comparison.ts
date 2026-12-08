@@ -19,6 +19,15 @@ import { TextDiff } from '@shared/ui/text-diff/text-diff';
 import { Loading } from '@shared/ui/spinner/loading';
 import { Skeleton } from '@shared/ui/skeleton/skeleton';
 
+/** The body of the proposal's `## Why` section, up to the next level-2 heading. */
+function whySection(proposal: string): string {
+  const lines = proposal.replace(/\r\n?/g, '\n').split('\n');
+  const start = lines.findIndex(line => /^##\s+Why\s*$/.test(line));
+  if (start < 0) return '';
+  const next = lines.findIndex((line, index) => index > start && /^##\s/.test(line));
+  return lines.slice(start + 1, next < 0 ? undefined : next).join('\n').trim();
+}
+
 const deltaSpec = /\/specs\/(.+)\/spec\.md$/;
 
 /** Source lines of one requirement section, heading included, as the server stores it with a thread (SP-C-0010). */
@@ -126,7 +135,7 @@ export class ChangeComparison {
   });
   protected readonly why = computed(() => {
     const proposal = this.files().find(file => file.path.endsWith('/proposal.md'))?.content ?? '';
-    const section = /^##\s+Why\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(proposal.replace(/\r\n?/g, '\n'))?.[1].trim();
+    const section = whySection(proposal);
     return section ? markdownBlocks(section) : [];
   });
 

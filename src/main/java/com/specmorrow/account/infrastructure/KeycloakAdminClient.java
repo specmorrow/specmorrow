@@ -53,7 +53,7 @@ public class KeycloakAdminClient {
                 .getHeaders()
                 .getLocation()
                 .getPath()
-                .replaceAll(".*/", "");
+                .transform(path -> path.substring(path.lastIndexOf('/') + 1));
     }
 
     public void update(final String id, final Map<String, Object> user) {

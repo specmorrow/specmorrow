@@ -71,7 +71,7 @@ export class MentionField {
     const next = this.area().nativeElement.value;
     this.mentions.set(adjustMentions(this.value(), next, this.mentions()));
     this.value.set(next);
-    this.lookUp();
+    void this.lookUp();
   }
 
   /** Looks up the @prefix at the caret; a later lookup or edit makes an earlier answer obsolete. */

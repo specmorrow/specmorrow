@@ -1,3 +1,5 @@
+import { fenceDelimiter, headingLabel } from '@core/openspec/markdown-lines';
+
 export type DeltaOperation = 'ADDED' | 'MODIFIED' | 'REMOVED' | 'RENAMED';
 export type ScenarioStatus = 'ADDED' | 'CHANGED' | 'REMOVED' | 'UNCHANGED';
 
@@ -17,10 +19,22 @@ export interface DeltaRequirement {
 
 export { diffRows, lineDiff, paragraphDiff, type DiffLine, type DiffRow } from '@shared/ui/text-diff/diff';
 
-const fenceLine = /^ {0,3}(`{3,}|~{3,})(.*)$/;
 const sectionLine = /^ {0,3}##\s+(ADDED|MODIFIED|REMOVED|RENAMED)\b/i;
-const requirementLine = /^ {0,3}###\s+Requirement:\s*(.+?)\s*$/i;
-const scenarioLine = /^ {0,3}####\s+Scenario:\s*(.+?)\s*$/i;
+const requirementName = (line: string) => headingLabel(line, 'Requirement', 3) || undefined;
+const scenarioName = (line: string) => headingLabel(line, 'Scenario', 4) || undefined;
+
+/** A `- FROM: ### Requirement: name` or `- TO: ...` line of a RENAMED section, as [FROM|TO, name]. */
+function renameLine(line: string): [string, string] | undefined {
+  const prefix = /^\s*[-*]\s+(FROM|TO):/i.exec(line);
+  if (!prefix) return undefined;
+  let rest = line.slice(prefix[0].length).trim();
+  if (rest.startsWith('`')) rest = rest.slice(1).trimStart();
+  if (rest.startsWith('###') && /^\s/.test(rest.slice(3, 4))) rest = rest.slice(3).trimStart();
+  if (rest.slice(0, 12).toLowerCase() !== 'requirement:') return undefined;
+  rest = rest.slice(12).trim();
+  if (rest.endsWith('`')) rest = rest.slice(0, -1).trimEnd();
+  return rest ? [prefix[1].toUpperCase(), rest] : undefined;
+}
 
 const lines = (content: string) => content.replace(/\r\n?/g, '\n').split('\n');
 const trimBlank = (value: string[]) => value.join('\n').replace(/^\n+/, '').trimEnd();
@@ -33,20 +47,20 @@ export function requirementSections(content: string): RequirementSection[] {
   let current: { heading: string; operation: DeltaOperation | null; lines: string[] } | undefined;
   const save = () => { if (current) sections.push(parseSection(current.heading, current.operation, current.lines)); current = undefined; };
   for (const line of lines(content)) {
-    const delimiter = fenceLine.exec(line);
+    const delimiter = fenceDelimiter(line);
     if (fence) {
       current?.lines.push(line);
-      if (delimiter && delimiter[1][0] === fence.marker && delimiter[1].length >= fence.length && !delimiter[2].trim()) fence = undefined;
+      if (delimiter && delimiter.marker === fence.marker && delimiter.length >= fence.length && !delimiter.rest.trim()) fence = undefined;
       continue;
     }
-    if (delimiter && !(delimiter[1][0] === '`' && delimiter[2].includes('`'))) {
-      fence = { marker: delimiter[1][0], length: delimiter[1].length };
+    if (delimiter && !(delimiter.marker === '`' && delimiter.rest.includes('`'))) {
+      fence = { marker: delimiter.marker, length: delimiter.length };
     } else if (/^ {0,3}##\s+/.test(line)) {
       save(); operation = (sectionLine.exec(line)?.[1].toUpperCase() as DeltaOperation | undefined) ?? null;
       continue;
     } else if (/^ {0,3}###\s+/.test(line)) {
       save();
-      const heading = requirementLine.exec(line)?.[1];
+      const heading = requirementName(line);
       if (heading) current = { heading, operation, lines: [] };
       continue;
     }
@@ -57,8 +71,8 @@ export function requirementSections(content: string): RequirementSection[] {
 }
 
 function parseSection(heading: string, operation: DeltaOperation | null, body: string[]): RequirementSection {
-  const starts = body.flatMap((line, index) => scenarioLine.test(line) ? [index] : []);
-  const scenarios = starts.map((start, index) => ({ title: scenarioLine.exec(body[start])![1], text: trimBlank(body.slice(start + 1, starts[index + 1] ?? body.length)) }));
+  const starts = body.flatMap((line, index) => scenarioName(line) ? [index] : []);
+  const scenarios = starts.map((start, index) => ({ title: scenarioName(body[start])!, text: trimBlank(body.slice(start + 1, starts[index + 1] ?? body.length)) }));
   return { heading, operation, body: trimBlank(body.slice(0, starts[0] ?? body.length)), scenarios };
 }
 
@@ -71,13 +85,13 @@ export function deltaRequirements(content: string): DeltaRequirement[] {
   for (const line of lines(content)) {
     if (/^ {0,3}##\s+/.test(line)) operation = sectionLine.exec(line)?.[1].toUpperCase();
     if (operation !== 'RENAMED') continue;
-    const rename = /^\s*[-*]\s+(FROM|TO):\s*`?\s*(?:###\s+)?Requirement:\s*(.+?)\s*`?\s*$/i.exec(line);
-    if (rename?.[1].toUpperCase() === 'FROM') from = rename[2];
+    const rename = renameLine(line);
+    if (rename?.[0] === 'FROM') from = rename[1];
     else if (rename && from) {
       // A renamed requirement that is also MODIFIED keeps its operation but must be looked up by its old name.
-      const existing = result.find(item => item.heading === rename[2]);
+      const existing = result.find(item => item.heading === rename[1]);
       if (existing) existing.from = from;
-      else result.push({ heading: rename[2], operation: 'RENAMED', from });
+      else result.push({ heading: rename[1], operation: 'RENAMED', from });
       from = undefined;
     }
   }

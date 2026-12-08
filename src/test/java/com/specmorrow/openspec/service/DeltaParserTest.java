@@ -102,6 +102,8 @@ class DeltaParserTest {
             // Assert
             assertThat(DeltaParser.capability("specs/review/spec.md")).isEqualTo("review");
             assertThat(DeltaParser.capability("openspec/changes/x/specs/mem/policy/spec.md")).isEqualTo("mem/policy");
+            assertThat(DeltaParser.capability("specs/spec.md")).isEqualTo("specs/spec.md");
+            assertThat(DeltaParser.capability("specs//spec.md")).isEqualTo("specs//spec.md");
         }
     }
 }

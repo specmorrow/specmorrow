@@ -38,7 +38,7 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class ChangeProposalService {
-    static final Pattern NAME = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
+    static final Pattern NAME = Pattern.compile("[a-z0-9-]+");
     static final int MAX_NAME = 64;
     private static final Pattern CAPABILITY_SEGMENT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]*");
     private static final int MAX_CAPABILITY_DEPTH = 4;
@@ -123,7 +123,8 @@ public class ChangeProposalService {
 
     /** Validates the name and files and returns the files by path in path order (SP-K-0017). */
     static Map<String, String> validate(final String name, final List<ProposedFile> files) {
-        if (name == null || name.length() > MAX_NAME || !NAME.matcher(name).matches()) {
+        if (name == null || name.length() > MAX_NAME || !NAME.matcher(name).matches()
+                || name.startsWith("-") || name.endsWith("-") || name.contains("--")) {
             throw new InvalidKnowledgeRequestException("the change name must be lowercase words joined by hyphens, at most " + MAX_NAME + " characters");
         }
         if (files == null || files.isEmpty()) {

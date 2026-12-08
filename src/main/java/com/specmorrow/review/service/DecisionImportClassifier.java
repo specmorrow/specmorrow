@@ -39,7 +39,7 @@ class DecisionImportClassifier {
     static final int TEXT_LENGTH = 20000;
     /** Import-key suffix of a copy carried forward from an earlier import (SP-RV-0034). */
     static final String CARRIED = "|carried";
-    private static final Pattern REQUIREMENT_ID = Pattern.compile("^`?([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+)`?(?:\\s|$)");
+    private static final Pattern REQUIREMENT_ID = Pattern.compile("^`?([A-Z][A-Z0-9-]*-\\d+)`?(?:\\s|$)");
     private final ReviewSummaries reviews;
     private final ProjectAccessService access;
     private final RequirementDecisionRepository decisions;

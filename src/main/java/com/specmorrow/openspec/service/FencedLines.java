@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
  * never read as structure. One implementation serves delta and main-spec parsing.
  */
 public final class FencedLines {
-    private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}|~{3,})(.*)$");
+    private static final Pattern FENCE = Pattern.compile("^ {0,3}(`{3,}+|~{3,}+)(.*)$");
 
     private FencedLines() { }
 

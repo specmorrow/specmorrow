@@ -40,7 +40,9 @@ public final class RevisionMapper {
      * username, or {@code specmorrow} for a change made outside a request.
      */
     public static String revisionBy(final Revision<Long, ?> revision) {
-        final com.specmorrow.common.entity.Revision delegate = revision.getMetadata().getDelegate();
-        return delegate == null ? null : delegate.getBy();
+        // The delegate is null for a revision that no listener stamped; Spring Data's signature hides that.
+        return java.util.Optional.ofNullable((com.specmorrow.common.entity.Revision) revision.getMetadata().getDelegate())
+                .map(com.specmorrow.common.entity.Revision::getBy)
+                .orElse(null);
     }
 }

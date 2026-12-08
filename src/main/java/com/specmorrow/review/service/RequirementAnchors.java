@@ -13,8 +13,11 @@ import com.specmorrow.dto.OpenSpecSnapshotFileDto;
 import com.specmorrow.openspec.service.FencedLines;
 
 public final class RequirementAnchors {
-    private static final Pattern SECTION = Pattern.compile("^ {0,3}##\\s+(ADDED|MODIFIED|REMOVED|RENAMED)\\b.*", Pattern.CASE_INSENSITIVE);
-    private static final Pattern REQUIREMENT = Pattern.compile("^ {0,3}###\\s+Requirement:\\s*(.+?)\\s*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SECTION = Pattern.compile("^ {0,3}##\\s++(ADDED|MODIFIED|REMOVED|RENAMED)\\b", Pattern.CASE_INSENSITIVE);
+    private static final Pattern REQUIREMENT = Pattern.compile("^ {0,3}###\\s++Requirement:\\s*+(.+)$", Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern H2 = Pattern.compile("^ {0,3}##\\s");
+    private static final Pattern H3 = Pattern.compile("^ {0,3}###\\s");
 
     private RequirementAnchors() { }
 
@@ -50,17 +53,17 @@ public final class RequirementAnchors {
                 }
                 continue;
             }
-            if (line.matches("^ {0,3}##\\s+.*")) {
+            if (H2.matcher(line).lookingAt()) {
                 save(anchors, file.getPath(), heading, section, sectionName);
                 heading = null;
                 section.clear();
                 final Matcher sectionHeader = SECTION.matcher(line);
-                operation = baseline || sectionHeader.matches();
-                sectionName = !baseline && sectionHeader.matches() ? sectionHeader.group(1).toUpperCase(Locale.ROOT) : null;
-            } else if (line.matches("^ {0,3}###\\s+.*")) {
+                operation = baseline || sectionHeader.lookingAt();
+                sectionName = !baseline && sectionHeader.lookingAt() ? sectionHeader.group(1).toUpperCase(Locale.ROOT) : null;
+            } else if (H3.matcher(line).lookingAt()) {
                 save(anchors, file.getPath(), heading, section, sectionName);
                 section.clear();
-                final Matcher requirement = REQUIREMENT.matcher(line);
+                final Matcher requirement = REQUIREMENT.matcher(line.stripTrailing());
                 heading = operation && requirement.matches() ? requirement.group(1) : null;
             }
             if (heading != null) {

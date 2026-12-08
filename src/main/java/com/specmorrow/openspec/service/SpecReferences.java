@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 /** Finds requirement-ID mentions and resolves them against the IDs a baseline defines (SP-K-0002). */
 public final class SpecReferences {
     /** A requirement ID such as {@code SE-AC-0004}. */
-    public static final String ID = "[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d{3,}";
+    public static final String ID = "[A-Z][A-Z0-9-]*-\\d{3,}";
 
     private static final Pattern MENTION = Pattern.compile("(?<![A-Za-z0-9-])(" + ID + ")(?![A-Za-z0-9-])");
 

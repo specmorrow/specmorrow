@@ -260,8 +260,8 @@ export class ProjectOverview implements OnDestroy {
     const rendered = specDocument(content).requirements;
     return deltaRequirements(content).map(item => {
       const found = rendered.find(requirement => requirement.heading === item.heading);
-      const id = /^`([^`]+)`\s*(.*)$/.exec(item.heading);
-      return { ...(found ?? { title: id?.[2] ?? item.heading, id: id?.[1] ?? '', heading: item.heading, blocks: [], scenarios: [] }), operation: item.operation as string };
+      const id = /^`([^`]+)`/.exec(item.heading);
+      return { ...(found ?? { title: id ? item.heading.slice(id[0].length).trimStart() : item.heading, id: id?.[1] ?? '', heading: item.heading, blocks: [], scenarios: [] }), operation: item.operation as string };
     });
   }
   /** A passage or scenario quoted in the embedded comparison; a new object per quote. */
