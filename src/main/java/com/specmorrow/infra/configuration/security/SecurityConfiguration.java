@@ -34,7 +34,8 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(
             final HttpSecurity http, @Value("${specmorrow.keycloak.authority}") final String authority) throws Exception {
-        return http.csrf(AbstractHttpConfigurer::disable)
+        // CSRF is safe to disable: stateless sessions, bearer-token auth only, no cookies.
+        return http.csrf(AbstractHttpConfigurer::disable) // NOSONAR java:S4502
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
                 .authorizeHttpRequests(
                         authorizeHttpRequestsConfigurer ->
