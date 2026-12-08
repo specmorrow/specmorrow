@@ -11,6 +11,7 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 ### Fixed
 
 - Resolve SonarCloud findings: a possible null access in requirement search, regex alternation precedence in the spec parser, array-aware `equals`/`hashCode`/`toString` on Git records, and `ReviewMention.requester` renamed to `forRequester`. Sonar no longer reports JUnit `@Nested` test classes as empty.
+- Frontend coverage now reaches SonarCloud: the `lcov.info` paths are rewritten from the repository root.
 
 ## 1.8.2 - 2026-12-08
 
