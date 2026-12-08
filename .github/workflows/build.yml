@@ -4,6 +4,9 @@ name: Build
 on:
   pull_request:
   workflow_call:
+    secrets:
+      SONAR_TOKEN:
+        required: false
 
 permissions:
   contents: read
@@ -15,8 +18,13 @@ concurrency:
 jobs:
   backend:
     runs-on: ubuntu-24.04
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          # SonarCloud needs the full history for blame and new-code detection.
+          fetch-depth: 0
       - uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
@@ -27,6 +35,12 @@ jobs:
         env:
           # infra/dev/compose.yaml publishes ports on 127.0.0.1 only; on Linux the compose plugin otherwise probes the network gateway.
           SERVICES_HOST: 127.0.0.1
+      # Skipped when the token is unavailable, as on pull requests from forks.
+      - name: SonarCloud analysis
+        if: env.SONAR_TOKEN != ''
+        run: |
+          npm --prefix frontend run test:coverage
+          ./gradlew jacocoTestReport sonar
 
   specs:
     runs-on: ubuntu-24.04

@@ -11,6 +11,7 @@ import com.specmorrow.common.service.IdempotencyClaimService;
 import com.specmorrow.common.service.IdempotencyClaimService.Claim;
 import com.specmorrow.dto.AddProjectMemberRequest;
 import com.specmorrow.dto.CreateProjectRequest;
+import com.specmorrow.dto.ProjectDto;
 import com.specmorrow.dto.ProjectMemberDto;
 import com.specmorrow.dto.RemoveProjectMemberRequest;
 import com.specmorrow.project.ProjectTestFixture;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -39,6 +41,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,8 +66,7 @@ class ProjectMutationServiceTest {
     private ProjectMemberRepository members;
     @Mock
     private ProjectAccessService access;
-    @Mock
-    private ProjectMapper mapper;
+    private final ProjectMapper mapper = Mappers.getMapper(ProjectMapper.class);
     @Mock
     private IdempotencyClaimService idempotencyClaims;
     @Mock
@@ -95,17 +97,17 @@ class ProjectMutationServiceTest {
             final CreateProjectRequest request = new CreateProjectRequest("  Example  ");
             when(idempotencyClaims.claim(isNull(), eq("project:create"), isNull()))
                     .thenReturn(new Claim(null, null, false));
-            when(projects.saveAndFlush(any(Project.class)))
+            when(projects.save(any(Project.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
-            when(members.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+            when(members.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act
-            service.create(request, "owner-sub", null);
+            final ProjectDto result = service.create(request, "owner-sub", null);
 
             // Assert
-            verify(projects).saveAndFlush(any(Project.class));
-            verify(members).saveAndFlush(any());
-            verify(mapper).toDto(any(Project.class));
+            verify(projects).save(any(Project.class));
+            verify(members).save(any());
+            assertEquals("Example", result.getName());
         }
 
         @Test
@@ -118,9 +120,9 @@ class ProjectMutationServiceTest {
             when(idempotencyProperties.getPepper()).thenReturn("test-pepper");
             when(idempotencyClaims.claim(any(), eq("project:create"), any()))
                     .thenReturn(new Claim(null, null, false));
-            when(projects.saveAndFlush(any(Project.class)))
+            when(projects.save(any(Project.class)))
                     .thenAnswer(invocation -> invocation.getArgument(0));
-            when(members.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
+            when(members.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act
             service.create(request, "owner-sub", "key");
@@ -158,7 +160,7 @@ class ProjectMutationServiceTest {
         void addsNewMemberAndMapsItToApiDto() throws Exception {
             // Arrange
             final Project project = mock(Project.class);
-            final ProjectMember member = mock(ProjectMember.class);
+            final ProjectMember member = new ProjectMember(new Project("Example", "owner"), "member");
             final AddProjectMemberRequest request = ProjectTestFixture.memberRequest(" member ");
             when(access.requireMembershipManager("ref", "owner", false)).thenReturn(project);
             when(idempotencyClaims.claim(isNull(), eq("project:add-member"), isNull()))
@@ -166,15 +168,14 @@ class ProjectMutationServiceTest {
             when(members.findByProjectAndSubjectAndDeletedAtAfter(
                             eq(project), eq("member"), any(Instant.class)))
                     .thenReturn(Optional.empty());
-            when(members.saveAndFlush(any(ProjectMember.class))).thenReturn(member);
-            when(mapper.toDto(member)).thenReturn(new ProjectMemberDto("member", null, false));
+            when(members.save(any(ProjectMember.class))).thenReturn(member);
 
             // Act
-            service.addMember("ref", request, "owner", false, null);
+            final ProjectMemberDto result = service.addMember("ref", request, "owner", false, null);
 
             // Assert
-            verify(members).saveAndFlush(any(ProjectMember.class));
-            verify(mapper).toDto(member);
+            verify(members).save(any(ProjectMember.class));
+            assertEquals("member", result.getSubject());
         }
 
         @Test

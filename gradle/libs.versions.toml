@@ -17,6 +17,7 @@ nodeGradlePlugin = "7.1.0"
 openApiGenerator = "7.28.0"
 releasePlugin = "3.2.0"
 shedlock = "7.12.0"
+sonarqubePlugin = "7.6.0.18749"
 spotbugs = "4.10.5"
 springAi = "2.1.0"
 springBoot = "4.2.0"
@@ -51,4 +52,5 @@ jib = { id = "com.google.cloud.tools.jib", version.ref = "jibPlugin" }
 node = { id = "com.github.node-gradle.node", version.ref = "nodeGradlePlugin" }
 openapi-generator = { id = "org.openapi.generator", version.ref = "openApiGenerator" }
 release = { id = "net.researchgate.release", version.ref = "releasePlugin" }
+sonarqube = { id = "org.sonarqube", version.ref = "sonarqubePlugin" }
 spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }

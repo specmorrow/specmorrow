@@ -12,6 +12,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import static java.util.Comparator.comparing;
+
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -23,7 +25,7 @@ public class AccountQueryService {
     public List<AccountDto> list() {
         return keycloak.users().stream()
                 .map(this::toDto)
-                .sorted(java.util.Comparator.comparing(AccountDto::getUsername))
+                .sorted(comparing(AccountDto::getUsername))
                 .toList();
     }
 
