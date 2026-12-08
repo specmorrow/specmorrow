@@ -1,3 +1,5 @@
+# A merge to main first gets a release commit (version and changelog, sp-047) from the bump job. That push, made with the release app's
+# token, starts this workflow again; the run for the release commit builds, publishes, tags and releases it.
 name: Main
 
 on:
@@ -8,7 +10,34 @@ permissions:
   contents: read
 
 jobs:
+  bump:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore(release):') }}
+    runs-on: ubuntu-24.04
+    steps:
+      # The app is a bypass actor of the main ruleset; GITHUB_TOKEN is not, and its pushes would not start the run that releases.
+      - uses: actions/create-github-app-token@v3.4.0
+        id: app
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+      - uses: actions/checkout@v7.0.1
+        with:
+          token: ${{ steps.app.outputs.token }}
+      - name: Commit the next version and changelog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # The title is untrusted input: it stays in a shell variable and never enters the script text.
+        run: |
+          title=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].title // empty')
+          [ -n "$title" ] || title=$(git log -1 --format=%s)
+          scripts/bump-version.sh "$title" HEAD
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -am "chore(release): $(sed -n 's/^version=//p' gradle.properties)"
+          git push origin HEAD:main
+
   build:
+    if: ${{ startsWith(github.event.head_commit.message, 'chore(release):') }}
     uses: ./.github/workflows/build.yml
 
   publish:

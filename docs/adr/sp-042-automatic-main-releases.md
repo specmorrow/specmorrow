@@ -1,6 +1,6 @@
 # ADR sp-042: Successful main builds cut versioned releases
 
-* Status: accepted
+* Status: superseded by [sp-047](sp-047-release-commit-on-main.md)
 * Deciders: @mdasberg
 * Date: 2026-12-06
 
