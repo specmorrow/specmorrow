@@ -1,17 +1,18 @@
 import type { OpenSpecSnapshotFileDto } from '../api/generated';
+import { fenceDelimiter } from './markdown-lines';
 
 export function headingCounts(content: string) {
   let requirements = 0;
   let scenarios = 0;
   let fence: { marker: string; length: number } | undefined;
   for (const line of content.split(/\r?\n/)) {
-    const delimiter = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const delimiter = fenceDelimiter(line);
     if (fence) {
-      if (delimiter && delimiter[1][0] === fence.marker && delimiter[1].length >= fence.length && !delimiter[2].trim()) fence = undefined;
+      if (delimiter && delimiter.marker === fence.marker && delimiter.length >= fence.length && !delimiter.rest.trim()) fence = undefined;
       continue;
     }
-    if (delimiter && !(delimiter[1][0] === '`' && delimiter[2].includes('`'))) {
-      fence = { marker: delimiter[1][0], length: delimiter[1].length };
+    if (delimiter && !(delimiter.marker === '`' && delimiter.rest.includes('`'))) {
+      fence = { marker: delimiter.marker, length: delimiter.length };
       continue;
     }
     const heading = /^ {0,3}#{1,6}[ \t]+(Requirement|Scenario):/i.exec(line);

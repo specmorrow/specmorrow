@@ -1,3 +1,5 @@
+import { atxHeading, fenceDelimiter, headingLabel, listItem, withoutClosingHashes } from '@core/openspec/markdown-lines';
+
 export interface SpecBlock {
   html: string;
 }
@@ -27,7 +29,7 @@ export function inlineMarkdown(value: string): string {
   let html = escapeHtml(value);
   html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
   html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  return html.replace(/\[([^\]]+)\]\(([^\s)]+)\)/g, (_match, label: string, escapedUrl: string) => {
+  return html.replace(/\[([^\]]{1,500})\]\(([^\s)]{1,2000})\)/g, (_match, label: string, escapedUrl: string) => {
     const url = escapedUrl.replaceAll('&amp;', '&');
     return /^(https?:\/\/|\/(?!\/)|#)/i.test(url) ? `<a href="${escapeHtml(url)}">${label}</a>` : label;
   });
@@ -41,34 +43,36 @@ export function markdownBlocks(markdown: string): SpecBlock[] {
   let listTag = '';
   const flushParagraph = () => { if (paragraph.length) blocks.push({ html: `<p>${inlineMarkdown(paragraph.join(' '))}</p>` }); paragraph = []; };
   const flushList = () => { if (list.length) blocks.push({ html: `<${listTag}>${list.map(item => `<li>${inlineMarkdown(item)}</li>`).join('')}</${listTag}>` }); list = []; listTag = ''; };
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i++];
+    const fence = fenceDelimiter(line);
     if (fence) {
       flushParagraph(); flushList();
       const code: string[] = [];
-      const marker = fence[1][0], length = fence[1].length;
-      for (i++; i < lines.length; i++) {
-        const close = /^ {0,3}(`{3,}|~{3,})\s*$/.exec(lines[i]);
-        if (close && close[1][0] === marker && close[1].length >= length) break;
+      for (; i < lines.length; i++) {
+        const close = fenceDelimiter(lines[i]);
+        if (close && !close.rest.trim() && close.marker === fence.marker && close.length >= fence.length) break;
         code.push(lines[i]);
       }
+      i++;
       blocks.push({ html: `<pre><code>${escapeHtml(code.join('\n'))}</code></pre>` });
       continue;
     }
-    const heading = /^ {0,3}(#{1,6})\s+(.+?)\s*#*\s*$/.exec(line);
-    if (heading) {
+    const heading = atxHeading(line);
+    const headingText = heading && withoutClosingHashes(heading.text);
+    if (heading && headingText) {
       flushParagraph(); flushList();
-      const level = Math.min(6, Number(heading[1].length) + 1);
-      blocks.push({ html: `<h${level}>${inlineMarkdown(heading[2])}</h${level}>` });
+      const level = Math.min(6, heading.level + 1);
+      blocks.push({ html: `<h${level}>${inlineMarkdown(headingText)}</h${level}>` });
       continue;
     }
-    const item = /^ {0,3}([-*+]\s+|\d+[.)]\s+)(.*)$/.exec(line);
+    const item = listItem(line);
     if (item) {
       flushParagraph();
-      const nextTag = /^\d/.test(item[1]) ? 'ol' : 'ul';
+      const nextTag = item.ordered ? 'ol' : 'ul';
       if (listTag && listTag !== nextTag) flushList();
-      listTag = nextTag; list.push(item[2]);
+      listTag = nextTag; list.push(item.text);
       continue;
     }
     if (!line.trim()) { flushParagraph(); flushList(); continue; }
@@ -87,17 +91,22 @@ export function scenarioBlocks(markdown: string): SpecBlock[] {
 /** Scenario steps as HTML, with GIVEN/WHEN/THEN/AND as labels. */
 export const scenarioHtml = (markdown: string) => scenarioBlocks(markdown).map(block => block.html).join('');
 
-function headingLines(lines: readonly string[], pattern: RegExp): number[] {
+const isRequirementsHeading = (line: string) => {
+  const heading = atxHeading(line);
+  return !!heading && withoutClosingHashes(heading.text).toLowerCase() === 'requirements';
+};
+
+function headingLines(lines: readonly string[], matches: (line: string) => boolean): number[] {
   const result: number[] = [];
   let fence: { marker: string; length: number } | undefined;
   lines.forEach((line, index) => {
-    const delimiter = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+    const delimiter = fenceDelimiter(line);
     if (fence) {
-      if (delimiter && delimiter[1][0] === fence.marker && delimiter[1].length >= fence.length && !delimiter[2].trim()) fence = undefined;
+      if (delimiter && delimiter.marker === fence.marker && delimiter.length >= fence.length && !delimiter.rest.trim()) fence = undefined;
       return;
     }
-    if (delimiter && !(delimiter[1][0] === '`' && delimiter[2].includes('`'))) { fence = { marker: delimiter[1][0], length: delimiter[1].length }; return; }
-    if (pattern.test(line)) result.push(index);
+    if (delimiter && !(delimiter.marker === '`' && delimiter.rest.includes('`'))) { fence = { marker: delimiter.marker, length: delimiter.length }; return; }
+    if (matches(line)) result.push(index);
   });
   return result;
 }
@@ -108,25 +117,24 @@ const requirementId = /^`?([A-Z][A-Z0-9]*(?:-[A-Z][A-Z0-9]*)*-\d{4})`?\s+/;
 export function specDocument(markdown: string): SpecDocument {
   const content = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\s*(?:\r?\n|$)/, '');
   const lines = content.split(/\r?\n/);
-  const requirementStart = /^ {0,3}#{1,6}\s+Requirement:\s*(.*)$/i;
-  const scenarioStart = /^ {0,3}#{1,6}\s+Scenario:\s*(.*)$/i;
-  const starts = headingLines(lines, requirementStart);
-  const introductionLines = lines.slice(0, starts[0] ?? lines.length).filter(line => !/^ {0,3}#{1,6}\s+Requirements\s*#*\s*$/i.test(line));
+  const requirementTitle = (line: string) => headingLabel(line, 'Requirement');
+  const scenarioTitle = (line: string) => headingLabel(line, 'Scenario');
+  const starts = headingLines(lines, line => requirementTitle(line) !== undefined);
+  const introductionLines = lines.slice(0, starts[0] ?? lines.length).filter(line => !isRequirementsHeading(line));
   const titleLine = introductionLines.findIndex(line => line.trim());
   if (titleLine >= 0 && /^ {0,3}#\s+/.test(introductionLines[titleLine])) introductionLines.splice(titleLine, 1);
   const introduction = introductionLines.join('\n');
   const requirements = starts.map((start, index) => {
     const end = starts[index + 1] ?? lines.length;
-    const match = requirementStart.exec(lines[start])!;
-    const title = match[1].trim();
+    const title = requirementTitle(lines[start])!;
     const body = lines.slice(start + 1, end);
-    const scenarioStarts = headingLines(body, scenarioStart);
+    const scenarioStarts = headingLines(body, line => scenarioTitle(line) !== undefined);
     const scenarioPosition = scenarioStarts[0] ?? body.length;
-    const blocks = markdownBlocks(body.slice(0, scenarioPosition).filter(line => !/^ {0,3}#{1,6}\s+Requirements\s*#*\s*$/i.test(line)).join('\n'));
+    const blocks = markdownBlocks(body.slice(0, scenarioPosition).filter(line => !isRequirementsHeading(line)).join('\n'));
     const scenarios = scenarioStarts.map((scenario, scenarioIndex) => {
       const afterHeading = scenario + 1;
       const scenarioEnd = scenarioStarts[scenarioIndex + 1] ?? body.length;
-      return { title: scenarioStart.exec(body[scenario])![1].trim(), blocks: scenarioBlocks(body.slice(afterHeading, scenarioEnd).join('\n')) };
+      return { title: scenarioTitle(body[scenario])!, blocks: scenarioBlocks(body.slice(afterHeading, scenarioEnd).join('\n')) };
     });
     const id = requirementId.exec(title)?.[1] ?? '';
     return { title: title.replace(requirementId, ''), id, heading: title, blocks, scenarios };
