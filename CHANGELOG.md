@@ -8,6 +8,8 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.8.2 - 2026-12-08
+
 ### Changed
 
 - Mint the internalRef at persist and add ADRs sp-043 to sp-046. The date inside an `internalRef` is now the moment the id is drawn, not `createdAt`.
