@@ -7,8 +7,10 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -109,6 +111,23 @@ final class GitCommand {
                 throw new GitCommandException(Failure.FAILED, exitCode, error);
             }
             return this;
+        }
+
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof Result result && exitCode == result.exitCode && Arrays.equals(output, result.output)
+                    && Objects.equals(error, result.error);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(exitCode, Arrays.hashCode(output), error);
+        }
+
+        // Output may hold repository content, so only its size is shown.
+        @Override
+        public String toString() {
+            return "Result[exitCode=" + exitCode + ", outputLength=" + output.length + ", error=" + error + "]";
         }
     }
 

@@ -215,6 +215,10 @@ sonar {
         property 'sonar.tests', 'src/test/java,src/itest/java'
         property 'sonar.test.inclusions', '**/*.spec.ts,**/*.stories.ts'
         property 'sonar.exclusions', '**/generated/**,**/*.spec.ts,**/*.stories.ts'
+        // The tests are JUnit @Nested classes, which S2187 does not see on the top-level class.
+        property 'sonar.issue.ignore.multicriteria', 'e1'
+        property 'sonar.issue.ignore.multicriteria.e1.ruleKey', 'java:S2187'
+        property 'sonar.issue.ignore.multicriteria.e1.resourceKey', 'src/test/java/**'
         property 'sonar.javascript.lcov.reportPaths', 'frontend/coverage/specmorrow-frontend/lcov.info'
     }
 }

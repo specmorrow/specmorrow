@@ -134,7 +134,7 @@ public final class SpecRequirementParser {
         for (int i = 1; i < bodyStart - 1; i++) {
             final Matcher label = SIDEBAR_LABEL.matcher(lines.get(i).text());
             if (label.matches()) {
-                return label.group(1).replaceAll("^[\"']|[\"']$", "");
+                return label.group(1).replaceAll("(?:^[\"'])|(?:[\"']$)", "");
             }
         }
         return null;

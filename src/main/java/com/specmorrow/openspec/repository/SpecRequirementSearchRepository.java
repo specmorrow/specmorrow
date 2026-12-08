@@ -16,7 +16,8 @@ public class SpecRequirementSearchRepository {
 
     /** An exact requirement ID ranks first, then text relevance, then document order. */
     public List<Hit> search(final long snapshotId, final String query, final String capabilityPrefix, final int limit) {
-        final String prefixFilter = capabilityPrefix == null || capabilityPrefix.isBlank()
+        final String prefix = capabilityPrefix == null ? "" : capabilityPrefix;
+        final String prefixFilter = prefix.isBlank()
                 ? ""
                 : " and r.capability_path like :prefix escape '\\'";
         final String sql = "select r.id, r.capability_path, r.requirement_id, r.title, r.body from spec_requirement r"
@@ -30,7 +31,7 @@ public class SpecRequirementSearchRepository {
                 .param("query", query.strip())
                 .param("limit", limit);
         if (!prefixFilter.isEmpty()) {
-            statement = statement.param("prefix", escapeLike(capabilityPrefix) + "%");
+            statement = statement.param("prefix", escapeLike(prefix) + "%");
         }
         return statement
                 .query((rs, row) -> new Hit(rs.getLong("id"), rs.getString("capability_path"),

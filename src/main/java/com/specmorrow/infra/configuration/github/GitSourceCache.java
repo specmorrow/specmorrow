@@ -17,12 +17,14 @@ import java.nio.file.attribute.FileTime;
 import java.nio.file.attribute.PosixFilePermissions;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -560,9 +562,43 @@ public class GitSourceCache {
         public boolean regularFile() {
             return type.equals("blob") && (mode.equals("100644") || mode.equals("100755"));
         }
+
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof TreeEntry entry && size == entry.size && Objects.equals(mode, entry.mode)
+                    && Objects.equals(type, entry.type) && Objects.equals(objectSha, entry.objectSha)
+                    && Arrays.equals(rawPath, entry.rawPath);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(mode, type, objectSha, size, Arrays.hashCode(rawPath));
+        }
+
+        @Override
+        public String toString() {
+            return "TreeEntry[mode=" + mode + ", type=" + type + ", objectSha=" + objectSha + ", size=" + size + "]";
+        }
     }
 
-    public record GitObject(String sha, String type, long size, byte[] content) { }
+    public record GitObject(String sha, String type, long size, byte[] content) {
+        @Override
+        public boolean equals(final Object other) {
+            return other instanceof GitObject object && size == object.size && Objects.equals(sha, object.sha)
+                    && Objects.equals(type, object.type) && Arrays.equals(content, object.content);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(sha, type, size, Arrays.hashCode(content));
+        }
+
+        // Content is never printed.
+        @Override
+        public String toString() {
+            return "GitObject[sha=" + sha + ", type=" + type + ", size=" + size + "]";
+        }
+    }
 
     /** A commit that touched a file, when it was committed, and the file's path in it. */
     public record PathCommit(String sha, Instant committedAt, String path) { }
