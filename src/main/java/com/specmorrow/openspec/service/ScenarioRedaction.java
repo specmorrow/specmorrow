@@ -1,8 +1,14 @@
 package com.specmorrow.openspec.service;
 
+import java.util.regex.Pattern;
+
 import com.specmorrow.dto.ChangePullRequestCollectionDto;
 
 public final class ScenarioRedaction {
+    private static final Pattern FENCE = Pattern.compile("^ {0,3}(?:`{3,}+|~{3,}+)");
+    private static final Pattern REQUIREMENT = Pattern.compile("^ {0,3}#{1,6}\\s++Requirement:", Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCENARIO = Pattern.compile("^ {0,3}#{1,6}\\s++Scenario:", Pattern.CASE_INSENSITIVE);
+
     private ScenarioRedaction() { }
 
     /** An external reviewer reads every PR file with its scenarios removed. */
@@ -18,13 +24,13 @@ public final class ScenarioRedaction {
         boolean hidden = false;
         boolean fenced = false;
         for (final String line : content.split("\\R", -1)) {
-            if (line.matches("^ {0,3}(`{3,}|~{3,}).*")) {
+            if (FENCE.matcher(line).lookingAt()) {
                 fenced = !fenced;
             }
-            if (!fenced && line.matches("(?i)^ {0,3}#{1,6}\\s+Requirement:.*")) {
+            if (!fenced && REQUIREMENT.matcher(line).lookingAt()) {
                 hidden = false;
             }
-            if (!fenced && line.matches("(?i)^ {0,3}#{1,6}\\s+Scenario:.*")) {
+            if (!fenced && SCENARIO.matcher(line).lookingAt()) {
                 hidden = true;
             }
             if (!hidden) {

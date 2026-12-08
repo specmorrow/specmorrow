@@ -260,7 +260,7 @@ public class GitSourceCache {
     }
 
     private String remote(final Scope scope) {
-        final String base = properties.baseUrl().toString().replaceAll("/+$", "");
+        final String base = properties.baseUrl().toString().replaceFirst("/++$", "");
         return base + "/" + scope.owner() + "/" + scope.repository() + ".git";
     }
 
