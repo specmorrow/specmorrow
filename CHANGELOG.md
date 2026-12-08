@@ -8,6 +8,8 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.8.1 - 2026-12-08
+
 ### Changed
 
 - The release version and changelog section are committed to `main` by a GitHub App after each merge, not by a bot commit on every pull request.
