@@ -70,7 +70,7 @@ public class MessageMentionWriter {
 
     /** Lists a change request's opening message in the requester's My reviews. */
     void saveRequester(final ChangeRequestMessage opening, final Person requester) {
-        mentions.save(ReviewMention.requester(opening, requester.subject(), requester.username(), requester.displayName()));
+        mentions.save(ReviewMention.forRequester(opening, requester.subject(), requester.username(), requester.displayName()));
     }
 
     void save(final ChangeRequestMessage message, final List<Resolved> resolved) {

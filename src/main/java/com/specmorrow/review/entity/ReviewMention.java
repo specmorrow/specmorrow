@@ -71,7 +71,7 @@ public class ReviewMention extends AbstractModifyEntity {
     }
 
     /** Lists {@code message}, a change request's opening, in the requester's My reviews. */
-    public static ReviewMention requester(final ChangeRequestMessage message, final String recipient, final String username, final String displayName) {
+    public static ReviewMention forRequester(final ChangeRequestMessage message, final String recipient, final String username, final String displayName) {
         return new ReviewMention(REQUESTER, message, recipient, username, displayName, -1, -1);
     }
 }
