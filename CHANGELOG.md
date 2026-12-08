@@ -8,6 +8,8 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.8.4 - 2026-12-08
+
 ### Fixed
 
 - Resolve SonarCloud findings: static search SQL, documented CSRF opt-out for the stateless API, linear-time regexes in the Java and frontend markdown parsers (shared line scanners in `markdown-lines.ts`), non-final `equals`/`hashCode` on the JPA base entity, and page loads started from `ngOnInit`.
