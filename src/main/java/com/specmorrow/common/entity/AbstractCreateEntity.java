@@ -64,7 +64,7 @@ public abstract class AbstractCreateEntity {
      * row still compares equal to the loaded instance of that same row.
      */
     @Override
-    public final boolean equals(final Object other) {
+    public boolean equals(final Object other) {
         if (this == other) {
             return true;
         }
@@ -80,7 +80,7 @@ public abstract class AbstractCreateEntity {
      * hash-based collection it was already in.
      */
     @Override
-    public final int hashCode() {
+    public int hashCode() {
         return Hibernate.getClass(this).hashCode();
     }
 }

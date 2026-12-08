@@ -1,4 +1,4 @@
-import { Component, computed, ElementRef, HostListener, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, ElementRef, HostListener, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { ProjectOverview } from '@features/project-overview/project-overview';
 import { AnalyticsPage } from '@features/analytics/analytics-page';
@@ -30,7 +30,7 @@ function readNavCollapsed(): boolean {
   templateUrl: './workspace-page.html',
   styleUrls: ['./workspace-page.css', './workspace-frame.css'],
 })
-export class WorkspacePage implements OnDestroy {
+export class WorkspacePage implements OnInit, OnDestroy {
   protected readonly overviewRef = signal<string | null>(null);
   protected readonly projectSection = signal<'overview' | 'changes' | 'archive'>('overview');
   protected readonly specDetail = signal(false);
@@ -170,8 +170,11 @@ export class WorkspacePage implements OnDestroy {
   constructor() {
     this.wideQuery?.addEventListener('change', this.onWideChange);
     this.restoreNavigation();
-    if (this.projectsState() === 'idle') void this.loadProjects();
     window.addEventListener('popstate', this.restoreNavigation);
+  }
+
+  ngOnInit(): void {
+    if (this.projectsState() === 'idle') void this.loadProjects();
   }
 
   private readonly restoreNavigation = (): void => {

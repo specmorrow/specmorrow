@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, output, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, output, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Configuration, ResponseError, ReviewApi, type ReviewMentionDto } from '@core/api/generated';
 import { AuthenticationService } from '@core/auth/authentication';
@@ -48,7 +48,7 @@ function projectLink(mention: ReviewMentionDto, target: Record<string, string>):
   templateUrl: './my-reviews-page.html',
   styleUrl: './my-reviews-page.css',
 })
-export class MyReviewsPage implements OnDestroy {
+export class MyReviewsPage implements OnInit, OnDestroy {
   // shortcut: tabs, status, search and sort work on the loaded page only; move them into the API if inboxes outgrow one page.
   static readonly PAGE_SIZE = 100;
   /** Opens a mention's discussion inside the workspace. */
@@ -97,7 +97,7 @@ export class MyReviewsPage implements OnDestroy {
   private readonly api = new ReviewApi(new Configuration({ basePath: window.location.origin, accessToken: () => this.auth.user()?.access_token ?? '' }));
   private generation = 0;
 
-  constructor() {
+  ngOnInit(): void {
     void this.load(0);
   }
 

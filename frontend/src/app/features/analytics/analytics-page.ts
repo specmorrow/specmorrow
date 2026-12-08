@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnDestroy, signal } from '@angular/core';
+import { Component, computed, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { AuthenticationService } from '@core/auth/authentication';
 import { Alert } from '@shared/ui/alert/alert';
 import { DsButton } from '@shared/ui/button/button';
@@ -45,7 +45,7 @@ const when = (date: Date | undefined) => date ? date.toLocaleString() : 'unknown
   templateUrl: './analytics-page.html',
   styleUrl: './analytics-page.css',
 })
-export class AnalyticsPage implements OnDestroy {
+export class AnalyticsPage implements OnInit, OnDestroy {
   static readonly WORKERS = 4;
   private readonly auth = inject(AuthenticationService);
   private readonly config = new Configuration({ basePath: window.location.origin, accessToken: () => this.auth.user()?.access_token ?? '' });
@@ -88,7 +88,7 @@ export class AnalyticsPage implements OnDestroy {
   });
   protected readonly scopeName = computed(() => this.projects().find(project => project.internalRef === this.scope())?.name ?? 'All accessible projects');
 
-  constructor() { void this.loadProjects(); }
+  ngOnInit(): void { void this.loadProjects(); }
 
   ngOnDestroy(): void { this.generation++; }
 
