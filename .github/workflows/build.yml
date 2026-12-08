@@ -40,8 +40,6 @@ jobs:
         if: env.SONAR_TOKEN != ''
         run: |
           npm --prefix frontend run test:coverage
-          # Angular writes paths relative to frontend/; SonarCloud resolves them from the repository root.
-          sed -i 's#^SF:#SF:frontend/#' frontend/coverage/specmorrow-frontend/lcov.info
           ./gradlew jacocoTestReport sonar
 
   specs:
