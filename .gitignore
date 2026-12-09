@@ -14,3 +14,4 @@ frontend/.angular/
 frontend/dist/
 frontend/coverage/
 frontend/src/app/core/api/generated/
+frontend/.oag-cache/
