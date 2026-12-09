@@ -8,6 +8,8 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.9.0 - 2026-12-09
+
 ### Added
 
 - Log every exception a controller throws: client errors at `warn` with method, path, status and problem detail, anything else at `error` with its stack trace.
