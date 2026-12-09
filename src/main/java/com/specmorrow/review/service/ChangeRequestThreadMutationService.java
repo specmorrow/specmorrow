@@ -130,8 +130,12 @@ public class ChangeRequestThreadMutationService {
     }
 
     // The workspace quotes rendered text, so Markdown emphasis markers and line breaks in the source must not defeat the match.
-    private static String plain(final String text) {
-        return text.replaceAll("[*_`]", "").replaceAll("\\s+", " ").strip();
+    /** Reduces Markdown source, or text selected from its rendering, to the words a reader sees. */
+    static String plain(final String text) {
+        return text.replaceAll("\\[([^\\]]*)]\\([^)]*\\)", "$1")
+                .replaceAll("(?m)^[ \\t]*(?:[-*+]|\\d+\\.|#{1,6}|>)[ \\t]+", "")
+                .replaceAll("\\\\([\\\\`*_{}\\[\\]()#+.!|-])", "$1")
+                .replaceAll("[*_`]", "").replaceAll("\\s+", " ").strip();
     }
 
     private static boolean present(final String value) {

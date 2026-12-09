@@ -60,7 +60,8 @@ public class ChangeProposalTools {
                     + " the conflict check findings. Files: proposal.md (required), design.md, tasks.md and one or more"
                     + " specs/<capability>/spec.md, at most 256 KB in all. Blocking findings stop the proposal; advisory ones go"
                     + " into the pull request description. Sending the same files again returns the same pull request."
-                    + " When the proposal answers a change request, pass its number so the pull request names it and the request lists the pull request."
+                    + " When the proposal answers a change request, pass its number so the pull request names it and the request lists the pull request,"
+                    + " and pass the questions you asked and the answers you got as clarifications so they appear in the discussion on that request."
                     + " Specification text only: never send health, member, claims or other restricted data.",
             annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = false, idempotentHint = true, openWorldHint = true))
     public ChangeProposalService.Result proposeChange(
@@ -70,9 +71,12 @@ public class ChangeProposalTools {
             @McpToolParam(description = "The files: each has a path inside the change folder and its text", required = true)
             final List<ChangeProposalService.ProposedFile> files,
             @McpToolParam(description = "Number of the change request this proposal answers, e.g. CR-0042; omit when there is none", required = false)
-            final String changeRequest) {
+            final String changeRequest,
+            @McpToolParam(description = "The questions you asked the user and their answers, to post as a reply on the change request before the pull request opens;"
+                    + " ignored when there is no change request. At most 20, each side at most 2000 characters. No restricted data.", required = false)
+            final List<ChangeProposalService.Clarification> clarifications) {
         return proposals.propose(project, SecurityContextHolder.getContext().getAuthentication().getName(),
-                roles.isExternalReviewerOnly(), name, files, changeRequest);
+                roles.isExternalReviewerOnly(), name, files, changeRequest, clarifications);
     }
 
     @McpPrompt(name = "propose-change",
@@ -92,7 +96,8 @@ public class ChangeProposalTools {
             text.append("\n\nThis change answers change request ").append(number).append(". Before you ask anything, call get_change_request with that number.")
                     .append(" Start the interview from what it holds and ask only about what is still unclear.")
                     .append(" If it is marked outdated, or its status is not OPEN, tell the user before going on.")
-                    .append(" When you call propose_change, pass changeRequest ").append(number).append('.');
+                    .append(" When you call propose_change, pass changeRequest ").append(number)
+                    .append(" and the questions you asked and the user's answers as clarifications.");
         }
         if (idea != null && !idea.isBlank()) {
             text.append("\n\nThe user's first description of the change:\n").append(idea);

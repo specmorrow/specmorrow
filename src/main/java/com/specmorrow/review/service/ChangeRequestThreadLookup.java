@@ -47,6 +47,13 @@ public class ChangeRequestThreadLookup implements ChangeRequestSource {
         return change(project, number).filter(thread -> OPEN.equals(thread.getStatus())).map(ChangeRequestThread::getId);
     }
 
+    @Override
+    @Transactional
+    public void addReply(final Project project, final String subject, final int number, final String body) {
+        final ChangeRequestThread thread = change(project, number).orElseThrow(ProjectNotFoundException::new);
+        messages.save(new ChangeRequestMessage(thread, "REPLY", body, null, subject, null));
+    }
+
     // A discussion has no number, so it can never be found here.
     private Optional<ChangeRequestThread> change(final Project project, final int number) {
         return threads.findByProjectAndNumberAndDeletedAtAfter(project, number, Instant.now());
