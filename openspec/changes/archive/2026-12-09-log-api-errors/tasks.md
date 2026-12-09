@@ -9,4 +9,4 @@
 ## 2. Verification
 
 - [x] 2.1 `openspec validate log-api-errors`, `scripts/check-spec-conventions.sh`, `./gradlew check`, `./gradlew integrationTest`.
-- [ ] 2.2 After merge, archive this change.
+- [x] 2.2 After merge, archive this change.

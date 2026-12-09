@@ -11,4 +11,4 @@
 ## 2. Verification
 
 - [x] 2.1 `openspec validate match-rendered-quotes`, `./gradlew check`, `./gradlew integrationTest`.
-- [ ] 2.2 After merge, archive this change.
+- [x] 2.2 After merge, archive this change.
