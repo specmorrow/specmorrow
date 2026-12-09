@@ -1037,6 +1037,18 @@ describe('ProjectOverview scenarios', () => {
     fixture.nativeElement.querySelector('.nav-all').click(); fixture.detectChanges(); expect(text()).toContain('0 / 1 decisions');
   });
 
+  it('Decision rejected by server: shows the listed server errors', async () => {
+    get.mockResolvedValue({ ...snapshot, files: [...snapshot.files, changeDelta] });
+    const review: ChangeReviewSummaryDto = { changePath: 'changes/new', name: 'new', status: 'NOT_STARTED', total: 1, recorded: 0, approved: 0, rejected: 0, changesRequested: 0, pending: 1,
+      capabilities: ['account'], requirements: [{ path: changeDelta.path, requirement: 'Profile', contentVersion: 1, contentHash: 'hash', decision: 'PENDING' }] };
+    vi.mocked(ReviewApi.prototype.listChangeReviews).mockResolvedValue([review]);
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(ReviewApi.prototype, 'recordRequirementDecision').mockRejectedValue(new ResponseError(
+      new Response(JSON.stringify({ detail: 'The request contains invalid values', errors: ['The quote does not appear in the requirement text'] }), { status: 400 })));
+    await openChangePage(); click('Approve');
+    await vi.waitFor(() => { fixture.detectChanges(); expect(text()).toContain('could not be saved: The quote does not appear in the requirement text.'); });
+  });
+
   it('Scope changes while loading: discards obsolete review summaries', async () => {
     const pending = deferred<ChangeReviewSummaryDto[]>();
     vi.mocked(ReviewApi.prototype.listChangeReviews).mockReturnValueOnce(pending.promise).mockResolvedValueOnce([]);

@@ -12,6 +12,19 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 - A change with no assigned requester now reads as requested by the requester of the oldest change request linked to it through a proposal. An assigned requester still wins, and clearing it falls back to the linked one. The overview names the change request, and My reviews counts the derived requester.
 
+## 1.9.0 - 2026-12-09
+
+### Added
+
+- Log every exception a controller throws: client errors at `warn` with method, path, status and problem detail, anything else at `error` with its stack trace.
+
+### Changed
+
+- `propose_change` takes optional `clarifications`; they are posted as a reply on the change request it answers, before the pull request opens.
+- A change-request quote selected on the page is matched against the requirement's rendered words, so a selection across a heading, list item or link is no longer rejected.
+- Pull requests opened by the change proposal tool get the Conventional Commits title `docs(openspec): propose change <name>`, and the same commit message.
+- The review page shows the server's reason when a decision cannot be saved, and logs the failure to the browser console.
+
 ## 1.8.6 - 2026-12-09
 
 ### Changed

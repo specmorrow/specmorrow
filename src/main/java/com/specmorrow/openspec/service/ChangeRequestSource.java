@@ -23,4 +23,7 @@ public interface ChangeRequestSource {
 
     /** The thread id of an {@code OPEN} change request of the project, for linking a proposal; empty otherwise. */
     Optional<Long> openThread(Project project, int number);
+
+    /** Appends a reply by {@code subject} to the change request with this number; the caller has checked membership and that it is open. */
+    void addReply(Project project, String subject, int number, String body);
 }

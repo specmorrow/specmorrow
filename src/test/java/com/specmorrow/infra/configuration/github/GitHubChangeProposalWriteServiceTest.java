@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 @DisplayName("GitHubChangeProposalWriteService")
 class GitHubChangeProposalWriteServiceTest {
     private static final GitHubChangeProposalWriteService.Request REQUEST = new GitHubChangeProposalWriteService.Request(
-            "1", 37L, "acme", "specs", "main", "add-limits", Map.of("proposal.md", "why"), "Propose change: add-limits", "body");
+            "1", 37L, "acme", "specs", "main", "add-limits", Map.of("proposal.md", "why"), "docs(openspec): propose change add-limits", "body");
 
     @Mock
     private GitHubFeignClient client;

@@ -207,6 +207,18 @@ class ListChangeRequestThreadsTest extends BaseIntegrationTest {
         }
 
         @Test
+        @DisplayName("Should accept a quote selected across a heading, as the rendered text shows it without the Markdown marker")
+        void acceptsQuoteAcrossHeading() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ref = connectedProject(owner);
+            // Act
+            final ResultActions response = reviews().recordRequirementDecision(ref, SHA, owner, changeRequest("First", "The system SHALL work. Scenario: Works", null));
+            // Assert
+            response.andExpect(status().isOk());
+        }
+
+        @Test
         @DisplayName("Should reject a quote missing from the requirement or attached to an approval without recording anything")
         void rejectsMisplacedQuote() throws Exception {
             // Arrange

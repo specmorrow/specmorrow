@@ -40,6 +40,8 @@ import org.springframework.stereotype.Service;
 public class ChangeProposalService {
     static final Pattern NAME = Pattern.compile("[a-z0-9-]+");
     static final int MAX_NAME = 64;
+    static final int MAX_CLARIFICATIONS = 20;
+    static final int MAX_CLARIFICATION_CHARS = 2000;
     private static final Pattern CAPABILITY_SEGMENT = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_-]*");
     private static final int MAX_CAPABILITY_DEPTH = 4;
     private static final Set<String> TOP_LEVEL = Set.of("proposal.md", "design.md", "tasks.md");
@@ -55,6 +57,9 @@ public class ChangeProposalService {
     /** One proposed file: a path inside the change folder and its text. */
     public record ProposedFile(String path, String content) { }
 
+    /** One question the assistant asked the requester and the answer it got. */
+    public record Clarification(String question, String answer) { }
+
     public enum Status { OPENED, EXISTING, BLOCKED }
 
     /** {@code findings} are the blocking ones when BLOCKED and the advisory ones otherwise. */
@@ -63,12 +68,19 @@ public class ChangeProposalService {
     /** {@code changeRequest} is the number of the change request this answers, or null (SP-K-0022). */
     public Result propose(final String ref, final String subject, final boolean externalReviewerOnly, final String name,
             final List<ProposedFile> files, final String changeRequest) {
+        return propose(ref, subject, externalReviewerOnly, name, files, changeRequest, null);
+    }
+
+    /** {@code clarifications} are posted as a reply on the change request before the pull request opens, and dropped when there is none (SP-K-0024). */
+    public Result propose(final String ref, final String subject, final boolean externalReviewerOnly, final String name,
+            final List<ProposedFile> files, final String changeRequest, final List<Clarification> clarifications) {
         final Project project = access.requireAccess(ref, subject);
         if (externalReviewerOnly || !access.isMember(project, subject)) {
             throw new ChangeProposalException(HttpStatus.FORBIDDEN,
                     "Only the owner or a member of the project can propose a change, and not as an external reviewer");
         }
         final Map<String, String> valid = validate(name, files);
+        final String discussion = discussion(clarifications);
         // Resolved before anything is claimed or sent, so an unusable change request creates nothing; it looks like any other unknown project.
         final Integer number = changeRequest == null ? null : ChangeRequestNumber.parse(changeRequest).orElseThrow(ProjectNotFoundException::new);
         final Long thread = number == null ? null : changeRequests.openThread(project, number).orElseThrow(ProjectNotFoundException::new);
@@ -93,11 +105,14 @@ public class ChangeProposalService {
             default -> { }
         }
         final List<ConflictCheckService.Finding> advisory = check.findings();
+        if (number != null && discussion != null) {
+            changeRequests.addReply(project, subject, number, discussion);
+        }
         final GitHubChangeProposalWriteService.Result written;
         try {
             written = github.open(new GitHubChangeProposalWriteService.Request(binding.getAppId(), binding.getInstallationId(),
                     binding.getOwner(), binding.getRepository(), binding.getDefaultBranch(), name, valid,
-                    "Propose change: " + name, body(name, requester(subject), valid.keySet(), advisory, number)));
+                    "docs(openspec): propose change " + name, body(name, requester(subject), valid.keySet(), advisory, number)));
         } catch (final RuntimeException failure) {
             claims.release(claim.claim());
             log.warn("Opening the change proposal {} failed: {}", name, failure instanceof GitHubClientException refused
@@ -119,6 +134,25 @@ public class ChangeProposalService {
         }
         claims.opened(claim.claim(), written.number());
         return new Result(Status.OPENED, written.number(), written.url(), advisory);
+    }
+
+    /** The questions and answers as one reply, or null when there are none (SP-K-0024). */
+    static String discussion(final List<Clarification> clarifications) {
+        if (clarifications == null || clarifications.isEmpty()) {
+            return null;
+        }
+        if (clarifications.size() > MAX_CLARIFICATIONS) {
+            throw new InvalidKnowledgeRequestException("give at most " + MAX_CLARIFICATIONS + " clarifications");
+        }
+        final StringBuilder reply = new StringBuilder("Questions and answers from preparing the proposal:");
+        for (final Clarification item : clarifications) {
+            if (item == null || item.question() == null || item.question().isBlank() || item.answer() == null || item.answer().isBlank()
+                    || item.question().length() > MAX_CLARIFICATION_CHARS || item.answer().length() > MAX_CLARIFICATION_CHARS) {
+                throw new InvalidKnowledgeRequestException("each clarification needs a question and an answer of at most " + MAX_CLARIFICATION_CHARS + " characters");
+            }
+            reply.append("\n\nQ: ").append(item.question().strip()).append("\nA: ").append(item.answer().strip());
+        }
+        return reply.toString();
     }
 
     /** Validates the name and files and returns the files by path in path order (SP-K-0017). */

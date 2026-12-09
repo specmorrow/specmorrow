@@ -167,6 +167,7 @@ class ProposeChangeToolTest extends McpIntegrationTest {
             verify(1, postRequestedFor(urlPathEqualTo(REPO + "/pulls"))
                     .withRequestBody(matchingJsonPath("$.base", equalTo("main")))
                     .withRequestBody(matchingJsonPath("$.head", equalTo("specmorrow/" + NAME)))
+                    .withRequestBody(matchingJsonPath("$.title", equalTo("docs(openspec): propose change " + NAME)))
                     .withRequestBody(matchingJsonPath("$.body", containing("Proposed in Specmorrow by")))
                     .withRequestBody(notContaining(owner)));
             verify(0, putRequestedFor(urlPathMatching(REPO + "/pulls/.*/merge")));
@@ -463,6 +464,21 @@ class ProposeChangeToolTest extends McpIntegrationTest {
             verify(1, postRequestedFor(urlPathEqualTo(REPO + "/pulls")).withRequestBody(matchingJsonPath("$.body", containing("Answers change request CR-0001."))));
             threads().andExpect(jsonPath("$[0].number").value("CR-0001")).andExpect(jsonPath("$[0].proposals[0]").value(77))
                     .andExpect(jsonPath("$[0].proposals.length()").value(1)).andExpect(jsonPath("$[0].status").value("OPEN"));
+        }
+
+        @Test
+        @DisplayName("Should post the questions and answers as a reply on the change request when it is proposed")
+        void postsClarifications() throws Exception {
+            // Arrange
+            connectWithDemoChange();
+            requestChange();
+            githubAccepts(NAME);
+            // Act
+            final ToolResult result = call(client(owner), "propose_change", Map.of("project", ref, "name", NAME, "files", files(ADDED), "changeRequest", "CR-0001",
+                    "clarifications", List.of(Map.of("question", "Per member?", "answer", "Yes"))));
+            // Assert
+            assertThat(result.json().path("status").asText()).isEqualTo("OPENED");
+            threads().andExpect(jsonPath("$[0].messages[-1:].body").value(org.hamcrest.Matchers.contains("Questions and answers from preparing the proposal:\n\nQ: Per member?\nA: Yes")));
         }
 
         @Test
