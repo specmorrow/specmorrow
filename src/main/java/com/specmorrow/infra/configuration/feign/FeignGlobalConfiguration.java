@@ -14,7 +14,7 @@ import org.springframework.context.annotation.Configuration;
 public class FeignGlobalConfiguration {
     @Bean
     public Logger.Level feignLoggerLevel() {
-        return Logger.Level.BASIC;
+        return Logger.Level.FULL;
     }
 
     @Bean

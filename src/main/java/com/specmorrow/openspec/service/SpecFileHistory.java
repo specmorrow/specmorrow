@@ -60,7 +60,7 @@ public class SpecFileHistory {
             return cache.read(new GitSourceCache.Scope(binding.get().getAppId(), binding.get().getInstallationId(), repositoryId,
                     binding.get().getOwner(), binding.get().getRepository()), git -> mainline(git, commitSha, path));
         } catch (final RuntimeException unavailable) {
-            log.warn("Spec history unavailable: {}", unavailable.getClass().getSimpleName());
+            log.warn("Spec history unavailable: ", unavailable);
             return new Mainline(List.of(), false);
         }
     }
