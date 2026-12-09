@@ -8,6 +8,12 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.8.6 - 2026-12-09
+
+### Changed
+
+- Cache the openapi-generator jar to avoid Maven Central 429s. <!-- from the pull request title -->
+
 ## 1.8.5 - 2026-12-09
 
 ### Fixed
