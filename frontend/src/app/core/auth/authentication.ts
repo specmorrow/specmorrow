@@ -38,6 +38,13 @@ export class AuthenticationService {
   readonly isLoading = signal(true);
   readonly error = signal('');
 
+  constructor() {
+    // Renewed tokens must reach the signal the API clients read; a failed renew means the session is gone.
+    this.manager.events.addUserLoaded(user => this.setActiveUser(user));
+    this.manager.events.addUserUnloaded(() => this.user.set(null));
+    this.manager.events.addSilentRenewError(() => this.user.set(null));
+  }
+
   async initialize(): Promise<void> {
     const params = new URLSearchParams(window.location.search);
     const isSigninCallback = params.has('code') || params.has('error');
@@ -53,7 +60,12 @@ export class AuthenticationService {
         }
       }
       else if (isSignoutCallback) await this.manager.signoutCallback();
-      else this.setActiveUser(await this.manager.getUser() ?? null);
+      else {
+        let user = await this.manager.getUser() ?? null;
+        // Expired access token but refresh token present (e.g. after page reload): renew instead of forcing login.
+        if (user?.expired && user.refresh_token) user = await this.manager.signinSilent().catch(() => null);
+        this.setActiveUser(user);
+      }
     } catch {
       this.error.set(isSignoutCallback ? 'Sign out could not be completed. Please try again.' : 'Sign in could not be completed. Please try again.');
     } finally {
