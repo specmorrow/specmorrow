@@ -816,6 +816,18 @@ describe('ProjectOverview scenarios', () => {
       expect(navNames()).toEqual([]); expect(text()).toContain('No open change matches this requester.');
     });
 
+    it('A derived requester is shown with its source: the overview names the change request and the navigator and filter use the requester', async () => {
+      vi.mocked(ReviewApi.prototype.listChangeRequesters).mockResolvedValue([{ change: 'new', requester: grace, changeRequest: 'CR-0003' }]);
+      fixture = TestBed.createComponent(ProjectOverview); fixture.componentRef.setInput('projectRef', 'project-a'); fixture.componentRef.setInput('section', 'changes');
+      await fixture.whenStable(); await settle();
+      expect(navNames()).toEqual(['new', 'other']); expect(text()).toContain('Requested by Grace Hopper');
+      choose('nav-requester-filter', 'sub-g');
+      expect(navNames()).toEqual(['new']);
+      click('new'); await settle();
+      expect(fixture.nativeElement.querySelector('.po-requester').textContent).toContain('Requested by Grace Hopper');
+      expect(fixture.nativeElement.querySelector('.po-requester .requester-source')?.textContent).toContain('CR-0003');
+    });
+
     it('Pick a requester on the change overview: an administrator saves it; other members see it read-only', async () => {
       vi.mocked(ReviewApi.prototype.listChangeRequesters).mockResolvedValue([{ change: 'new', requester: grace, setBy: grace, setAt: new Date('2026-10-23') }]);
       await render(); await settle(); click('new'); await settle();

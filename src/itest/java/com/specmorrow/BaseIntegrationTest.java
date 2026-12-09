@@ -1,7 +1,14 @@
 package com.specmorrow;
 
+import java.time.Instant;
 import java.util.UUID;
 
+import com.specmorrow.openspec.entity.ChangeProposal;
+import com.specmorrow.openspec.repository.ChangeProposalRepository;
+import com.specmorrow.project.entity.Project;
+import com.specmorrow.project.repository.ProjectRepository;
+import com.specmorrow.review.entity.ChangeRequestThread;
+import com.specmorrow.review.repository.ChangeRequestThreadRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -35,6 +42,24 @@ public abstract class BaseIntegrationTest {
 
     @Autowired
     protected JsonMapper jsonMapper;
+
+    @Autowired
+    private ChangeProposalRepository proposals;
+
+    @Autowired
+    private ProjectRepository projectRepository;
+
+    @Autowired
+    private ChangeRequestThreadRepository threadRepository;
+
+    /** Records a sent proposal for {@code change} that answers the change request {@code threadRef}, as propose_change does. */
+    protected void linkProposal(final String projectRef, final String change, final String threadRef) {
+        final Project project = projectRepository.findByInternalRef(projectRef).orElseThrow();
+        final ChangeRequestThread thread = threadRepository.findByInternalRefAndDeletedAtAfter(threadRef, Instant.now()).orElseThrow();
+        final ChangeProposal proposal = proposals.save(new ChangeProposal(project, 1L, change, UUID.randomUUID().toString().replace("-", "") + "00000000000000000000000000000000", "proposer", thread.getId()));
+        proposal.opened(1 + Math.abs(UUID.randomUUID().getLeastSignificantBits() % 1_000_000));
+        proposals.save(proposal);
+    }
 
     @BeforeEach
     protected void configureWireMock(@Value("${wiremock.server.port}") final int port) {

@@ -8,6 +8,10 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+### Added
+
+- A change with no assigned requester now reads as requested by the requester of the oldest change request linked to it through a proposal. An assigned requester still wins, and clearing it falls back to the linked one. The overview names the change request, and My reviews counts the derived requester.
+
 ## 1.9.0 - 2026-12-09
 
 ### Added

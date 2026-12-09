@@ -135,6 +135,7 @@
                   <label for="change-requester">Requested by</label>
                   <app-member-picker fieldId="change-requester" emptyLabel="Nobody" [person]="requesterPerson(change.name)" (personChange)="saveRequester(change.name, $event)" />
                 } @else { <span>@if (requesterOf(change.name)?.requester; as requester) { <ds-avatars size="sm" [decorative]="true" [names]="[requester.displayName]" /> }Requested by {{ requesterOf(change.name)?.requester?.displayName ?? 'nobody' }}</span> }
+                @if (requesterOf(change.name)?.changeRequest; as changeRequest) { <small class="requester-source">From change request {{ changeRequest }}</small> }
                 @if (requesterSaveError()) { <p role="alert">{{ requesterSaveError() }}</p> }
               </div>
             </header>

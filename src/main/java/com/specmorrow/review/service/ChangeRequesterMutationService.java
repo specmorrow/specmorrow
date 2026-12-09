@@ -76,6 +76,8 @@ public class ChangeRequesterMutationService {
             // sp-046: flush so the soft-delete reaches the database before the insert below; Hibernate would run the insert first.
             requesters.saveAndFlush(previous);
         });
-        return reads.dto(requesters.saveAndFlush(new ChangeRequester(project, change, requester, subject, claim.claimedId())));
+        final ChangeRequester saved = requesters.saveAndFlush(new ChangeRequester(project, change, requester, subject, claim.claimedId()));
+        // Clearing returns the change to its linked change request's requester, if it has one (SP-RV-0052).
+        return requester == null ? reads.derived(project, change).orElseGet(() -> reads.dto(saved)) : reads.dto(saved);
     }
 }
