@@ -1,9 +1,10 @@
 type: object
-description: Who a change was requested by, and who last set that (SP-RV-0052).
-required: [change, setBy, setAt]
+description: Who a change was requested by (SP-RV-0052). An assigned requester carries who set it and when; a requester derived from a linked change request carries the change request instead.
+required: [change]
 properties:
   change: {type: string, description: Change folder name, without an archive date prefix.}
-  # Absent only in the response to clearing a requester; listed entries always have one.
+  # Absent only in the response to clearing a requester that has no linked change request; listed entries always have one.
   requester: {$ref: ./DecisionActorDto.yaml}
-  setBy: {$ref: ./DecisionActorDto.yaml}
-  setAt: {type: string, format: date-time}
+  setBy: {$ref: ./DecisionActorDto.yaml, description: Absent when the requester comes from a linked change request.}
+  setAt: {type: string, format: date-time, description: Absent when the requester comes from a linked change request.}
+  changeRequest: {type: string, pattern: '^CR-[0-9]{4,}$', description: The linked change request the requester comes from; absent when the requester was assigned.}

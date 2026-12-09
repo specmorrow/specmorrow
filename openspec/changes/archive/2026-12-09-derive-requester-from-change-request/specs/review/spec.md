@@ -58,7 +58,7 @@ A change with no assigned requester SHALL read as requested by the requester of 
 
 ### Requirement: `SP-RV-0053` Workspace shows and filters changes by requester
 
-The change overview SHALL show the requester and let administrators pick, change or clear it with a project-member search; other members see it read-only. Where the requester comes from a linked change request (`SP-RV-0052`), the overview SHALL say so and link to that change request. The changes navigator and list SHALL show each change's requester, assigned or derived alike. The navigator SHALL offer a requester filter with "Anyone", "Me" and each requester, which SHALL also filter the change list; the change list SHALL NOT show a second filter.
+The change overview SHALL show the requester and let administrators pick, change or clear it with a project-member search; other members see it read-only. Where the requester comes from a linked change request (`SP-RV-0052`), the overview SHALL say so and name that change request. The changes navigator and list SHALL show each change's requester, assigned or derived alike. The navigator SHALL offer a requester filter with "Anyone", "Me" and each requester, which SHALL also filter the change list; the change list SHALL NOT show a second filter.
 
 #### Scenario: Pick a requester on the change overview
 - **WHEN** an administrator searches for a member on the change overview and chooses them by keyboard or pointer
@@ -77,7 +77,7 @@ The change overview SHALL show the requester and let administrators pick, change
 #### Scenario: A derived requester is shown with its source
 - **GIVEN** change `demo` has no assigned requester and is linked to `CR-0003`, requested by Dana
 - **WHEN** a member opens the overview of `demo`
-- **THEN** it reads "Requested by Dana" with a link to `CR-0003`, and the navigator shows Dana without a link
+- **THEN** it reads "Requested by Dana" and names `CR-0003` as the source, and the navigator shows Dana without a source
 - **AND** choosing Dana in the requester filter lists `demo`
 
 ### Requirement: `SP-RV-0056` My reviews lists change requests on the caller's changes

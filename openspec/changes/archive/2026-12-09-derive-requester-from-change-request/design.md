@@ -8,7 +8,7 @@
 - **D4 The requester is the thread's requester.** A change request recorded on another member's behalf (`SP-C-0016`) names that member as requester, so the derived requester is that member and not who typed it in.
 - **D5 No active-member check on read.** An assigned requester must be an enabled, active member when set. A derived requester is shown as recorded, even if the account has since been disabled, because it reports history.
 - **D6 One query per project.** The listing of requesters returns assigned and derived requesters together. It reads the proposals of the project once and joins to threads, so the navigator does not cost a query per change.
-- **D7 The response says where it comes from.** A derived entry carries the change-request number and no setter. An assigned entry carries its setter and time, as today. The overview shows the number as a link.
+- **D7 The response says where it comes from.** A derived entry carries the change-request number and no setter. An assigned entry carries its setter and time, as today. The overview shows the number. It is not a link yet: a link to the thread needs its path and source revision, which the response does not carry.
 
 ## Non-goals
 

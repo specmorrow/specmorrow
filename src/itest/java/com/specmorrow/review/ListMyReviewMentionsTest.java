@@ -258,6 +258,38 @@ class ListMyReviewMentionsTest extends BaseIntegrationTest {
                     .andExpect(jsonPath("$[0].requirement").value("Second")).andExpect(jsonPath("$[0].reason").value("MY_CHANGE"))
                     .andExpect(jsonPath("$[1].requirement").value("First")).andExpect(jsonPath("$[1].reason").value("OWN_REQUEST"));
         }
+
+        @Test
+        @DisplayName("Should list a reviewer's change request once for the requester a linked change request gives the change, until a requester is assigned")
+        void followsTheDerivedRequester() throws Exception {
+            // Arrange
+            final String owner = subject();
+            final String ada = subject();
+            final String bob = subject();
+            stubPerson(owner, "otto", true);
+            stubPerson(ada, "ada", true);
+            stubPerson(bob, "bob", true);
+            final String ref = connectedProject(owner, ada, bob);
+            reviews().recordRequirementDecision(ref, SHA, ada, ReviewITestFixture.decision("First", "CHANGES_REQUESTED"), "own-" + ref).andExpect(status().isOk());
+            linkProposal(ref, "demo", threadOf(ref, ada, "First"));
+            reviews().recordRequirementDecision(ref, SHA, bob, ReviewITestFixture.decision("Second", "CHANGES_REQUESTED"), "other-" + ref).andExpect(status().isOk());
+            // Act
+            final ResultActions derived = reviews().listMyReviewMentions(ada, false, null, null);
+            reviews().setChangeRequester(ref, owner, true, "demo", bob, null).andExpect(status().isOk());
+            final ResultActions assigned = reviews().listMyReviewMentions(ada, false, null, null);
+            // Assert
+            derived.andExpect(jsonPath("$.length()").value(2)).andExpect(jsonPath("$[0].requirement").value("Second"))
+                    .andExpect(jsonPath("$[0].reason").value("MY_CHANGE")).andExpect(jsonPath("$[1].reason").value("OWN_REQUEST"));
+            assigned.andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].reason").value("OWN_REQUEST"));
+            reviews().listMyReviewMentions(bob, false, null, null).andExpect(jsonPath("$.length()").value(2));
+        }
+    }
+
+    /** The thread reference of the change request on {@code requirement}, read as {@code subject}. */
+    private String threadOf(final String ref, final String subject, final String requirement) throws Exception {
+        final String threads = comments().listChangeRequestThreads(ref, SHA, subject, CHANGE).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        final java.util.List<String> refs = JsonPath.read(threads, "$[?(@.requirement=='" + requirement + "')].ref");
+        return refs.get(0);
     }
 
     private String mentionInDiscussion(final String ref, final String author, final String recipient, final String body) throws Exception {
