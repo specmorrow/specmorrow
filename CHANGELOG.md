@@ -8,6 +8,12 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.8.5 - 2026-12-09
+
+### Fixed
+
+- Add error handling and failure logging to KeycloakAdminClient. <!-- from the pull request title -->
+
 ## 1.8.4 - 2026-12-08
 
 ### Fixed
