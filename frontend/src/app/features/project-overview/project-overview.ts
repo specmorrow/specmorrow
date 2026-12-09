@@ -50,6 +50,13 @@ const approvalLabels: Record<Exclude<PullRequestApprovalDtoStatusEnum, 'NONE'>, 
   REFUSED: 'GitHub refused the approval',
 };
 
+/** The server's RFC 9457 reason for a failed call: its `errors` when it lists any, else its `detail`. */
+async function serverDetail(error: unknown): Promise<string> {
+  if (!(error instanceof ResponseError)) return '';
+  try { const body = await error.response.clone().json(); const errors = Array.isArray(body?.errors) ? body.errors.filter((item: unknown) => typeof item === 'string') : [];
+    return errors.length ? errors.join('; ') : typeof body?.detail === 'string' ? body.detail : ''; } catch { return ''; }
+}
+
 @Component({
   selector: 'app-project-overview',
   standalone: true,
@@ -917,7 +924,11 @@ export class ProjectOverview implements OnDestroy {
         void this.afterDecision(requirement.requirement, decision, saved?.contentVersion, baseline);
       }
     } catch (error) {
-      if (generation === this.generation && currentSource() && !await this.denyAccess(error, generation)) this.decisionError.set('The decision could not be saved. Your previous decision is unchanged. Try again.');
+      if (generation === this.generation && currentSource() && !await this.denyAccess(error, generation)) {
+        console.error('Recording requirement decision failed', error);
+        const reason = await serverDetail(error);
+        this.decisionError.set(`The decision could not be saved${reason ? `: ${reason}` : ''}. Your previous decision is unchanged. Try again.`);
+      }
     } finally {
       if (generation === this.generation) this.decisionSaving.set(false);
     }

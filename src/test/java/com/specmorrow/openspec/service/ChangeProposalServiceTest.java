@@ -336,6 +336,62 @@ class ChangeProposalServiceTest {
     }
 
     @Nested
+    @DisplayName("clarifications (SP-K-0024)")
+    class Clarifications {
+        private void ready() {
+            member();
+            bound();
+            when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
+            when(changeRequests.openThread(project, 1)).thenReturn(Optional.of(5L));
+            when(claims.claim(eq(7L), eq(1234L), eq("add-limits"), anyString(), eq("alice"), eq(5L)))
+                    .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
+            when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(GitHubChangeProposalWriteService.Status.OPENED, 12L, "u"));
+        }
+
+        @Test
+        @DisplayName("Should reply on the change request with the questions and answers before the pull request opens")
+        void repliesBeforeOpening() {
+            // Arrange
+            ready();
+            final List<ChangeProposalService.Clarification> clarifications = List.of(new ChangeProposalService.Clarification(" Per member? ", " Yes "));
+            // Act
+            service.propose("p", "alice", false, "add-limits", FILES, "cr-1", clarifications);
+            // Assert
+            final org.mockito.InOrder order = org.mockito.Mockito.inOrder(changeRequests, github);
+            order.verify(changeRequests).addReply(project, "alice", 1, "Questions and answers from preparing the proposal:\n\nQ: Per member?\nA: Yes");
+            order.verify(github).open(any());
+        }
+
+        @Test
+        @DisplayName("Should drop the questions and answers when the proposal answers no change request")
+        void droppedWithoutChangeRequest() {
+            // Arrange
+            member();
+            bound();
+            when(conflicts.checkDraft(eq("p"), eq("alice"), any())).thenReturn(new ConflictCheckService.Result("abc", List.of()));
+            when(claims.claim(eq(7L), eq(1234L), eq("add-limits"), anyString(), eq("alice"), org.mockito.ArgumentMatchers.isNull()))
+                    .thenReturn(new ChangeProposalClaimService.Claim(ChangeProposalClaimService.Status.CLAIMED, 55L, null));
+            when(github.open(any())).thenReturn(new GitHubChangeProposalWriteService.Result(GitHubChangeProposalWriteService.Status.OPENED, 12L, "u"));
+            // Act
+            service.propose("p", "alice", false, "add-limits", FILES, null, List.of(new ChangeProposalService.Clarification("Q", "A")));
+            // Assert
+            verify(changeRequests, never()).addReply(any(), anyString(), org.mockito.ArgumentMatchers.anyInt(), anyString());
+        }
+
+        @Test
+        @DisplayName("Should refuse a clarification without an answer before claiming or sending anything")
+        void refusesBlankAnswer() {
+            // Arrange
+            member();
+            // Act / Assert
+            assertThatThrownBy(() -> service.propose("p", "alice", false, "add-limits", FILES, "cr-1",
+                    List.of(new ChangeProposalService.Clarification("Q", " "))))
+                    .isInstanceOf(InvalidKnowledgeRequestException.class);
+            verifyNoInteractions(claims, github);
+        }
+    }
+
+    @Nested
     @DisplayName("answering a change request (SP-K-0022)")
     class ForChangeRequest {
         private void clear() {
