@@ -2,7 +2,9 @@
   "realm": "specmorrow",
   "enabled": true,
   "displayName": "Specmorrow",
-  "accessTokenLifespan": 3600,
+  "accessTokenLifespan": 300,
+  "ssoSessionIdleTimeout": 2592000,
+  "ssoSessionMaxLifespan": 7776000,
   "users": [
     {
       "username": "service-account-specmorrow-admin",
@@ -37,6 +39,8 @@
       "implicitFlowEnabled": false,
       "attributes": {
         "pkce.code.challenge.method": "S256",
+        "client.session.idle.timeout": "28800",
+        "client.session.max.lifespan": "86400",
         "post.logout.redirect.uris": "${SPECMORROW_URL}/*"
       },
       "redirectUris": ["${SPECMORROW_URL}/*"],

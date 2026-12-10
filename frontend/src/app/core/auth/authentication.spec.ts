@@ -66,6 +66,47 @@ describe('OIDC authentication', () => {
     expect(window.location.search).toBe('?view=changes');
   });
 
+  const sessionUser = (access_token: string, expires_in: number, refresh_token?: string) => new User({
+    access_token,
+    refresh_token,
+    token_type: 'Bearer',
+    expires_at: Math.floor(Date.now() / 1000) + expires_in,
+    profile: { sub: 'reviewer', iss: oidcSettings().authority, aud: oidcSettings().client_id, exp: 9999999999, iat: 1 },
+  });
+  const managerOf = (auth: AuthenticationService) => (auth as unknown as { manager: UserManager }).manager;
+
+  it('uses the renewed access token after a background renewal', async () => {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(sessionUser('old-token', 3600));
+    const auth = new AuthenticationService();
+    await auth.initialize();
+
+    await managerOf(auth).events.load(sessionUser('new-token', 3600));
+
+    expect(auth.user()?.access_token).toBe('new-token');
+  });
+
+  it('renews an expired access token on page load when a refresh token exists', async () => {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(sessionUser('expired-token', -60, 'refresh-token'));
+    const renew = vi.spyOn(UserManager.prototype, 'signinSilent').mockResolvedValue(sessionUser('renewed-token', 3600, 'refresh-token'));
+    const auth = new AuthenticationService();
+
+    await auth.initialize();
+
+    expect(renew).toHaveBeenCalledOnce();
+    expect(auth.user()?.access_token).toBe('renewed-token');
+  });
+
+  it('signs the user out when a renewal fails', async () => {
+    vi.spyOn(UserManager.prototype, 'getUser').mockResolvedValue(sessionUser('old-token', 3600));
+    const auth = new AuthenticationService();
+    await auth.initialize();
+    expect(auth.user()).not.toBeNull();
+
+    (managerOf(auth).events as unknown as { _raiseSilentRenewError(error: Error): void })._raiseSilentRenewError(new Error('refused'));
+
+    expect(auth.user()).toBeNull();
+  });
+
   it('cleans protocol parameters without changing application navigation', () => {
     window.history.replaceState({ app: 'state' }, '', '/?code=single-use&state=login-state&error_description=denied&filter=ready#review');
 
