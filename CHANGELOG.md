@@ -8,6 +8,8 @@ next version in a `chore(release):` commit on `main` and leaves `## Unreleased` 
 
 ## Unreleased
 
+## 1.10.1 - 2026-12-10
+
 ### Fixed
 
 - Users are no longer signed out repeatedly. The web app now uses the renewed access token for later requests, renews an expired one on page load, and signs out only when the renewal fails. The bundled realm issues 5-minute access tokens and keeps sessions for 30 days idle and 90 days at most; the web client caps its own sessions at 8 hours idle and 24 hours. A realm imported earlier needs these values set by hand (see the production guide).
