@@ -38,7 +38,7 @@
     "@angular/forms": "22.3.2",
     "@angular/platform-browser-dynamic": "22.3.2",
     "@eslint/js": "10.0.1",
-    "@openapitools/openapi-generator-cli": "2.44.0",
+    "@openapitools/openapi-generator-cli": "2.44.1",
     "@playwright/test": "1.65.2",
     "@storybook/angular": "11.0.2",
     "@types/node": "22.20.7",
